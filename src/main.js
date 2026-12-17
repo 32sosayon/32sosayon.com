@@ -85,14 +85,14 @@ world.onEvent = (type, payload) => {
     audio.playChime(1.0);
   } else if (type === "portal") {
     audio.playChime(1.33);
-    showToast(`Portal Cósmico #${payload} atravesado`);
+    showToast(`Portal #${payload} · ¡Sube el pulso!`);
   } else if (type === "phase") {
     audio.playChime(1.5);
-    showToast(`Dimensión: ${payload}`);
+    showToast(`Zona: ${payload}`);
   } else if (type === "pulse") {
     audio.playPulse();
   } else if (type === "fire") {
-    audio.playChime(1.8);
+    audio.playLaser();
   } else if (type === "bh_hit") {
     audio.playPulse();
     showToast("¡Impacto en el disco de acreción del Agujero Negro!");
@@ -155,6 +155,8 @@ function initWebGL() {
     "uIntensity",
     "uResonance",
     "uGalaxySeed",
+    "uBass",
+    "uHigh",
     "uNoise3D",
     "uEntities",
     "uEntityMeta",
@@ -201,6 +203,8 @@ function uploadWorldUniforms(timeSec, speed) {
   gl.uniform1f(uniforms.uIntensity, intensity);
   gl.uniform1f(uniforms.uResonance, world.resonance);
   gl.uniform1f(uniforms.uGalaxySeed, world.galaxySeed);
+  gl.uniform1f(uniforms.uBass, audio.bass);
+  gl.uniform1f(uniforms.uHigh, audio.high);
 
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_3D, noiseTex);
@@ -411,7 +415,7 @@ canvas.addEventListener("touchend", () => {
 function toggleAudio() {
   audio.init();
   audio.setEnabled(!audio.enabled);
-  audioBtn.textContent = audio.enabled ? "Audio: ON" : "Audio: OFF";
+  audioBtn.textContent = audio.enabled ? "Pista: ON" : "Pista: OFF";
 }
 
 audioBtn.addEventListener("click", toggleAudio);
@@ -468,12 +472,12 @@ autopilotBtn.addEventListener("click", () => {
 });
 
 startBtn.addEventListener("click", () => {
-  audio.init();
+  audio.startTrack();
   bridge.connect();
   isPlaying = true;
   overlay.classList.add("hidden");
   hud.classList.remove("hidden");
-  showToast("Ascensión iniciada · WASD volar · Clic/X disparar · 1-4 fases · G galaxia");
+  showToast("Sube el pulso (32sosayon) · WASD volar · Clic/X disparar · 1-4 fases · G galaxia");
   tryPointerLock();
 });
 
@@ -511,9 +515,10 @@ function frame(now) {
     if (adaptive.tick(dt)) {
       renderScale = adaptive.scale;
     }
-    audio.update(world.pos[1], speed, world.boost, world.resonance, nearestEntityDist);
+    audio.update(timeSec, world.pos[1], speed, world.boost);
     bridge.sendFrame(webFrameIndex, world);
   } else {
+    audio.update(timeSec, 185, 0, 0);
     world.yaw = Math.sin(timeSec * 0.07) * 0.35;
     world.pitch = 0.05 + Math.sin(timeSec * 0.11) * 0.04;
     world._updateCameraBasis();
@@ -531,7 +536,8 @@ function frame(now) {
     altitudeEl.textContent = `${Math.round(world.pos[1]).toLocaleString("es-ES")} m`;
     speedEl.textContent = `${Math.round(speed)} m/s`;
     fpsEl.textContent = String(currentFps);
-    resonanceBarEl.style.width = `${Math.round(world.resonance * 100)}%`;
+    const meter = Math.min(1.0, Math.max(world.resonance, audio.bass));
+    resonanceBarEl.style.width = `${Math.round(meter * 100)}%`;
     orbsEl.textContent = String(world.orbsCollected);
     portalsEl.textContent = String(world.portalsCleared);
     breakthroughEl.textContent = `${world.breakthroughLevel.toFixed(1)}x`;

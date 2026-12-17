@@ -35,10 +35,10 @@ function valueNoise2D(px, py) {
 }
 
 export const PHASES = [
-  { name: "Costa, Océano y Cordillera", minAlt: 0, jumpAlt: 185 },
-  { name: "Mar de Nubes Volumétricas", minAlt: 780, jumpAlt: 1650 },
+  { name: "Bahía 32 · De Pariseo (Costa Neón)", minAlt: 0, jumpAlt: 185 },
+  { name: "Nubes Volumétricas & Láser 360°", minAlt: 780, jumpAlt: 1650 },
   { name: "Espacio Galáctico y Agujero Negro", minAlt: 6500, jumpAlt: 10500 },
-  { name: "Santuario Cósmico y Entidades", minAlt: 17000, jumpAlt: 18500 },
+  { name: "Titanes Cósmicos · Sube el Pulso", minAlt: 17000, jumpAlt: 18500 },
 ];
 
 export class CosmicWorld {
