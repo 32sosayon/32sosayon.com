@@ -383,7 +383,7 @@ export class CosmicWorld {
     const resonanceTrip = smoothstep(0.18, 0.92, this.resonance);
     const entityTrip = this.entities.reduce((m, ent) => {
       const d = Math.hypot(this.pos[0] - ent.pos[0], this.pos[1] - ent.pos[1], this.pos[2] - ent.pos[2]);
-      return Math.max(m, smoothstep(1900, 180, 1900 - clamp(d, 180, 1900)));
+      return Math.max(m, 1 - smoothstep(180, 1900, d));
     }, 0);
 
     const targetTrip = clamp(altitudeTrip * 0.72 + resonanceTrip * 0.34 + entityTrip * 0.28 + this.supernovaFlash * 0.5, 0, 1);
