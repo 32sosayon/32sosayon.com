@@ -112,7 +112,7 @@ export class CosmicWorld {
     this.pulseRadius = 0;
     this.pulseAlpha = 0;
 
-    this.autopilot = false;
+    this.autopilot = true;
     this.autopilotTimer = 0;
 
     this.portals = [];
