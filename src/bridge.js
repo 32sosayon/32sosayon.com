@@ -85,7 +85,16 @@ export class GodotBridge {
         yaw: Number(world.yaw.toFixed(4)),
         pitch: Number(world.pitch.toFixed(4)),
         roll: Number(world.roll.toFixed(4)),
+        fov: Number(world.fov.toFixed(3)),
+        boost: Number(world.boost.toFixed(3)),
+        trip: Number(world.trip.toFixed(3)),
+        resonance: Number(world.resonance.toFixed(3)),
         galaxySeed: world.galaxySeed,
+        blackHolePos: [
+          Number(world.blackHolePos[0].toFixed(3)),
+          Number(world.blackHolePos[1].toFixed(3)),
+          Number(world.blackHolePos[2].toFixed(3)),
+        ],
         blackHoleEnergy: Number(world.blackHoleEnergy.toFixed(3)),
         supernovaFlash: Number(world.supernovaFlash.toFixed(3)),
       })
