@@ -1,0 +1,438 @@
+import { createNoise3DTexture } from "./noise3d.js";
+import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js";
+import { CosmicWorld } from "./world.js";
+import { CosmicAudio } from "./audio.js";
+
+const canvas = document.getElementById("gl-canvas");
+const overlay = document.getElementById("overlay");
+const hud = document.getElementById("hud");
+const startBtn = document.getElementById("start-btn");
+const autopilotBtn = document.getElementById("autopilot-btn");
+const errorBox = document.getElementById("error-box");
+
+const phaseNameEl = document.getElementById("phase-name");
+const altitudeEl = document.getElementById("altitude-val");
+const speedEl = document.getElementById("speed-val");
+const fpsEl = document.getElementById("fps-val");
+const resonanceBarEl = document.getElementById("resonance-bar");
+const orbsEl = document.getElementById("orbs-val");
+const portalsEl = document.getElementById("portals-val");
+const breakthroughEl = document.getElementById("breakthrough-val");
+const toastEl = document.getElementById("toast");
+
+const intensitySlider = document.getElementById("intensity-slider");
+const qualitySelect = document.getElementById("quality-select");
+const audioBtn = document.getElementById("audio-btn");
+
+let gl = null;
+let program = null;
+let vao = null;
+let noiseTex = null;
+let uniforms = {};
+
+const world = new CosmicWorld();
+const audio = new CosmicAudio();
+
+let isPlaying = false;
+let hudVisible = true;
+let renderScale = parseFloat(qualitySelect.value) || 0.7;
+let intensity = parseFloat(intensitySlider.value) / 100;
+
+const input = {
+  keys: Object.create(null),
+  lookDeltaX: 0,
+  lookDeltaY: 0,
+  dragging: false,
+  lastPointerX: 0,
+  lastPointerY: 0,
+};
+
+// Preallocated uniform buffers
+const entityBuf = new Float32Array(4 * 4);
+const entityMetaBuf = new Float32Array(4 * 4);
+const portalBuf = new Float32Array(6 * 4);
+const portalMetaBuf = new Float32Array(6 * 4);
+const orbBuf = new Float32Array(10 * 4);
+
+let toastTimeout = null;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    toastEl.classList.remove("show");
+  }, 2400);
+}
+
+world.onEvent = (type, payload) => {
+  if (type === "orb") {
+    audio.playChime(1.0);
+  } else if (type === "portal") {
+    audio.playChime(1.33);
+    showToast(`Portal Cósmico #${payload} atravesado · Resonancia elevada`);
+  } else if (type === "phase") {
+    audio.playChime(1.5);
+    showToast(`Entrando en: ${payload}`);
+  } else if (type === "pulse") {
+    audio.playPulse();
+  }
+};
+
+function compileShader(glCtx, type, source) {
+  const shader = glCtx.createShader(type);
+  glCtx.shaderSource(shader, source);
+  glCtx.compileShader(shader);
+  if (!glCtx.getShaderParameter(shader, glCtx.COMPILE_STATUS)) {
+    const info = glCtx.getShaderInfoLog(shader);
+    glCtx.deleteShader(shader);
+    throw new Error(`Error compilando shader: ${info}`);
+  }
+  return shader;
+}
+
+function initWebGL() {
+  gl = canvas.getContext("webgl2", {
+    antialias: false,
+    alpha: false,
+    powerPreference: "high-performance",
+  });
+  if (!gl) {
+    throw new Error("Tu navegador no soporta WebGL2. Activa la aceleración por hardware o usa Chrome/Firefox/Edge actualizados.");
+  }
+
+  const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+
+  program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const info = gl.getProgramInfoLog(program);
+    throw new Error(`Error enlazando programa WebGL2: ${info}`);
+  }
+
+  vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+
+  noiseTex = createNoise3DTexture(gl, 64);
+
+  const names = [
+    "uResolution",
+    "uTime",
+    "uCamPos",
+    "uCamRight",
+    "uCamUp",
+    "uCamForward",
+    "uFov",
+    "uSpeed",
+    "uBoost",
+    "uIntensity",
+    "uResonance",
+    "uNoise3D",
+    "uEntities",
+    "uEntityMeta",
+    "uPortals",
+    "uPortalMeta",
+    "uOrbs",
+    "uPulseOrigin",
+    "uPulseRadius",
+    "uPulseAlpha",
+  ];
+  for (const name of names) {
+    uniforms[name] = gl.getUniformLocation(program, name);
+  }
+}
+
+function resizeCanvas() {
+  if (!gl) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(320, Math.floor(window.innerWidth * dpr * renderScale));
+  const h = Math.max(200, Math.floor(window.innerHeight * dpr * renderScale));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+    gl.viewport(0, 0, w, h);
+  }
+}
+
+function uploadWorldUniforms(timeSec, speed) {
+  gl.useProgram(program);
+  gl.bindVertexArray(vao);
+
+  gl.uniform2f(uniforms.uResolution, canvas.width, canvas.height);
+  gl.uniform1f(uniforms.uTime, timeSec);
+  gl.uniform3fv(uniforms.uCamPos, world.pos);
+  gl.uniform3fv(uniforms.uCamRight, world.right);
+  gl.uniform3fv(uniforms.uCamUp, world.up);
+  gl.uniform3fv(uniforms.uCamForward, world.forward);
+  gl.uniform1f(uniforms.uFov, world.fov);
+  gl.uniform1f(uniforms.uSpeed, speed);
+  gl.uniform1f(uniforms.uBoost, world.boost);
+  gl.uniform1f(uniforms.uIntensity, intensity);
+  gl.uniform1f(uniforms.uResonance, world.resonance);
+
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_3D, noiseTex);
+  gl.uniform1i(uniforms.uNoise3D, 0);
+
+  for (let i = 0; i < 4; i++) {
+    const e = world.entities[i];
+    const off = i * 4;
+    if (e) {
+      entityBuf[off] = e.pos[0];
+      entityBuf[off + 1] = e.pos[1];
+      entityBuf[off + 2] = e.pos[2];
+      entityBuf[off + 3] = e.radius;
+
+      entityMetaBuf[off] = e.type;
+      entityMetaBuf[off + 1] = e.seed;
+      entityMetaBuf[off + 2] = e.glow;
+      entityMetaBuf[off + 3] = e.active;
+    } else {
+      entityMetaBuf[off + 3] = 0.0;
+    }
+  }
+  gl.uniform4fv(uniforms.uEntities, entityBuf);
+  gl.uniform4fv(uniforms.uEntityMeta, entityMetaBuf);
+
+  for (let i = 0; i < 6; i++) {
+    const p = world.portals[i];
+    const off = i * 4;
+    if (p) {
+      portalBuf[off] = p.pos[0];
+      portalBuf[off + 1] = p.pos[1];
+      portalBuf[off + 2] = p.pos[2];
+      portalBuf[off + 3] = p.radius;
+
+      portalMetaBuf[off] = p.normal[0];
+      portalMetaBuf[off + 1] = p.normal[1];
+      portalMetaBuf[off + 2] = p.normal[2];
+      portalMetaBuf[off + 3] = p.state;
+    } else {
+      portalMetaBuf[off + 3] = 0.0;
+    }
+  }
+  gl.uniform4fv(uniforms.uPortals, portalBuf);
+  gl.uniform4fv(uniforms.uPortalMeta, portalMetaBuf);
+
+  for (let i = 0; i < 10; i++) {
+    const o = world.orbs[i];
+    const off = i * 4;
+    if (o && o.active) {
+      orbBuf[off] = o.pos[0];
+      orbBuf[off + 1] = o.pos[1];
+      orbBuf[off + 2] = o.pos[2];
+      orbBuf[off + 3] = o.radius;
+    } else {
+      orbBuf[off + 3] = 0.0;
+    }
+  }
+  gl.uniform4fv(uniforms.uOrbs, orbBuf);
+
+  gl.uniform3fv(uniforms.uPulseOrigin, world.pulseOrigin);
+  gl.uniform1f(uniforms.uPulseRadius, world.pulseRadius);
+  gl.uniform1f(uniforms.uPulseAlpha, world.pulseAlpha);
+}
+
+// --- Input & UI Handlers ---
+
+window.addEventListener("resize", resizeCanvas);
+
+window.addEventListener("keydown", (e) => {
+  input.keys[e.code] = true;
+
+  if (!isPlaying) return;
+
+  if (e.code === "KeyF") {
+    world.triggerPulse();
+  } else if (e.code === "Digit1") {
+    world.jumpToPhase(0);
+  } else if (e.code === "Digit2") {
+    world.jumpToPhase(1);
+  } else if (e.code === "Digit3") {
+    world.jumpToPhase(2);
+  } else if (e.code === "Digit4") {
+    world.jumpToPhase(3);
+  } else if (e.code === "KeyM") {
+    toggleAudio();
+  } else if (e.code === "KeyH") {
+    hudVisible = !hudVisible;
+    hud.classList.toggle("hidden", !hudVisible);
+  } else if (e.code === "KeyP") {
+    world.autopilot = !world.autopilot;
+    showToast(world.autopilot ? "Piloto automático ACTIVADO" : "Control manual ACTIVADO");
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  input.keys[e.code] = false;
+});
+
+function tryPointerLock() {
+  if (!canvas.requestPointerLock || document.pointerLockElement === canvas) return;
+  try {
+    const res = canvas.requestPointerLock();
+    if (res && typeof res.catch === "function") {
+      res.catch(() => {});
+    }
+  } catch {
+    // Fallback to click-and-drag look
+  }
+}
+
+canvas.addEventListener("mousedown", (e) => {
+  if (!isPlaying) return;
+  input.dragging = true;
+  input.lastPointerX = e.clientX;
+  input.lastPointerY = e.clientY;
+
+  tryPointerLock();
+});
+
+window.addEventListener("mouseup", () => {
+  input.dragging = false;
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!isPlaying) return;
+  if (document.pointerLockElement === canvas) {
+    input.lookDeltaX += e.movementX;
+    input.lookDeltaY += e.movementY;
+  } else if (input.dragging) {
+    input.lookDeltaX += (e.clientX - input.lastPointerX) * 1.3;
+    input.lookDeltaY += (e.clientY - input.lastPointerY) * 1.3;
+    input.lastPointerX = e.clientX;
+    input.lastPointerY = e.clientY;
+  }
+});
+
+// Touch support for mobile
+canvas.addEventListener(
+  "touchstart",
+  (e) => {
+    if (!isPlaying || e.touches.length === 0) return;
+    input.dragging = true;
+    input.lastPointerX = e.touches[0].clientX;
+    input.lastPointerY = e.touches[0].clientY;
+  },
+  { passive: true }
+);
+
+canvas.addEventListener(
+  "touchmove",
+  (e) => {
+    if (!isPlaying || !input.dragging || e.touches.length === 0) return;
+    const tx = e.touches[0].clientX;
+    const ty = e.touches[0].clientY;
+    input.lookDeltaX += (tx - input.lastPointerX) * 1.6;
+    input.lookDeltaY += (ty - input.lastPointerY) * 1.6;
+    input.lastPointerX = tx;
+    input.lastPointerY = ty;
+  },
+  { passive: true }
+);
+
+canvas.addEventListener("touchend", () => {
+  input.dragging = false;
+});
+
+function toggleAudio() {
+  audio.init();
+  audio.setEnabled(!audio.enabled);
+  audioBtn.textContent = audio.enabled ? "Audio: ON" : "Audio: OFF";
+}
+
+audioBtn.addEventListener("click", toggleAudio);
+
+intensitySlider.addEventListener("input", () => {
+  intensity = parseFloat(intensitySlider.value) / 100;
+});
+
+qualitySelect.addEventListener("change", () => {
+  renderScale = parseFloat(qualitySelect.value) || 0.7;
+  resizeCanvas();
+});
+
+autopilotBtn.addEventListener("click", () => {
+  world.autopilot = !world.autopilot;
+  autopilotBtn.textContent = `Modo Piloto Automático: ${world.autopilot ? "ON" : "OFF"}`;
+});
+
+startBtn.addEventListener("click", () => {
+  audio.init();
+  isPlaying = true;
+  overlay.classList.add("hidden");
+  hud.classList.remove("hidden");
+  showToast("Ascensión iniciada · Usa WASD + Ratón o pulsa 1-4 para saltar entre fases");
+  tryPointerLock();
+});
+
+// --- Main Loop ---
+
+let lastTime = performance.now();
+let fpsAcc = 0;
+let fpsFrames = 0;
+let currentFps = 60;
+let hudTick = 0;
+
+function frame(now) {
+  const dt = (now - lastTime) * 0.001;
+  lastTime = now;
+  const timeSec = now * 0.001;
+
+  fpsAcc += dt;
+  fpsFrames += 1;
+  if (fpsAcc >= 0.4) {
+    currentFps = Math.round(fpsFrames / fpsAcc);
+    fpsAcc = 0;
+    fpsFrames = 0;
+  }
+
+  let speed = 0;
+  let nearestEntityDist = 99999;
+  let phase = world.getPhaseInfo();
+
+  if (isPlaying) {
+    const step = world.update(dt, input);
+    speed = step.speed;
+    nearestEntityDist = step.nearestEntityDist;
+    phase = step.phase;
+    audio.update(world.pos[1], speed, world.boost, world.resonance, nearestEntityDist);
+  } else {
+    // Gentle scenic camera drift on title screen through volumetric clouds
+    world.yaw = Math.sin(timeSec * 0.08) * 0.35;
+    world.pitch = 0.24 + Math.sin(timeSec * 0.13) * 0.05;
+    world._updateCameraBasis();
+  }
+
+  resizeCanvas();
+  uploadWorldUniforms(timeSec, speed);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  hudTick += dt;
+  if (isPlaying && hudTick >= 0.08) {
+    hudTick = 0;
+    phaseNameEl.textContent = phase.name;
+    altitudeEl.textContent = `${Math.round(world.pos[1]).toLocaleString("es-ES")} m`;
+    speedEl.textContent = `${Math.round(speed)} m/s`;
+    fpsEl.textContent = String(currentFps);
+    resonanceBarEl.style.width = `${Math.round(world.resonance * 100)}%`;
+    orbsEl.textContent = String(world.orbsCollected);
+    portalsEl.textContent = String(world.portalsCleared);
+    breakthroughEl.textContent = `${world.breakthroughLevel.toFixed(1)}x`;
+  }
+
+  requestAnimationFrame(frame);
+}
+
+try {
+  initWebGL();
+  resizeCanvas();
+  requestAnimationFrame(frame);
+} catch (err) {
+  errorBox.textContent = err.message;
+  errorBox.classList.remove("hidden");
+  startBtn.disabled = true;
+}

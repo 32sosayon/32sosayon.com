@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ascensión Cósmica — Experiencia Volumétrica en Tiempo Real</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- Minimalist HUD (toggleable with H) -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-panel phase-panel">
+        <div class="label">DIMENSIÓN ACTUAL</div>
+        <div id="phase-name" class="phase-title">Mar de Nubes Volumétricas</div>
+        <div class="metrics-row">
+          <span>ALTITUD: <strong id="altitude-val">420 m</strong></span>
+          <span>VELOCIDAD: <strong id="speed-val">0</strong></span>
+          <span>FPS: <strong id="fps-val">60</strong></span>
+        </div>
+      </div>
+
+      <div class="hud-panel resonance-panel">
+        <div class="label">RESONANCIA &amp; ENERGÍA</div>
+        <div class="resonance-bar-wrap">
+          <div id="resonance-bar" class="resonance-bar"></div>
+        </div>
+        <div class="metrics-row">
+          <span>ORBES: <strong id="orbs-val">0</strong></span>
+          <span>PORTALES: <strong id="portals-val">0</strong></span>
+          <span>NIVEL: <strong id="breakthrough-val">1.0x</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reticle -->
+    <div id="reticle" class="reticle">
+      <div class="reticle-ring"></div>
+      <div class="reticle-dot"></div>
+    </div>
+
+    <!-- Event toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Bottom quick controls -->
+    <div class="hud-bottom">
+      <div class="controls-strip">
+        <span><kbd>WASD</kbd> Volar</span>
+        <span><kbd>Ratón</kbd> Mirar</span>
+        <span><kbd>Espacio</kbd> Elevar</span>
+        <span><kbd>Shift</kbd> Impulso</span>
+        <span><kbd>F</kbd> Pulso</span>
+        <span><kbd>1-4</kbd> Fases</span>
+        <span><kbd>M</kbd> Audio</span>
+        <span><kbd>H</kbd> Ocultar HUD</span>
+      </div>
+
+      <div class="sliders-strip">
+        <label>
+          <span>Intensidad Fractal</span>
+          <input id="intensity-slider" type="range" min="0" max="100" value="65" />
+        </label>
+        <label>
+          <span>Calidad</span>
+          <select id="quality-select">
+            <option value="0.5">Rendimiento (0.5x)</option>
+            <option value="0.7" selected>Equilibrado (0.7x)</option>
+            <option value="0.9">Alto (0.9x)</option>
+            <option value="1.0">Nativo (1.0x)</option>
+          </select>
+        </label>
+        <button id="audio-btn" class="hud-btn" type="button">Audio: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start / Pause Overlay -->
+  <div id="overlay" class="overlay">
+    <div class="overlay-card">
+      <div class="eyebrow">MOTOR WEBGL2 RAYMARCHING EN TIEMPO REAL</div>
+      <h1>Ascensión Cósmica</h1>
+      <p class="subtitle">
+        Elévate en tiempo real desde un océano de nubes volumétricas iluminadas,
+        atraviesa portales de geometría sagrada y emerge al espacio galáctico
+        habitado por entidades fractales tridimensionales.
+      </p>
+
+      <div class="phase-grid">
+        <div class="phase-chip">
+          <strong>1. Nubes Volumétricas</strong>
+          <span>0 – 3,000 m · Dispersión atmosférica 3D</span>
+        </div>
+        <div class="phase-chip">
+          <strong>2. Geometría Sagrada</strong>
+          <span>3,000 – 8,000 m · Mandalas e hiperespacio</span>
+        </div>
+        <div class="phase-chip">
+          <strong>3. Espacio Galáctico</strong>
+          <span>8,000 – 17,000 m · Nebulosas y brazos espirales</span>
+        </div>
+        <div class="phase-chip">
+          <strong>4. Santuario de Entidades</strong>
+          <span>17,000 m+ · Entidades SDF hiperdimensionales</span>
+        </div>
+      </div>
+
+      <div class="controls-legend">
+        <div><kbd>W A S D</kbd> Moverse / Strafe</div>
+        <div><kbd>Ratón</kbd> Apuntar (clic en pantalla)</div>
+        <div><kbd>Espacio / C</kbd> Elevarse / Descender</div>
+        <div><kbd>Shift</kbd> Impulso Hiperespacial</div>
+        <div><kbd>F</kbd> Emitir Pulso de Resonancia</div>
+        <div><kbd>1 · 2 · 3 · 4</kbd> Saltar entre dimensiones</div>
+      </div>
+
+      <div class="overlay-actions">
+        <button id="start-btn" class="primary-btn" type="button">
+          Iniciar Ascensión
+        </button>
+        <button id="autopilot-btn" class="secondary-btn" type="button">
+          Modo Piloto Automático: OFF
+        </button>
+      </div>
+      <p id="error-box" class="error-box hidden"></p>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
