@@ -1,157 +1,90 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ascensión Cósmica — Motor Fotorrealista &amp; Puente Godot</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050607">
+  <meta name="description" content="32SOSAYON · experiencia fotorrealista psicodélica DMT en tiempo real WebGL2.">
+  <title>32SOSAYON · Ascensión DMT</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <canvas id="gl-canvas"></canvas>
+  <canvas id="gl-canvas" aria-label="Experiencia 3D fotorrealista psicodélica"></canvas>
 
-  <!-- Minimalist HUD (toggleable with H) -->
-  <div id="hud" class="hud hidden">
+  <section id="boot" class="boot">
+    <div class="boot-card">
+      <div class="boot-kicker">32SOSAYON · MOTOR 32 · WEBGL2 MULTIPASS</div>
+      <h1>Ascensión DMT</h1>
+      <p class="boot-copy">
+        Empieza en un mundo húmedo y físico. La percepción se altera con altura,
+        resonancia y proximidad a entidades hasta convertirse en un viaje DMT
+        galáctico sin cortar la simulación.
+      </p>
+      <div class="boot-grid">
+        <div><b>REALIDAD</b><span>terreno, agua, atmósfera, nubes y exposición cinematográfica</span></div>
+        <div><b>TRANSICIÓN</b><span>distorsión espacial progresiva, geometría viva y color no lineal</span></div>
+        <div><b>ENTIDADES</b><span>formas orgánicas volumétricas, halo, membrana y presencia reactiva</span></div>
+        <div><b>RENDIMIENTO</b><span>escala adaptativa y multipase para móvil y escritorio</span></div>
+      </div>
+      <div class="boot-actions">
+        <button id="start-btn" class="primary">Entrar</button>
+        <button id="auto-btn" class="secondary" aria-pressed="false">Piloto: OFF</button>
+      </div>
+      <p id="error-box" class="error hidden"></p>
+    </div>
+  </section>
+
+  <aside id="hud" class="hud hidden" aria-live="polite">
     <div class="hud-top">
-      <div class="hud-panel phase-panel">
-        <div class="label">DIMENSIÓN ACTUAL · GALAXIA #<span id="galaxy-val">1</span></div>
-        <div id="phase-name" class="phase-title">Costa, Océano y Cordillera</div>
-        <div class="metrics-row">
-          <span>ALTITUD: <strong id="altitude-val">185 m</strong></span>
-          <span>VELOCIDAD: <strong id="speed-val">0</strong></span>
-          <span>FPS: <strong id="fps-val">60</strong></span>
+      <div class="hud-panel">
+        <span class="eyebrow">ESTADO</span>
+        <strong id="phase-name">Costa húmeda</strong>
+        <div class="metrics">
+          <span>ALT <b id="altitude-val">0 m</b></span>
+          <span>VEL <b id="speed-val">0 m/s</b></span>
+          <span>FPS <b id="fps-val">0</b></span>
         </div>
       </div>
-
-      <div class="hud-panel resonance-panel">
-        <div class="label">RESONANCIA · <span id="godot-status">GODOT: STANDBY</span></div>
-        <div class="resonance-bar-wrap">
-          <div id="resonance-bar" class="resonance-bar"></div>
-        </div>
-        <div class="metrics-row">
-          <span>ORBES: <strong id="orbs-val">0</strong></span>
-          <span>PORTALES: <strong id="portals-val">0</strong></span>
-          <span>NIVEL: <strong id="breakthrough-val">1.0x</strong></span>
+      <div class="hud-panel right">
+        <span class="eyebrow">PERCEPCIÓN</span>
+        <strong id="trip-name">REALIDAD ESTABLE</strong>
+        <div class="bar"><i id="trip-bar"></i></div>
+        <div class="metrics">
+          <span>RESONANCIA <b id="resonance-val">0%</b></span>
+          <span>GPU <b id="quality-val">AUTO</b></span>
         </div>
       </div>
     </div>
 
-    <!-- Reticle -->
-    <div id="reticle" class="reticle">
-      <div class="reticle-ring"></div>
-      <div class="reticle-dot"></div>
-    </div>
+    <div class="reticle" aria-hidden="true"><i></i></div>
 
-    <!-- Event toast -->
     <div id="toast" class="toast"></div>
 
-    <!-- Bottom quick controls -->
     <div class="hud-bottom">
-      <div class="controls-strip">
-        <span><kbd>WASD</kbd> Volar</span>
-        <span><kbd>Ratón</kbd> Apuntar</span>
-        <span><kbd>Clic / X</kbd> Disparar</span>
-        <span><kbd>Espacio</kbd> Elevar</span>
-        <span><kbd>Shift</kbd> Impulso</span>
-        <span><kbd>F</kbd> Pulso</span>
-        <span><kbd>G</kbd> Siguiente Galaxia</span>
-        <span><kbd>1-4</kbd> Fases</span>
-        <span><kbd>M</kbd> Audio</span>
-        <span><kbd>H</kbd> HUD</span>
+      <div class="actions">
+        <button id="pulse-btn">Pulso</button>
+        <button id="boost-btn" aria-pressed="false">Impulso</button>
+        <button id="audio-btn" aria-pressed="true">Audio ON</button>
       </div>
 
-      <div class="sliders-strip">
+      <div class="tuning">
         <label>
-          <span>Modo</span>
-          <select id="preset-select">
-            <option value="photoreal" selected>Fotorrealismo Máximo</option>
-            <option value="cinematic">Cinematográfico</option>
-            <option value="cosmic">Viaje Cósmico</option>
-          </select>
-        </label>
-        <label>
-          <span>Intensidad Fractal</span>
-          <input id="intensity-slider" type="range" min="0" max="100" value="22" />
+          <span>Viaje</span>
+          <input id="trip-slider" type="range" min="0" max="100" value="62">
         </label>
         <label>
           <span>Calidad</span>
           <select id="quality-select">
-            <option value="auto" selected>Auto (Algoritmo)</option>
-            <option value="0.5">Rendimiento (0.5x)</option>
-            <option value="0.7">Equilibrado (0.7x)</option>
-            <option value="0.9">Alto (0.9x)</option>
-            <option value="1.0">Nativo (1.0x)</option>
+            <option value="auto" selected>Auto</option>
+            <option value="0.55">Rápida</option>
+            <option value="0.72">Equilibrada</option>
+            <option value="0.88">Alta</option>
+            <option value="1">Ultra</option>
           </select>
         </label>
-        <button id="audio-btn" class="hud-btn" type="button">Audio: ON</button>
-        <a
-          id="colab-link"
-          class="hud-btn"
-          href="https://colab.research.google.com/github/32sosayon/32sosayon.com/blob/main/colab/ascension_photorealism_colab.ipynb"
-          target="_blank"
-          rel="noopener noreferrer"
-          style="text-decoration:none"
-        >Colab GPU</a>
       </div>
     </div>
-  </div>
-
-  <!-- Start / Pause Overlay -->
-  <div id="overlay" class="overlay">
-    <div class="overlay-card">
-      <div class="eyebrow">MOTOR WEBGL2 FOTORREALISTA · PUENTE GODOT 4 FORWARD+</div>
-      <h1>Ascensión Cósmica</h1>
-      <p class="subtitle">
-        Despega desde cordilleras y océanos con reflejos en tiempo real, atraviesa
-        nubes volumétricas Rayleigh/Mie y viaja por galaxias infinitas con agujeros
-        negros de lente gravitacional real y entidades hiperdimensionales.
-      </p>
-
-      <div class="phase-grid">
-        <div class="phase-chip">
-          <strong>1. Mundo Terrestre y Océano</strong>
-          <span>0 – 780 m · Cordillera, agua Fresnel y sombras solares</span>
-        </div>
-        <div class="phase-chip">
-          <strong>2. Nubes Volumétricas 3D</strong>
-          <span>780 – 6,500 m · Dispersión atmosférica en tiempo real</span>
-        </div>
-        <div class="phase-chip">
-          <strong>3. Galaxias y Agujero Negro</strong>
-          <span>6,500 – 17,000 m · Lente gravitacional y supernova</span>
-        </div>
-        <div class="phase-chip">
-          <strong>4. Entidades y Multi-Galaxia</strong>
-          <span>17,000 m+ · Sobrecarga el núcleo o salta entre galaxias</span>
-        </div>
-      </div>
-
-      <div class="controls-legend">
-        <div><kbd>W A S D</kbd> Volar / Strafe</div>
-        <div><kbd>Ratón</kbd> Apuntar (arrastrar o libre)</div>
-        <div><kbd>Clic / X</kbd> Disparar pulso de plasma</div>
-        <div><kbd>Espacio / C</kbd> Elevarse / Descender</div>
-        <div><kbd>Shift</kbd> Impulso Hiperespacial</div>
-        <div><kbd>1-4 · G</kbd> Saltar fase / Cambiar galaxia</div>
-      </div>
-
-      <div class="overlay-actions">
-        <button id="start-btn" class="primary-btn" type="button">
-          Iniciar Ascensión
-        </button>
-        <button id="autopilot-btn" class="secondary-btn" type="button">
-          Modo Piloto Automático: OFF
-        </button>
-        <a
-          class="secondary-btn"
-          href="https://colab.research.google.com/github/32sosayon/32sosayon.com/blob/main/colab/ascension_photorealism_colab.ipynb"
-          target="_blank"
-          rel="noopener noreferrer"
-          style="text-decoration:none;display:inline-flex;align-items:center"
-        >Abrir en Google Colab</a>
-      </div>
-      <p id="error-box" class="error-box hidden"></p>
-    </div>
-  </div>
+  </aside>
 
   <script type="module" src="src/main.js"></script>
 </body>
