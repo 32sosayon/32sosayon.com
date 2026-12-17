@@ -25,13 +25,20 @@ const STORAGE_KEY = "ascension_user_algo_v1";
 
 export class AdaptivePhotorealController {
   constructor(profile = null) {
-    this.targetFps = profile?.target_fps ?? 55;
-    this.minScale = profile?.min_render_scale ?? 0.5;
-    this.maxScale = profile?.max_render_scale ?? 1.0;
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    const cores = Number(navigator.hardwareConcurrency || 4);
+    const memory = Number(navigator.deviceMemory || 4);
+
+    this.targetFps = profile?.target_fps ?? (isMobile ? 45 : 55);
+    this.minScale = Math.max(0.45, Math.min(0.8, profile?.min_render_scale ?? 0.5));
+    this.maxScale = Math.max(this.minScale, Math.min(1.0, profile?.max_render_scale ?? 1.0));
 
     this.mode = "auto"; // "auto" | "manual"
     this.preset = "photoreal";
-    this.scale = 0.78;
+    const hardwareScale = isMobile
+      ? (cores <= 4 || memory <= 4 ? 0.60 : 0.70)
+      : (cores <= 4 ? 0.72 : 0.82);
+    this.scale = Math.max(this.minScale, Math.min(this.maxScale, hardwareScale));
     this.intensity = profile?.default_fractal_intensity ?? 0.22;
 
     this._windowTime = 0;
@@ -50,7 +57,7 @@ export class AdaptivePhotorealController {
         this.mode = saved.mode;
       }
       if (typeof saved.scale === "number") {
-        this.scale = Math.max(0.45, Math.min(1.0, saved.scale));
+        this.scale = Math.max(this.minScale, Math.min(this.maxScale, saved.scale));
       }
       if (typeof saved.intensity === "number") {
         this.intensity = Math.max(0, Math.min(1, saved.intensity));
@@ -86,7 +93,7 @@ export class AdaptivePhotorealController {
       const num = parseFloat(value);
       if (!Number.isNaN(num)) {
         this.mode = "manual";
-        this.scale = Math.max(0.45, Math.min(1.0, num));
+        this.scale = Math.max(this.minScale, Math.min(this.maxScale, num));
       }
     }
     this.saveUserPreferences();
@@ -105,11 +112,21 @@ export class AdaptivePhotorealController {
     this.setUserQuality(p.quality);
   }
 
+  resetTiming() {
+    this._windowTime = 0;
+    this._windowFrames = 0;
+    this._cooldown = Math.min(this._cooldown, 0.25);
+  }
+
   /**
    * Samples live frame delta and returns true if renderScale changed.
    */
   tick(dt) {
     if (this.mode !== "auto") return false;
+    if (!Number.isFinite(dt) || dt <= 0 || dt > 0.25) {
+      this.resetTiming();
+      return false;
+    }
     this._windowTime += dt;
     this._windowFrames += 1;
     if (this._cooldown > 0) this._cooldown -= dt;
