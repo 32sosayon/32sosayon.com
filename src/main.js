@@ -2,6 +2,7 @@ import { createNoise3DTexture } from "./noise3d.js";
 import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js";
 import { CosmicWorld } from "./world.js";
 import { CosmicAudio } from "./audio.js";
+import { GodotBridge } from "./bridge.js";
 
 const canvas = document.getElementById("gl-canvas");
 const overlay = document.getElementById("overlay");
@@ -11,6 +12,8 @@ const autopilotBtn = document.getElementById("autopilot-btn");
 const errorBox = document.getElementById("error-box");
 
 const phaseNameEl = document.getElementById("phase-name");
+const galaxyValEl = document.getElementById("galaxy-val");
+const godotStatusEl = document.getElementById("godot-status");
 const altitudeEl = document.getElementById("altitude-val");
 const speedEl = document.getElementById("speed-val");
 const fpsEl = document.getElementById("fps-val");
@@ -32,19 +35,21 @@ let uniforms = {};
 
 const world = new CosmicWorld();
 const audio = new CosmicAudio();
+const bridge = new GodotBridge("ws://127.0.0.1:8766");
 
 let isPlaying = false;
 let hudVisible = true;
 let renderScale = parseFloat(qualitySelect.value) || 0.7;
 let intensity = parseFloat(intensitySlider.value) / 100;
+let webFrameIndex = 0;
 
 const input = {
   keys: Object.create(null),
   lookDeltaX: 0,
   lookDeltaY: 0,
   dragging: false,
-  lastPointerX: 0,
-  lastPointerY: 0,
+  lastPointerX: null,
+  lastPointerY: null,
 };
 
 // Preallocated uniform buffers
@@ -53,6 +58,7 @@ const entityMetaBuf = new Float32Array(4 * 4);
 const portalBuf = new Float32Array(6 * 4);
 const portalMetaBuf = new Float32Array(6 * 4);
 const orbBuf = new Float32Array(10 * 4);
+const shotBuf = new Float32Array(6 * 4);
 
 let toastTimeout = null;
 function showToast(msg) {
@@ -61,20 +67,35 @@ function showToast(msg) {
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => {
     toastEl.classList.remove("show");
-  }, 2400);
+  }, 2600);
 }
+
+bridge.onSyncStatus = (connected, rendererName) => {
+  godotStatusEl.textContent = connected ? `GODOT: CONECTADO (${rendererName})` : "GODOT: STANDBY";
+  if (connected) {
+    showToast("Puente frame-a-frame conectado con Godot 4 Forward+");
+  }
+};
 
 world.onEvent = (type, payload) => {
   if (type === "orb") {
     audio.playChime(1.0);
   } else if (type === "portal") {
     audio.playChime(1.33);
-    showToast(`Portal Cósmico #${payload} atravesado · Resonancia elevada`);
+    showToast(`Portal Cósmico #${payload} atravesado`);
   } else if (type === "phase") {
     audio.playChime(1.5);
-    showToast(`Entrando en: ${payload}`);
+    showToast(`Dimensión: ${payload}`);
   } else if (type === "pulse") {
     audio.playPulse();
+  } else if (type === "fire") {
+    audio.playChime(1.8);
+  } else if (type === "bh_hit") {
+    audio.playPulse();
+    showToast("¡Impacto en el disco de acreción del Agujero Negro!");
+  } else if (type === "galaxy") {
+    audio.playPulse();
+    showToast(`Supernova · Saltando a Galaxia #${payload}`);
   }
 };
 
@@ -97,7 +118,7 @@ function initWebGL() {
     powerPreference: "high-performance",
   });
   if (!gl) {
-    throw new Error("Tu navegador no soporta WebGL2. Activa la aceleración por hardware o usa Chrome/Firefox/Edge actualizados.");
+    throw new Error("Tu navegador no soporta WebGL2. Activa la aceleración por hardware.");
   }
 
   const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
@@ -130,12 +151,16 @@ function initWebGL() {
     "uBoost",
     "uIntensity",
     "uResonance",
+    "uGalaxySeed",
     "uNoise3D",
     "uEntities",
     "uEntityMeta",
     "uPortals",
     "uPortalMeta",
     "uOrbs",
+    "uShots",
+    "uBlackHole",
+    "uBlackHoleMeta",
     "uPulseOrigin",
     "uPulseRadius",
     "uPulseAlpha",
@@ -172,6 +197,7 @@ function uploadWorldUniforms(timeSec, speed) {
   gl.uniform1f(uniforms.uBoost, world.boost);
   gl.uniform1f(uniforms.uIntensity, intensity);
   gl.uniform1f(uniforms.uResonance, world.resonance);
+  gl.uniform1f(uniforms.uGalaxySeed, world.galaxySeed);
 
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_3D, noiseTex);
@@ -231,6 +257,35 @@ function uploadWorldUniforms(timeSec, speed) {
   }
   gl.uniform4fv(uniforms.uOrbs, orbBuf);
 
+  for (let i = 0; i < 6; i++) {
+    const s = world.shots[i];
+    const off = i * 4;
+    if (s && s.life > 0) {
+      shotBuf[off] = s.pos[0];
+      shotBuf[off + 1] = s.pos[1];
+      shotBuf[off + 2] = s.pos[2];
+      shotBuf[off + 3] = s.radius;
+    } else {
+      shotBuf[off + 3] = 0.0;
+    }
+  }
+  gl.uniform4fv(uniforms.uShots, shotBuf);
+
+  gl.uniform4f(
+    uniforms.uBlackHole,
+    world.blackHolePos[0],
+    world.blackHolePos[1],
+    world.blackHolePos[2],
+    world.blackHoleRadius
+  );
+  gl.uniform4f(
+    uniforms.uBlackHoleMeta,
+    world.blackHoleEnergy,
+    world.supernovaFlash,
+    1.0,
+    0.0
+  );
+
   gl.uniform3fv(uniforms.uPulseOrigin, world.pulseOrigin);
   gl.uniform1f(uniforms.uPulseRadius, world.pulseRadius);
   gl.uniform1f(uniforms.uPulseAlpha, world.pulseAlpha);
@@ -242,11 +297,14 @@ window.addEventListener("resize", resizeCanvas);
 
 window.addEventListener("keydown", (e) => {
   input.keys[e.code] = true;
-
   if (!isPlaying) return;
 
   if (e.code === "KeyF") {
     world.triggerPulse();
+  } else if (e.code === "KeyX") {
+    world.fireWeapon();
+  } else if (e.code === "KeyG") {
+    world.nextGalaxy();
   } else if (e.code === "Digit1") {
     world.jumpToPhase(0);
   } else if (e.code === "Digit2") {
@@ -278,16 +336,18 @@ function tryPointerLock() {
       res.catch(() => {});
     }
   } catch {
-    // Fallback to click-and-drag look
+    // Fallback works automatically without pointer lock
   }
 }
 
 canvas.addEventListener("mousedown", (e) => {
   if (!isPlaying) return;
+  if (e.button === 0) {
+    world.fireWeapon();
+  }
   input.dragging = true;
   input.lastPointerX = e.clientX;
   input.lastPointerY = e.clientY;
-
   tryPointerLock();
 });
 
@@ -300,15 +360,22 @@ window.addEventListener("mousemove", (e) => {
   if (document.pointerLockElement === canvas) {
     input.lookDeltaX += e.movementX;
     input.lookDeltaY += e.movementY;
-  } else if (input.dragging) {
-    input.lookDeltaX += (e.clientX - input.lastPointerX) * 1.3;
-    input.lookDeltaY += (e.clientY - input.lastPointerY) * 1.3;
+  } else {
+    // Smooth steering even when Chrome/iframe blocks pointer lock
+    if (input.lastPointerX !== null && (input.dragging || e.buttons === 0)) {
+      const dx = e.clientX - input.lastPointerX;
+      const dy = e.clientY - input.lastPointerY;
+      const mult = input.dragging ? 1.45 : 0.65;
+      if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+        input.lookDeltaX += dx * mult;
+        input.lookDeltaY += dy * mult;
+      }
+    }
     input.lastPointerX = e.clientX;
     input.lastPointerY = e.clientY;
   }
 });
 
-// Touch support for mobile
 canvas.addEventListener(
   "touchstart",
   (e) => {
@@ -362,10 +429,11 @@ autopilotBtn.addEventListener("click", () => {
 
 startBtn.addEventListener("click", () => {
   audio.init();
+  bridge.connect();
   isPlaying = true;
   overlay.classList.add("hidden");
   hud.classList.remove("hidden");
-  showToast("Ascensión iniciada · Usa WASD + Ratón o pulsa 1-4 para saltar entre fases");
+  showToast("Ascensión iniciada · WASD volar · Clic/X disparar · 1-4 fases · G galaxia");
   tryPointerLock();
 });
 
@@ -381,6 +449,7 @@ function frame(now) {
   const dt = (now - lastTime) * 0.001;
   lastTime = now;
   const timeSec = now * 0.001;
+  webFrameIndex += 1;
 
   fpsAcc += dt;
   fpsFrames += 1;
@@ -400,10 +469,10 @@ function frame(now) {
     nearestEntityDist = step.nearestEntityDist;
     phase = step.phase;
     audio.update(world.pos[1], speed, world.boost, world.resonance, nearestEntityDist);
+    bridge.sendFrame(webFrameIndex, world);
   } else {
-    // Gentle scenic camera drift on title screen through volumetric clouds
-    world.yaw = Math.sin(timeSec * 0.08) * 0.35;
-    world.pitch = 0.24 + Math.sin(timeSec * 0.13) * 0.05;
+    world.yaw = Math.sin(timeSec * 0.07) * 0.35;
+    world.pitch = 0.05 + Math.sin(timeSec * 0.11) * 0.04;
     world._updateCameraBasis();
   }
 
@@ -415,6 +484,7 @@ function frame(now) {
   if (isPlaying && hudTick >= 0.08) {
     hudTick = 0;
     phaseNameEl.textContent = phase.name;
+    galaxyValEl.textContent = String(world.galaxySeed);
     altitudeEl.textContent = `${Math.round(world.pos[1]).toLocaleString("es-ES")} m`;
     speedEl.textContent = `${Math.round(speed)} m/s`;
     fpsEl.textContent = String(currentFps);

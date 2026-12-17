@@ -1,0 +1,42 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/CosmicWorldController.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/FrameSyncServer.gd" id="2_sync"]
+
+[sub_resource type="Environment" id="Environment_photo"]
+background_mode = 2
+tonemap_mode = 3
+sdfgi_enabled = true
+glow_enabled = true
+volumetric_fog_enabled = true
+
+[sub_resource type="SphereMesh" id="SphereMesh_bh"]
+radius = 650.0
+height = 1300.0
+radial_segments = 48
+rings = 24
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_ctrl")
+
+[node name="FrameSyncServer" type="Node" parent="."]
+script = ExtResource("2_sync")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 28, 0)
+fov = 75.0
+far = 40000.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-38, 25, 0)
+light_energy = 2.4
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_photo")
+
+[node name="BlackHoleNode" type="MeshInstance3D" parent="."]
+position = Vector3(0, 12000, -4500)
+mesh = SubResource("SphereMesh_bh")
+
+[node name="VoxelChunks" type="Node3D" parent="."]

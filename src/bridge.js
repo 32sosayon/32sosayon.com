@@ -1,0 +1,94 @@
+/**
+ * Bidirectional frame-by-frame WebSocket bridge to Godot 4 (ws://127.0.0.1:8766).
+ * Falls back cleanly to standalone mode when Godot is not running locally.
+ */
+export class GodotBridge {
+  constructor(url = "ws://127.0.0.1:8766") {
+    this.url = url;
+    this.ws = null;
+    this.connected = false;
+    this.lastGodotFrame = 0;
+    this.lastAckWebFrame = 0;
+    this.rendererName = "webgl2_standalone";
+    this.reconnectTimer = null;
+    this.onSyncStatus = null;
+    this.onRemoteState = null;
+  }
+
+  connect() {
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    try {
+      this.ws = new WebSocket(this.url);
+    } catch {
+      this._scheduleReconnect();
+      return;
+    }
+
+    this.ws.addEventListener("open", () => {
+      this.connected = true;
+      this.rendererName = "godot_forward_plus";
+      if (this.onSyncStatus) this.onSyncStatus(true, this.rendererName);
+    });
+
+    this.ws.addEventListener("message", (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (typeof msg.godot_frame === "number") {
+          this.lastGodotFrame = msg.godot_frame;
+        }
+        if (typeof msg.ack_web_frame === "number") {
+          this.lastAckWebFrame = msg.ack_web_frame;
+        }
+        if (this.onRemoteState) this.onRemoteState(msg);
+      } catch {
+        // Ignore malformed packets
+      }
+    });
+
+    this.ws.addEventListener("close", () => {
+      this.connected = false;
+      this.rendererName = "webgl2_standalone";
+      if (this.onSyncStatus) this.onSyncStatus(false, this.rendererName);
+      this._scheduleReconnect();
+    });
+
+    this.ws.addEventListener("error", () => {
+      this.connected = false;
+    });
+  }
+
+  _scheduleReconnect() {
+    if (this.reconnectTimer) return;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect();
+    }, 3500);
+  }
+
+  sendFrame(frameIndex, world) {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    // Backpressure check to keep 60fps locked
+    if (this.ws.bufferedAmount > 4096) return;
+
+    this.ws.send(
+      JSON.stringify({
+        frame: frameIndex,
+        pos: [
+          Number(world.pos[0].toFixed(3)),
+          Number(world.pos[1].toFixed(3)),
+          Number(world.pos[2].toFixed(3)),
+        ],
+        yaw: Number(world.yaw.toFixed(4)),
+        pitch: Number(world.pitch.toFixed(4)),
+        roll: Number(world.roll.toFixed(4)),
+        galaxySeed: world.galaxySeed,
+        blackHoleEnergy: Number(world.blackHoleEnergy.toFixed(3)),
+        supernovaFlash: Number(world.supernovaFlash.toFixed(3)),
+      })
+    );
+  }
+}

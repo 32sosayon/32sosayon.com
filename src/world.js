@@ -15,38 +15,59 @@ function cross(a, b) {
   ];
 }
 
-function dot(a, b) {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function hash12(px, py) {
+  let x = Math.sin(px * 127.1 + py * 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+function valueNoise2D(px, py) {
+  const ix = Math.floor(px);
+  const iy = Math.floor(py);
+  const fx = px - ix;
+  const fy = py - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash12(ix, iy);
+  const b = hash12(ix + 1, iy);
+  const c = hash12(ix, iy + 1);
+  const d = hash12(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
 export const PHASES = [
-  { name: "Mar de Nubes Volumétricas", minAlt: 0, jumpAlt: 550 },
-  { name: "Estratosfera de Geometría Sagrada", minAlt: 3200, jumpAlt: 4200 },
-  { name: "Espacio Galáctico y Nebulosas", minAlt: 8500, jumpAlt: 10500 },
-  { name: "Santuario de Entidades DMT", minAlt: 17000, jumpAlt: 18500 },
+  { name: "Costa, Océano y Cordillera", minAlt: 0, jumpAlt: 185 },
+  { name: "Mar de Nubes Volumétricas", minAlt: 780, jumpAlt: 1650 },
+  { name: "Espacio Galáctico y Agujero Negro", minAlt: 6500, jumpAlt: 10500 },
+  { name: "Santuario Cósmico y Entidades", minAlt: 17000, jumpAlt: 18500 },
 ];
 
 export class CosmicWorld {
   constructor() {
-    // Start just beneath the glowing volumetric clouds, looking slightly upward
-    this.pos = [0, 520, 0];
-    this.vel = [0, 18, -45];
+    // Start overlooking photorealistic coastal terrain & ocean with clouds overhead
+    this.pos = [0, 185, 0];
+    this.vel = [0, 6, -42];
     this.yaw = 0;
-    this.pitch = 0.28; // tilted up toward the clouds
+    this.pitch = 0.04;
     this.roll = 0;
-    this.fov = 74;
+    this.fov = 72;
 
     this.boost = 0;
-    this.resonance = 0.15;
+    this.resonance = 0.18;
     this.orbsCollected = 0;
     this.portalsCleared = 0;
     this.breakthroughLevel = 1.0;
+
+    this.galaxySeed = 1;
+    this.blackHolePos = [0, 12200, -4200];
+    this.blackHoleRadius = 420;
+    this.blackHoleEnergy = 0.25;
+    this.supernovaFlash = 0.0;
 
     this.autopilot = false;
     this.autopilotTimer = 0;
 
     // Pulse wave state (F key)
-    this.pulseOrigin = [0, 520, 0];
+    this.pulseOrigin = [0, 185, 0];
     this.pulseRadius = 0;
     this.pulseAlpha = 0;
 
@@ -55,10 +76,17 @@ export class CosmicWorld {
     this.up = [0, 1, 0];
     this.forward = [0, 0, -1];
 
-    // Interactive world objects
+    // Interactive objects
     this.portals = [];
     this.orbs = [];
     this.entities = [];
+    this.shots = Array.from({ length: 6 }, () => ({
+      pos: [0, 0, 0],
+      vel: [0, 0, 0],
+      radius: 0,
+      life: 0,
+    }));
+    this.shotCursor = 0;
 
     this.lastPhaseIndex = 0;
     this.onEvent = null;
@@ -67,27 +95,44 @@ export class CosmicWorld {
     this._updateCameraBasis();
   }
 
+  // Approximate terrain floor matching shader ridge scale for safe flight clearance
+  sampleMinClearanceY(x, z) {
+    let px = x * 0.00085 + this.galaxySeed * 17.3;
+    let pz = z * 0.00085 + this.galaxySeed * 9.1;
+    let h = 0;
+    let amp = 1.0;
+    for (let i = 0; i < 3; i++) {
+      const n = valueNoise2D(px, pz);
+      const ridge = 1.0 - Math.abs(n * 2.0 - 1.0);
+      h += (n * 0.45 + ridge * ridge * 0.55) * amp;
+      const nx = 0.8 * px - 0.6 * pz;
+      const nz = 0.6 * px + 0.8 * pz;
+      px = nx * 2.07 + 13.7;
+      pz = nz * 2.07 + 29.1;
+      amp *= 0.48;
+    }
+    const approx = (h - 0.88) * 340.0 + 55.0;
+    return Math.max(52.0, approx + 14.0);
+  }
+
   _seedInitialWorld() {
     this.portals = [];
     this.orbs = [];
     this.entities = [];
 
-    // Seed ascending spiral of Resonance Portals from clouds all the way into deep space
     for (let i = 0; i < 6; i++) {
       this._spawnPortalAhead(i, 420 + i * 620);
     }
 
-    // Seed Harmonic Orbs along flight corridors
     for (let i = 0; i < 10; i++) {
       this._spawnOrb(i, 180 + i * 240);
     }
 
-    // Seed 4 DMT Entities across higher altitude realms + one colossal guardian visible in the upper cloud temple
     const entityConfigs = [
-      { type: 0, altOffset: 5200, radius: 420, angle: 0.0, dist: 1400 },   // Ophanim above clouds
-      { type: 1, altOffset: 11200, radius: 540, angle: 1.4, dist: 1600 },  // Fractal Weaver in nebula
-      { type: 2, altOffset: 18200, radius: 680, angle: -1.1, dist: 1500 }, // Galactic Architect
-      { type: 0, altOffset: 22500, radius: 780, angle: 2.3, dist: 1700 },  // Elder Ophanim
+      { type: 0, altOffset: 5400, radius: 420, angle: 0.25, dist: 1500 },
+      { type: 1, altOffset: 11200, radius: 520, angle: 1.35, dist: 1650 },
+      { type: 2, altOffset: 18400, radius: 640, angle: -0.95, dist: 1450 },
+      { type: 0, altOffset: 22800, radius: 740, angle: 2.1, dist: 1700 },
     ];
 
     entityConfigs.forEach((cfg, idx) => {
@@ -107,11 +152,11 @@ export class CosmicWorld {
   }
 
   _spawnPortalAhead(slotIdx, forwardDist = 900) {
-    const angle = (slotIdx * 0.9 + Math.random() * 0.4) - 0.8;
+    const angle = slotIdx * 0.85 + Math.random() * 0.4 - 0.7;
     const dist = forwardDist + Math.random() * 320;
-    const rise = 240 + Math.random() * 480;
+    const rise = 160 + Math.random() * 440;
     const px = this.pos[0] + Math.sin(this.yaw + angle * 0.35) * dist;
-    const py = Math.max(650, this.pos[1] + rise);
+    const py = Math.max(220, this.pos[1] + rise);
     const pz = this.pos[2] - Math.cos(this.yaw + angle * 0.35) * dist;
 
     const normal = normalizeVec3([
@@ -124,14 +169,14 @@ export class CosmicWorld {
       pos: [px, py, pz],
       radius: 135 + Math.random() * 35,
       normal,
-      state: 1.0, // >0 active, <0 cleared
+      state: 1.0,
     };
   }
 
   _spawnOrb(slotIdx, distAhead = 450) {
-    const spread = 550;
+    const spread = 520;
     const px = this.pos[0] + (Math.random() - 0.5) * spread + this.forward[0] * distAhead;
-    const py = Math.max(450, this.pos[1] + 80 + Math.random() * 450);
+    const py = Math.max(180, this.pos[1] + 50 + Math.random() * 420);
     const pz = this.pos[2] + (Math.random() - 0.5) * spread + this.forward[2] * distAhead;
     this.orbs[slotIdx] = {
       pos: [px, py, pz],
@@ -140,13 +185,44 @@ export class CosmicWorld {
     };
   }
 
+  fireWeapon() {
+    const s = this.shots[this.shotCursor];
+    this.shotCursor = (this.shotCursor + 1) % this.shots.length;
+    const speed = 1950;
+    s.pos = [
+      this.pos[0] + this.forward[0] * 18,
+      this.pos[1] + this.forward[1] * 18 - 2,
+      this.pos[2] + this.forward[2] * 18,
+    ];
+    s.vel = [
+      this.forward[0] * speed + this.vel[0] * 0.3,
+      this.forward[1] * speed + this.vel[1] * 0.3,
+      this.forward[2] * speed + this.vel[2] * 0.3,
+    ];
+    s.radius = 12;
+    s.life = 2.6;
+    if (this.onEvent) this.onEvent("fire");
+  }
+
+  nextGalaxy() {
+    this.galaxySeed += 1;
+    this.blackHoleEnergy = 0.28;
+    this.supernovaFlash = 1.0;
+    this.blackHolePos = [
+      this.pos[0] + (Math.random() - 0.5) * 3200,
+      Math.max(10500, this.pos[1] + 1200),
+      this.pos[2] - 3800,
+    ];
+    this.triggerPulse();
+    if (this.onEvent) this.onEvent("galaxy", this.galaxySeed);
+  }
+
   jumpToPhase(phaseIdx) {
     const p = PHASES[clamp(phaseIdx, 0, PHASES.length - 1)];
     this.pos[1] = p.jumpAlt;
-    this.vel = [0, 45, -120];
-    this.pitch = 0.22;
+    this.vel = [0, 30, -110];
+    this.pitch = phaseIdx === 0 ? 0.02 : 0.16;
 
-    // Reposition portals & orbs relative to new altitude
     for (let i = 0; i < this.portals.length; i++) {
       this._spawnPortalAhead(i, 450 + i * 520);
     }
@@ -154,8 +230,14 @@ export class CosmicWorld {
       this._spawnOrb(i, 220 + i * 240);
     }
 
-    // If jumping to Entity Sanctuary, ensure an entity is right ahead to greet the player
-    if (phaseIdx === 3) {
+    if (phaseIdx === 2) {
+      // Frame the Black Hole right ahead in Galactic Space
+      this.blackHolePos = [
+        this.pos[0] + this.forward[0] * 3400,
+        this.pos[1] + 350,
+        this.pos[2] + this.forward[2] * 3400,
+      ];
+    } else if (phaseIdx === 3) {
       this.entities[2].pos = [
         this.pos[0] + this.forward[0] * 1450,
         this.pos[1] + 220,
@@ -193,10 +275,6 @@ export class CosmicWorld {
   _updateCameraBasis() {
     const cp = Math.cos(this.pitch);
     const sp = Math.sin(this.pitch);
-    const cy = Math.cos(this.yaw);
-    const sy = Math.sin(this.yaw);
-
-    // Forward vector
     const fx = Math.sin(this.yaw) * cp;
     const fy = sp;
     const fz = -Math.cos(this.yaw) * cp;
@@ -206,7 +284,6 @@ export class CosmicWorld {
     let r = normalizeVec3(cross(this.forward, worldUp));
     let u = normalizeVec3(cross(r, this.forward));
 
-    // Apply subtle banking roll
     if (Math.abs(this.roll) > 0.0001) {
       const cr = Math.cos(this.roll);
       const sr = Math.sin(this.roll);
@@ -231,10 +308,8 @@ export class CosmicWorld {
   update(dt, input) {
     const safeDt = Math.min(dt, 0.05);
 
-    // Steering from mouse delta or arrow keys
     if (this.autopilot) {
       this.autopilotTimer += safeDt;
-      // Gently steer toward the next un-cleared portal and ascend continuously
       const targetPortal = this.portals.find((p) => p.state > 0);
       if (targetPortal) {
         const toP = normalizeVec3([
@@ -251,9 +326,6 @@ export class CosmicWorld {
         this.yaw += yawDiff * safeDt * 1.4;
         this.pitch += (targetPitch - this.pitch) * safeDt * 1.4;
         this.roll += (clamp(-yawDiff * 0.45, -0.35, 0.35) - this.roll) * safeDt * 3.0;
-      } else {
-        this.yaw += Math.sin(this.autopilotTimer * 0.25) * safeDt * 0.22;
-        this.pitch += (0.28 - this.pitch) * safeDt;
       }
     } else {
       this.yaw += input.lookDeltaX * 0.0024;
@@ -261,7 +333,6 @@ export class CosmicWorld {
       input.lookDeltaX = 0;
       input.lookDeltaY = 0;
 
-      // Keyboard yaw/pitch assist with arrow keys
       if (input.keys["ArrowLeft"]) this.yaw -= safeDt * 1.4;
       if (input.keys["ArrowRight"]) this.yaw += safeDt * 1.4;
       if (input.keys["ArrowUp"]) this.pitch = clamp(this.pitch + safeDt * 1.1, -1.42, 1.42);
@@ -270,74 +341,104 @@ export class CosmicWorld {
 
     this._updateCameraBasis();
 
-    // Boost
     const wantsBoost = input.keys["ShiftLeft"] || input.keys["ShiftRight"] || (this.autopilot && this.resonance > 0.4);
-    const targetBoost = wantsBoost ? 1.0 : 0.0;
-    this.boost += (targetBoost - this.boost) * Math.min(1, safeDt * 5.0);
+    this.boost += ((wantsBoost ? 1.0 : 0.0) - this.boost) * Math.min(1, safeDt * 5.0);
 
-    // Thrust vector
-    let thrust = [0, 0, 0];
+    const thrust = [0, 0, 0];
     const moveFwd = (input.keys["KeyW"] ? 1 : 0) - (input.keys["KeyS"] ? 1 : 0) + (this.autopilot ? 0.9 : 0);
     const moveStrafe = (input.keys["KeyD"] ? 1 : 0) - (input.keys["KeyA"] ? 1 : 0);
     const moveUp = (input.keys["Space"] || input.keys["KeyE"] ? 1 : 0) - (input.keys["KeyC"] || input.keys["KeyQ"] ? 1 : 0);
 
-    const accel = (340 + this.boost * 680) * this.breakthroughLevel;
-
+    const accel = (340 + this.boost * 720) * this.breakthroughLevel;
     for (let k = 0; k < 3; k++) {
       thrust[k] += this.forward[k] * moveFwd * accel;
       thrust[k] += this.right[k] * moveStrafe * accel * 0.75;
     }
     thrust[1] += moveUp * accel * 0.85;
 
-    // Gentle upward cosmic buoyancy when hovering
-    if (!input.keys["KeyC"] && !input.keys["KeyQ"]) {
-      thrust[1] += 28.0;
+    // Black Hole gravitational pull when nearby
+    const bhDx = this.blackHolePos[0] - this.pos[0];
+    const bhDy = this.blackHolePos[1] - this.pos[1];
+    const bhDz = this.blackHolePos[2] - this.pos[2];
+    const bhDist = Math.hypot(bhDx, bhDy, bhDz);
+    if (bhDist < 5500 && bhDist > 220) {
+      const pull = (4500000 / (bhDist * bhDist + 60000)) * safeDt;
+      this.vel[0] += (bhDx / bhDist) * pull;
+      this.vel[1] += (bhDy / bhDist) * pull;
+      this.vel[2] += (bhDz / bhDist) * pull;
+    } else if (bhDist <= 280) {
+      // Crossing event horizon warps into the next galaxy!
+      this.nextGalaxy();
     }
 
-    // Bank camera roll on strafe
     if (!this.autopilot) {
-      const targetRoll = -moveStrafe * 0.24;
-      this.roll += (targetRoll - this.roll) * Math.min(1, safeDt * 5.0);
+      this.roll += (-moveStrafe * 0.24 - this.roll) * Math.min(1, safeDt * 5.0);
     }
 
-    // Integrate velocity with smooth cosmic drag
     const drag = Math.exp(-safeDt * 1.65);
     for (let k = 0; k < 3; k++) {
       this.vel[k] = (this.vel[k] + thrust[k] * safeDt) * drag;
       this.pos[k] += this.vel[k] * safeDt;
     }
 
-    // Floor clamp above lowest cloud vista
-    if (this.pos[1] < 180) {
-      this.pos[1] = 180;
-      if (this.vel[1] < 0) this.vel[1] = 0;
+    // Photorealistic terrain & ocean clearance floor
+    if (this.pos[1] < 500) {
+      const minY = this.sampleMinClearanceY(this.pos[0], this.pos[2]);
+      if (this.pos[1] < minY) {
+        this.pos[1] = minY;
+        if (this.vel[1] < 0) this.vel[1] = 0;
+      }
     }
 
-    // Dynamic FOV warp
     const speed = Math.hypot(this.vel[0], this.vel[1], this.vel[2]);
-    const targetFov = 72 + clamp(speed / 55, 0, 18) + this.boost * 14;
+    const targetFov = 70 + clamp(speed / 55, 0, 18) + this.boost * 14;
     this.fov += (targetFov - this.fov) * Math.min(1, safeDt * 6.0);
 
-    // Update shockwave pulse
     if (this.pulseAlpha > 0.005) {
       this.pulseRadius += safeDt * 1650;
       this.pulseAlpha = Math.max(0, this.pulseAlpha - safeDt * 0.62);
     }
 
-    // Check Portal passages & recycle distant portals ahead
+    this.supernovaFlash = Math.max(0, this.supernovaFlash - safeDt * 0.75);
+    this.blackHoleEnergy = Math.max(0.2, this.blackHoleEnergy - safeDt * 0.04);
+
+    // Update weapon shots & check Black Hole overload explosion
+    for (const s of this.shots) {
+      if (s.life <= 0) continue;
+      s.life -= safeDt;
+      s.pos[0] += s.vel[0] * safeDt;
+      s.pos[1] += s.vel[1] * safeDt;
+      s.pos[2] += s.vel[2] * safeDt;
+
+      const sBhDist = Math.hypot(
+        s.pos[0] - this.blackHolePos[0],
+        s.pos[1] - this.blackHolePos[1],
+        s.pos[2] - this.blackHolePos[2]
+      );
+      if (sBhDist < this.blackHoleRadius * 2.1) {
+        s.life = 0;
+        this.blackHoleEnergy += 0.35;
+        if (this.blackHoleEnergy >= 1.3) {
+          this.nextGalaxy();
+        } else if (this.onEvent) {
+          this.onEvent("bh_hit");
+        }
+      }
+    }
+
+    // Portals
     for (let i = 0; i < this.portals.length; i++) {
       const p = this.portals[i];
-      const dx = this.pos[0] - p.pos[0];
-      const dy = this.pos[1] - p.pos[1];
-      const dz = this.pos[2] - p.pos[2];
-      const dist = Math.hypot(dx, dy, dz);
-
+      const dist = Math.hypot(
+        this.pos[0] - p.pos[0],
+        this.pos[1] - p.pos[1],
+        this.pos[2] - p.pos[2]
+      );
       if (p.state > 0 && dist < p.radius * 1.05) {
         p.state = -1.0;
         this.portalsCleared += 1;
         this.resonance = Math.min(1.0, this.resonance + 0.18);
         this.breakthroughLevel = Math.min(2.6, 1.0 + this.portalsCleared * 0.08 + this.orbsCollected * 0.02);
-        // Propel player upward & forward through portal
         this.vel[0] += this.forward[0] * 180;
         this.vel[1] += Math.max(95, this.forward[1] * 180);
         this.vel[2] += this.forward[2] * 180;
@@ -347,7 +448,7 @@ export class CosmicWorld {
       }
     }
 
-    // Check Harmonic Orbs collection & attraction during pulse
+    // Orbs
     for (let j = 0; j < this.orbs.length; j++) {
       const o = this.orbs[j];
       const dx = this.pos[0] - o.pos[0];
@@ -355,7 +456,6 @@ export class CosmicWorld {
       const dz = this.pos[2] - o.pos[2];
       const dist = Math.hypot(dx, dy, dz);
 
-      // Pulse magnetizes nearby orbs gently toward player
       if (this.pulseAlpha > 0.1 && dist < 1200) {
         const pull = (safeDt * 420) / Math.max(60, dist);
         o.pos[0] += dx * pull;
@@ -374,7 +474,7 @@ export class CosmicWorld {
       }
     }
 
-    // Update DMT Entities proximity & continuous high-altitude spawning
+    // Entities
     let nearestEntityDist = 99999;
     for (let eIdx = 0; eIdx < this.entities.length; eIdx++) {
       const ent = this.entities[eIdx];
@@ -384,12 +484,9 @@ export class CosmicWorld {
         this.pos[2] - ent.pos[2]
       );
       if (d < nearestEntityDist) nearestEntityDist = d;
-
-      // Entity glows brighter as player approaches or pulses near it
       const prox = clamp(1.0 - d / 1600, 0, 1);
       ent.glow += (prox + this.pulseAlpha * 0.7 - ent.glow) * Math.min(1, safeDt * 3.5);
 
-      // Recycle entities far behind in deep space so the ascent never runs out of encounters
       if (this.pos[1] > 14000 && ent.pos[1] < this.pos[1] - 4200) {
         const ang = (Math.random() - 0.5) * 2.2 + this.yaw;
         const distAhead = 1600 + Math.random() * 1400;
@@ -403,10 +500,8 @@ export class CosmicWorld {
       }
     }
 
-    // Slow resonance decay when idle, boost keeps resonance charged
     this.resonance = clamp(this.resonance - safeDt * 0.012 + this.boost * safeDt * 0.03, 0.08, 1.0);
 
-    // Phase change notification
     const phase = this.getPhaseInfo();
     if (phase.index !== this.lastPhaseIndex) {
       this.lastPhaseIndex = phase.index;

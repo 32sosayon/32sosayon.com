@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ascensión Cósmica — Experiencia Volumétrica en Tiempo Real</title>
+  <title>Ascensión Cósmica — Motor Fotorrealista &amp; Puente Godot</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -13,17 +13,17 @@
   <div id="hud" class="hud hidden">
     <div class="hud-top">
       <div class="hud-panel phase-panel">
-        <div class="label">DIMENSIÓN ACTUAL</div>
-        <div id="phase-name" class="phase-title">Mar de Nubes Volumétricas</div>
+        <div class="label">DIMENSIÓN ACTUAL · GALAXIA #<span id="galaxy-val">1</span></div>
+        <div id="phase-name" class="phase-title">Costa, Océano y Cordillera</div>
         <div class="metrics-row">
-          <span>ALTITUD: <strong id="altitude-val">420 m</strong></span>
+          <span>ALTITUD: <strong id="altitude-val">185 m</strong></span>
           <span>VELOCIDAD: <strong id="speed-val">0</strong></span>
           <span>FPS: <strong id="fps-val">60</strong></span>
         </div>
       </div>
 
       <div class="hud-panel resonance-panel">
-        <div class="label">RESONANCIA &amp; ENERGÍA</div>
+        <div class="label">RESONANCIA · <span id="godot-status">GODOT: STANDBY</span></div>
         <div class="resonance-bar-wrap">
           <div id="resonance-bar" class="resonance-bar"></div>
         </div>
@@ -48,19 +48,21 @@
     <div class="hud-bottom">
       <div class="controls-strip">
         <span><kbd>WASD</kbd> Volar</span>
-        <span><kbd>Ratón</kbd> Mirar</span>
+        <span><kbd>Ratón</kbd> Apuntar</span>
+        <span><kbd>Clic / X</kbd> Disparar</span>
         <span><kbd>Espacio</kbd> Elevar</span>
         <span><kbd>Shift</kbd> Impulso</span>
         <span><kbd>F</kbd> Pulso</span>
+        <span><kbd>G</kbd> Siguiente Galaxia</span>
         <span><kbd>1-4</kbd> Fases</span>
         <span><kbd>M</kbd> Audio</span>
-        <span><kbd>H</kbd> Ocultar HUD</span>
+        <span><kbd>H</kbd> HUD</span>
       </div>
 
       <div class="sliders-strip">
         <label>
           <span>Intensidad Fractal</span>
-          <input id="intensity-slider" type="range" min="0" max="100" value="65" />
+          <input id="intensity-slider" type="range" min="0" max="100" value="28" />
         </label>
         <label>
           <span>Calidad</span>
@@ -79,40 +81,40 @@
   <!-- Start / Pause Overlay -->
   <div id="overlay" class="overlay">
     <div class="overlay-card">
-      <div class="eyebrow">MOTOR WEBGL2 RAYMARCHING EN TIEMPO REAL</div>
+      <div class="eyebrow">MOTOR WEBGL2 FOTORREALISTA · PUENTE GODOT 4 FORWARD+</div>
       <h1>Ascensión Cósmica</h1>
       <p class="subtitle">
-        Elévate en tiempo real desde un océano de nubes volumétricas iluminadas,
-        atraviesa portales de geometría sagrada y emerge al espacio galáctico
-        habitado por entidades fractales tridimensionales.
+        Despega desde cordilleras y océanos con reflejos en tiempo real, atraviesa
+        nubes volumétricas Rayleigh/Mie y viaja por galaxias infinitas con agujeros
+        negros de lente gravitacional real y entidades hiperdimensionales.
       </p>
 
       <div class="phase-grid">
         <div class="phase-chip">
-          <strong>1. Nubes Volumétricas</strong>
-          <span>0 – 3,000 m · Dispersión atmosférica 3D</span>
+          <strong>1. Mundo Terrestre y Océano</strong>
+          <span>0 – 780 m · Cordillera, agua Fresnel y sombras solares</span>
         </div>
         <div class="phase-chip">
-          <strong>2. Geometría Sagrada</strong>
-          <span>3,000 – 8,000 m · Mandalas e hiperespacio</span>
+          <strong>2. Nubes Volumétricas 3D</strong>
+          <span>780 – 6,500 m · Dispersión atmosférica en tiempo real</span>
         </div>
         <div class="phase-chip">
-          <strong>3. Espacio Galáctico</strong>
-          <span>8,000 – 17,000 m · Nebulosas y brazos espirales</span>
+          <strong>3. Galaxias y Agujero Negro</strong>
+          <span>6,500 – 17,000 m · Lente gravitacional y supernova</span>
         </div>
         <div class="phase-chip">
-          <strong>4. Santuario de Entidades</strong>
-          <span>17,000 m+ · Entidades SDF hiperdimensionales</span>
+          <strong>4. Entidades y Multi-Galaxia</strong>
+          <span>17,000 m+ · Sobrecarga el núcleo o salta entre galaxias</span>
         </div>
       </div>
 
       <div class="controls-legend">
-        <div><kbd>W A S D</kbd> Moverse / Strafe</div>
-        <div><kbd>Ratón</kbd> Apuntar (clic en pantalla)</div>
+        <div><kbd>W A S D</kbd> Volar / Strafe</div>
+        <div><kbd>Ratón</kbd> Apuntar (arrastrar o libre)</div>
+        <div><kbd>Clic / X</kbd> Disparar pulso de plasma</div>
         <div><kbd>Espacio / C</kbd> Elevarse / Descender</div>
         <div><kbd>Shift</kbd> Impulso Hiperespacial</div>
-        <div><kbd>F</kbd> Emitir Pulso de Resonancia</div>
-        <div><kbd>1 · 2 · 3 · 4</kbd> Saltar entre dimensiones</div>
+        <div><kbd>1-4 · G</kbd> Saltar fase / Cambiar galaxia</div>
       </div>
 
       <div class="overlay-actions">
