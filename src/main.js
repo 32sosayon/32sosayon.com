@@ -53,6 +53,12 @@ let sceneTexture = null;
 let sceneFramebuffer = null;
 let sceneWidth = 0;
 let sceneHeight = 0;
+let historyTextures = [null, null];
+let historyFramebuffers = [null, null];
+let historyWidth = 0;
+let historyHeight = 0;
+let historyWriteIndex = 0;
+let historyValid = false;
 let rendererReady = false;
 let isPlaying = false;
 let frameIndex = 0;
@@ -147,6 +153,47 @@ function deleteSceneTarget() {
   sceneHeight = 0;
 }
 
+function deleteHistoryTargets() {
+  for (const texture of historyTextures) if (texture) gl.deleteTexture(texture);
+  for (const fbo of historyFramebuffers) if (fbo) gl.deleteFramebuffer(fbo);
+  historyTextures = [null, null];
+  historyFramebuffers = [null, null];
+  historyWidth = 0;
+  historyHeight = 0;
+  historyWriteIndex = 0;
+  historyValid = false;
+}
+
+function allocateHistoryTargets(width, height) {
+  if (historyTextures[0] && width === historyWidth && height === historyHeight) return;
+
+  deleteHistoryTargets();
+  historyWidth = width;
+  historyHeight = height;
+
+  for (let i = 0; i < 2; i += 1) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      throw new Error("No se pudo crear el historial temporal.");
+    }
+
+    historyTextures[i] = texture;
+    historyFramebuffers[i] = fbo;
+  }
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
 function allocateSceneTarget(width, height) {
   if (sceneTexture && width === sceneWidth && height === sceneHeight) return;
 
@@ -159,7 +206,10 @@ function allocateSceneTarget(width, height) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  let useHdr = Boolean(gl.getExtension("EXT_color_buffer_float"));
+  let useHdr = Boolean(
+    gl.getExtension("EXT_color_buffer_float") &&
+    gl.getExtension("OES_texture_float_linear")
+  );
   if (useHdr) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
   } else {
@@ -205,6 +255,7 @@ function resize() {
   const sw = Math.max(256, Math.floor(width * adaptive.scale));
   const sh = Math.max(160, Math.floor(height * adaptive.scale));
   allocateSceneTarget(sw, sh);
+  allocateHistoryTargets(width, height);
 }
 
 async function initRenderer() {
@@ -247,7 +298,8 @@ async function initRenderer() {
   ]);
 
   postUniforms = locations(postProgram, [
-    "uScene", "uResolution", "uTime", "uTrip", "uBoost", "uExposure", "uQuality"
+    "uScene", "uHistory", "uHistoryValid", "uResolution",
+    "uTime", "uTrip", "uBoost", "uExposure", "uQuality"
   ]);
 
   rendererReady = true;
@@ -367,7 +419,10 @@ function renderScene(time, speed, trip) {
 }
 
 function renderPost(time, trip) {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const writeIndex = historyWriteIndex;
+  const readIndex = 1 - writeIndex;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, historyFramebuffers[writeIndex]);
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.useProgram(postProgram);
   gl.bindVertexArray(vao);
@@ -375,6 +430,12 @@ function renderPost(time, trip) {
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
   gl.uniform1i(postUniforms.uScene, 0);
+
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, historyTextures[readIndex]);
+  gl.uniform1i(postUniforms.uHistory, 1);
+  gl.uniform1f(postUniforms.uHistoryValid, historyValid ? 1 : 0);
+
   gl.uniform2f(postUniforms.uResolution, canvas.width, canvas.height);
   gl.uniform1f(postUniforms.uTime, time);
   gl.uniform1f(postUniforms.uTrip, trip);
@@ -387,6 +448,19 @@ function renderPost(time, trip) {
   gl.uniform1f(postUniforms.uQuality, adaptive.quality);
 
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, historyFramebuffers[writeIndex]);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  gl.blitFramebuffer(
+    0, 0, canvas.width, canvas.height,
+    0, 0, canvas.width, canvas.height,
+    gl.COLOR_BUFFER_BIT,
+    gl.LINEAR
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  historyValid = true;
+  historyWriteIndex = readIndex;
 }
 
 function requestLock() {
