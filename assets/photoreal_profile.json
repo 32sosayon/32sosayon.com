@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "source": "default_photoreal_engine",
+  "updated_at": "2026-12-17T04:28:00Z",
+  "preset": "photoreal_max",
+  "target_fps": 55,
+  "min_render_scale": 0.5,
+  "max_render_scale": 1.0,
+  "default_fractal_intensity": 0.22,
+  "fov_base": 70
+}

@@ -3,6 +3,7 @@ import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js";
 import { CosmicWorld } from "./world.js";
 import { CosmicAudio } from "./audio.js";
 import { GodotBridge } from "./bridge.js";
+import { AdaptivePhotorealController } from "./adaptive.js";
 
 const canvas = document.getElementById("gl-canvas");
 const overlay = document.getElementById("overlay");
@@ -23,6 +24,7 @@ const portalsEl = document.getElementById("portals-val");
 const breakthroughEl = document.getElementById("breakthrough-val");
 const toastEl = document.getElementById("toast");
 
+const presetSelect = document.getElementById("preset-select");
 const intensitySlider = document.getElementById("intensity-slider");
 const qualitySelect = document.getElementById("quality-select");
 const audioBtn = document.getElementById("audio-btn");
@@ -36,11 +38,12 @@ let uniforms = {};
 const world = new CosmicWorld();
 const audio = new CosmicAudio();
 const bridge = new GodotBridge("ws://127.0.0.1:8766");
+const adaptive = new AdaptivePhotorealController();
 
 let isPlaying = false;
 let hudVisible = true;
-let renderScale = parseFloat(qualitySelect.value) || 0.7;
-let intensity = parseFloat(intensitySlider.value) / 100;
+let renderScale = adaptive.scale;
+let intensity = adaptive.intensity;
 let webFrameIndex = 0;
 
 const input = {
@@ -413,12 +416,49 @@ function toggleAudio() {
 
 audioBtn.addEventListener("click", toggleAudio);
 
+function syncAdaptiveControls() {
+  renderScale = adaptive.scale;
+  intensity = adaptive.intensity;
+  intensitySlider.value = String(Math.round(intensity * 100));
+  presetSelect.value = adaptive.preset;
+  qualitySelect.value = adaptive.mode === "auto" ? "auto" : String(adaptive.scale);
+  resizeCanvas();
+}
+
+async function loadColabProfile() {
+  try {
+    const res = await fetch("assets/photoreal_profile.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const profile = await res.json();
+    if (typeof profile.target_fps === "number") adaptive.targetFps = profile.target_fps;
+    if (typeof profile.min_render_scale === "number") adaptive.minScale = profile.min_render_scale;
+    if (typeof profile.max_render_scale === "number") adaptive.maxScale = profile.max_render_scale;
+    // Apply Colab default only if user hasn't explicitly overridden in localStorage
+    if (!localStorage.getItem("ascension_user_algo_v1")) {
+      if (typeof profile.default_fractal_intensity === "number") {
+        adaptive.intensity = profile.default_fractal_intensity;
+      }
+    }
+    syncAdaptiveControls();
+  } catch {
+    // Fallback to local adaptive defaults
+  }
+}
+
+presetSelect.addEventListener("change", () => {
+  adaptive.applyPreset(presetSelect.value);
+  syncAdaptiveControls();
+  showToast(`Perfil aplicado: ${presetSelect.options[presetSelect.selectedIndex].text}`);
+});
+
 intensitySlider.addEventListener("input", () => {
-  intensity = parseFloat(intensitySlider.value) / 100;
+  adaptive.setUserIntensity(parseFloat(intensitySlider.value) / 100);
+  intensity = adaptive.intensity;
 });
 
 qualitySelect.addEventListener("change", () => {
-  renderScale = parseFloat(qualitySelect.value) || 0.7;
+  adaptive.setUserQuality(qualitySelect.value);
+  renderScale = adaptive.scale;
   resizeCanvas();
 });
 
@@ -468,6 +508,9 @@ function frame(now) {
     speed = step.speed;
     nearestEntityDist = step.nearestEntityDist;
     phase = step.phase;
+    if (adaptive.tick(dt)) {
+      renderScale = adaptive.scale;
+    }
     audio.update(world.pos[1], speed, world.boost, world.resonance, nearestEntityDist);
     bridge.sendFrame(webFrameIndex, world);
   } else {
@@ -499,6 +542,8 @@ function frame(now) {
 
 try {
   initWebGL();
+  syncAdaptiveControls();
+  loadColabProfile();
   resizeCanvas();
   requestAnimationFrame(frame);
 } catch (err) {

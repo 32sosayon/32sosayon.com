@@ -61,19 +61,36 @@
 
       <div class="sliders-strip">
         <label>
+          <span>Modo</span>
+          <select id="preset-select">
+            <option value="photoreal" selected>Fotorrealismo Máximo</option>
+            <option value="cinematic">Cinematográfico</option>
+            <option value="cosmic">Viaje Cósmico</option>
+          </select>
+        </label>
+        <label>
           <span>Intensidad Fractal</span>
-          <input id="intensity-slider" type="range" min="0" max="100" value="28" />
+          <input id="intensity-slider" type="range" min="0" max="100" value="22" />
         </label>
         <label>
           <span>Calidad</span>
           <select id="quality-select">
+            <option value="auto" selected>Auto (Algoritmo)</option>
             <option value="0.5">Rendimiento (0.5x)</option>
-            <option value="0.7" selected>Equilibrado (0.7x)</option>
+            <option value="0.7">Equilibrado (0.7x)</option>
             <option value="0.9">Alto (0.9x)</option>
             <option value="1.0">Nativo (1.0x)</option>
           </select>
         </label>
         <button id="audio-btn" class="hud-btn" type="button">Audio: ON</button>
+        <a
+          id="colab-link"
+          class="hud-btn"
+          href="https://colab.research.google.com/github/32sosayon/32sosayon.com/blob/main/colab/ascension_photorealism_colab.ipynb"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="text-decoration:none"
+        >Colab GPU</a>
       </div>
     </div>
   </div>
@@ -124,6 +141,13 @@
         <button id="autopilot-btn" class="secondary-btn" type="button">
           Modo Piloto Automático: OFF
         </button>
+        <a
+          class="secondary-btn"
+          href="https://colab.research.google.com/github/32sosayon/32sosayon.com/blob/main/colab/ascension_photorealism_colab.ipynb"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="text-decoration:none;display:inline-flex;align-items:center"
+        >Abrir en Google Colab</a>
       </div>
       <p id="error-box" class="error-box hidden"></p>
     </div>
