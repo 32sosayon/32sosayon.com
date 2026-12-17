@@ -5,6 +5,8 @@ in vec2 vUv;
 out vec4 fragColor;
 
 uniform sampler2D uScene;
+uniform sampler2D uHistory;
+uniform float uHistoryValid;
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uTrip;
@@ -129,6 +131,16 @@ void main(){
 
   col=aces(max(col,vec3(0.0)));
   col=pow(col,vec3(1.0/2.2));
+
+  // Temporal persistence only emerges once perception is deeply altered.
+  // History is already tone-mapped LDR, so blend happens after filmic conversion.
+  float trail=smoothstep(0.52,0.98,uTrip)*(0.035+0.19*uTrip)+uBoost*0.02;
+  vec2 drift=vec2(
+    sin(uTime*0.23+vUv.y*4.0),
+    cos(uTime*0.19+vUv.x*3.0)
+  )*0.0018*uTrip;
+  vec3 history=texture(uHistory,clamp(vUv+drift,vec2(0.001),vec2(0.999))).rgb;
+  col=mix(col,history,clamp(trail*uHistoryValid,0.0,0.24));
 
   fragColor=vec4(col,1.0);
 }
