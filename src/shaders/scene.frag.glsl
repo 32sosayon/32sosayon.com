@@ -63,7 +63,7 @@ float noise2(vec2 p){
   float a=hash12(i);
   float b=hash12(i+vec2(1.0,0.0));
   float c=hash12(i+vec2(0.0,1.0));
-  float d=hash12(i+vec2(1,1));
+  float d=hash12(i+vec2(1.0,1.0));
   return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);
 }
 
@@ -449,7 +449,7 @@ vec2 mapEntity(vec3 p,float radius,float type,float seed,float wake){
     w.x += sin(w.y*8.0+time)*0.045;
     w.z += cos(w.y*7.0-time*0.8)*0.04;
     float body=sdEllipsoid(w,vec3(0.38,0.62,0.34));
-    float crown=sdSphere(w-vec3(0,0.52,0),0.24);
+    float crown=sdSphere(w-vec3(0.0,0.52,0.0),0.24);
     float lobes=sdSphere(vec3(abs(w.x)-0.36,w.y-0.18,w.z),0.22);
     d=smin(body,crown,0.16);
     d=smin(d,lobes,0.12);
