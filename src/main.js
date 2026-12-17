@@ -298,6 +298,41 @@ function uploadWorldUniforms(timeSec, speed) {
 
 window.addEventListener("resize", resizeCanvas);
 
+document.addEventListener("visibilitychange", () => {
+  // Do not interpret a background-tab pause as a catastrophic FPS drop.
+  lastTime = performance.now();
+  fpsAcc = 0;
+  fpsFrames = 0;
+  adaptive.resetTiming();
+});
+
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  isPlaying = false;
+  errorBox.textContent = "La GPU reinició el contexto WebGL. Pulsa reanudar cuando se recupere.";
+  errorBox.classList.remove("hidden");
+  overlay.classList.remove("hidden");
+  hud.classList.add("hidden");
+  startBtn.disabled = true;
+});
+
+canvas.addEventListener("webglcontextrestored", () => {
+  try {
+    initWebGL();
+    syncAdaptiveControls();
+    resizeCanvas();
+    adaptive.resetTiming();
+    errorBox.classList.add("hidden");
+    startBtn.disabled = false;
+    startBtn.textContent = "Reanudar Ascensión";
+    showToast("Contexto WebGL recuperado");
+  } catch (err) {
+    errorBox.textContent = err?.message || "No se pudo recuperar WebGL.";
+    errorBox.classList.remove("hidden");
+    startBtn.disabled = true;
+  }
+});
+
 window.addEventListener("keydown", (e) => {
   input.keys[e.code] = true;
   if (!isPlaying) return;
@@ -486,7 +521,8 @@ let currentFps = 60;
 let hudTick = 0;
 
 function frame(now) {
-  const dt = (now - lastTime) * 0.001;
+  const rawDt = (now - lastTime) * 0.001;
+  const dt = Math.min(Math.max(rawDt, 0), 0.1);
   lastTime = now;
   const timeSec = now * 0.001;
   webFrameIndex += 1;
