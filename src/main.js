@@ -32,6 +32,8 @@ const adaptive = new AdaptivePhotorealController();
 
 tripSlider.value = String(Math.round(adaptive.tripStrength * 100));
 qualitySelect.value = adaptive.mode === "auto" ? "auto" : String(adaptive.scale);
+autoBtn.setAttribute("aria-pressed", String(world.autopilot));
+autoBtn.textContent = "Piloto: " + (world.autopilot ? "ON" : "OFF");
 
 const input = {
   keys: Object.create(null),
