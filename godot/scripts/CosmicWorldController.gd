@@ -20,6 +20,11 @@ var player_pos := Vector3(0.0, 185.0, 0.0)
 var player_yaw: float = 0.0
 var player_pitch: float = 0.04
 var player_roll: float = 0.0
+var player_fov: float = 70.0
+var boost: float = 0.0
+var trip: float = 0.0
+var resonance: float = 0.1
+var black_hole_pos := Vector3(1100.0, 12600.0, -5200.0)
 var last_web_frame: int = -1
 
 var _voxel_materials: Dictionary = {}
@@ -114,8 +119,19 @@ func _on_web_state_received(payload: Dictionary) -> void:
 		player_pitch = float(payload["pitch"])
 	if payload.has("roll"):
 		player_roll = float(payload["roll"])
+	if payload.has("fov"):
+		player_fov = float(payload["fov"])
+	if payload.has("boost"):
+		boost = float(payload["boost"])
+	if payload.has("trip"):
+		trip = clampf(float(payload["trip"]), 0.0, 1.0)
+	if payload.has("resonance"):
+		resonance = clampf(float(payload["resonance"]), 0.0, 1.0)
 	if payload.has("galaxySeed"):
 		galaxy_seed = int(payload["galaxySeed"])
+	if payload.has("blackHolePos") and typeof(payload["blackHolePos"]) == TYPE_ARRAY and payload["blackHolePos"].size() == 3:
+		var bp: Array = payload["blackHolePos"]
+		black_hole_pos = Vector3(float(bp[0]), float(bp[1]), float(bp[2]))
 	if payload.has("blackHoleEnergy"):
 		black_hole_energy = float(payload["blackHoleEnergy"])
 	if payload.has("supernovaFlash"):
@@ -144,14 +160,26 @@ func _apply_voxel_edit(edit: Dictionary) -> void:
 func _process(delta: float) -> void:
 	camera.position = player_pos
 	camera.rotation = Vector3(player_pitch, -player_yaw, player_roll)
+	camera.fov = lerpf(camera.fov, player_fov, clampf(delta * 8.0, 0.0, 1.0))
 
 	if black_hole_mesh:
-		black_hole_mesh.position = Vector3(0.0, 12200.0, -4200.0)
-		black_hole_mesh.rotate_y(delta * (0.4 + black_hole_energy * 2.0))
+		black_hole_mesh.position = black_hole_pos
+		black_hole_mesh.rotate_y(delta * (0.35 + black_hole_energy * 1.8 + trip * 0.8))
 
 	if world_env.environment:
-		var alt_factor := clampf(1.0 - (player_pos.y - 400.0) / 3000.0, 0.0, 1.0)
-		world_env.environment.volumetric_fog_density = 0.005 * alt_factor
+		var alt_factor := clampf(1.0 - (player_pos.y - 400.0) / 3600.0, 0.0, 1.0)
+		var perceptual := clampf(trip * 0.82 + resonance * 0.18, 0.0, 1.0)
+		world_env.environment.volumetric_fog_density = 0.0045 * alt_factor + perceptual * 0.0012
+		world_env.environment.volumetric_fog_albedo = Color(
+			lerpf(0.72, 0.48, perceptual),
+			lerpf(0.82, 0.72, perceptual),
+			lerpf(0.94, 1.0, perceptual),
+			1.0
+		)
+		world_env.environment.glow_intensity = lerpf(0.42, 0.92, perceptual)
+		world_env.environment.glow_bloom = lerpf(0.12, 0.34, perceptual)
+		world_env.environment.tonemap_exposure = lerpf(1.02, 0.92, perceptual) * (1.0 - supernova_flash * 0.08)
+		sun_light.light_energy = lerpf(2.35, 1.75, perceptual) + boost * 0.18
 
 	sync_server.broadcast_frame({
 		"type": "godot_sync",
