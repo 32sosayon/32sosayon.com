@@ -1,594 +1,660 @@
 import { createNoise3DTexture } from "./noise3d.js";
-import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js";
 import { CosmicWorld } from "./world.js";
 import { CosmicAudio } from "./audio.js";
 import { GodotBridge } from "./bridge.js";
 import { AdaptivePhotorealController } from "./adaptive.js";
 
 const canvas = document.getElementById("gl-canvas");
-const overlay = document.getElementById("overlay");
+const boot = document.getElementById("boot");
 const hud = document.getElementById("hud");
 const startBtn = document.getElementById("start-btn");
-const autopilotBtn = document.getElementById("autopilot-btn");
+const autoBtn = document.getElementById("auto-btn");
 const errorBox = document.getElementById("error-box");
-
 const phaseNameEl = document.getElementById("phase-name");
-const galaxyValEl = document.getElementById("galaxy-val");
-const godotStatusEl = document.getElementById("godot-status");
 const altitudeEl = document.getElementById("altitude-val");
 const speedEl = document.getElementById("speed-val");
 const fpsEl = document.getElementById("fps-val");
-const resonanceBarEl = document.getElementById("resonance-bar");
-const orbsEl = document.getElementById("orbs-val");
-const portalsEl = document.getElementById("portals-val");
-const breakthroughEl = document.getElementById("breakthrough-val");
+const tripNameEl = document.getElementById("trip-name");
+const tripBarEl = document.getElementById("trip-bar");
+const resonanceEl = document.getElementById("resonance-val");
+const qualityEl = document.getElementById("quality-val");
 const toastEl = document.getElementById("toast");
-
-const presetSelect = document.getElementById("preset-select");
-const intensitySlider = document.getElementById("intensity-slider");
-const qualitySelect = document.getElementById("quality-select");
+const pulseBtn = document.getElementById("pulse-btn");
+const boostBtn = document.getElementById("boost-btn");
 const audioBtn = document.getElementById("audio-btn");
-
-let gl = null;
-let program = null;
-let vao = null;
-let noiseTex = null;
-let uniforms = {};
+const tripSlider = document.getElementById("trip-slider");
+const qualitySelect = document.getElementById("quality-select");
 
 const world = new CosmicWorld();
 const audio = new CosmicAudio();
 const bridge = new GodotBridge("ws://127.0.0.1:8766");
 const adaptive = new AdaptivePhotorealController();
 
-let isPlaying = false;
-let hudVisible = true;
-let renderScale = adaptive.scale;
-let intensity = adaptive.intensity;
-let webFrameIndex = 0;
+tripSlider.value = String(Math.round(adaptive.tripStrength * 100));
+qualitySelect.value = adaptive.mode === "auto" ? "auto" : String(adaptive.scale);
 
 const input = {
   keys: Object.create(null),
   lookDeltaX: 0,
   lookDeltaY: 0,
   dragging: false,
-  lastPointerX: null,
-  lastPointerY: null,
+  pointerX: null,
+  pointerY: null,
 };
 
-// Preallocated uniform buffers
-const entityBuf = new Float32Array(4 * 4);
-const entityMetaBuf = new Float32Array(4 * 4);
-const portalBuf = new Float32Array(6 * 4);
-const portalMetaBuf = new Float32Array(6 * 4);
-const orbBuf = new Float32Array(10 * 4);
-const shotBuf = new Float32Array(6 * 4);
+let gl = null;
+let vao = null;
+let noiseTex = null;
+let sceneProgram = null;
+let postProgram = null;
+let sceneUniforms = null;
+let postUniforms = null;
+let sceneTexture = null;
+let sceneFramebuffer = null;
+let sceneWidth = 0;
+let sceneHeight = 0;
+let rendererReady = false;
+let isPlaying = false;
+let frameIndex = 0;
+let lastTime = performance.now();
+let currentFps = 60;
+let fpsTime = 0;
+let fpsFrames = 0;
+let hudTime = 0;
+let toastTimer = 0;
 
-let toastTimeout = null;
-function showToast(msg) {
-  toastEl.textContent = msg;
-  toastEl.classList.add("show");
-  clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => {
-    toastEl.classList.remove("show");
-  }, 2600);
+const entityBuf = new Float32Array(16);
+const entityMetaBuf = new Float32Array(16);
+const portalBuf = new Float32Array(24);
+const portalMetaBuf = new Float32Array(24);
+const orbBuf = new Float32Array(40);
+const shotBuf = new Float32Array(24);
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
 }
 
-bridge.onSyncStatus = (connected, rendererName) => {
-  godotStatusEl.textContent = connected ? `GODOT: CONECTADO (${rendererName})` : "GODOT: STANDBY";
-  if (connected) {
-    showToast("Puente frame-a-frame conectado con Godot 4 Forward+");
-  }
-};
+function smoothstep(a, b, x) {
+  const t = clamp((x - a) / Math.max(1e-6, b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
 
-world.onEvent = (type, payload) => {
-  if (type === "orb") {
-    audio.playChime(1.0);
-  } else if (type === "portal") {
-    audio.playChime(1.33);
-    showToast(`Portal Cósmico #${payload} atravesado`);
-  } else if (type === "phase") {
-    audio.playChime(1.5);
-    showToast(`Dimensión: ${payload}`);
-  } else if (type === "pulse") {
-    audio.playPulse();
-  } else if (type === "fire") {
-    audio.playChime(1.8);
-  } else if (type === "bh_hit") {
-    audio.playPulse();
-    showToast("¡Impacto en el disco de acreción del Agujero Negro!");
-  } else if (type === "galaxy") {
-    audio.playPulse();
-    showToast(`Supernova · Saltando a Galaxia #${payload}`);
-  }
-};
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+}
 
-function compileShader(glCtx, type, source) {
-  const shader = glCtx.createShader(type);
-  glCtx.shaderSource(shader, source);
-  glCtx.compileShader(shader);
-  if (!glCtx.getShaderParameter(shader, glCtx.COMPILE_STATUS)) {
-    const info = glCtx.getShaderInfoLog(shader);
-    glCtx.deleteShader(shader);
-    throw new Error(`Error compilando shader: ${info}`);
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.classList.remove("hidden");
+}
+
+function clearError() {
+  errorBox.classList.add("hidden");
+  errorBox.textContent = "";
+}
+
+async function fetchText(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("No se pudo cargar " + url + " (" + response.status + ")");
+  return response.text();
+}
+
+function compileShader(type, source, label) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(shader) || "sin detalle";
+    gl.deleteShader(shader);
+    throw new Error("Shader " + label + ": " + log);
   }
   return shader;
 }
 
-function initWebGL() {
-  gl = canvas.getContext("webgl2", {
-    antialias: false,
-    alpha: false,
-    powerPreference: "high-performance",
-  });
-  if (!gl) {
-    throw new Error("Tu navegador no soporta WebGL2. Activa la aceleración por hardware.");
-  }
-
-  const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-
-  program = gl.createProgram();
+function createProgram(vertexSource, fragmentSource, label) {
+  const vs = compileShader(gl.VERTEX_SHADER, vertexSource, label + " vertex");
+  const fs = compileShader(gl.FRAGMENT_SHADER, fragmentSource, label + " fragment");
+  const program = gl.createProgram();
   gl.attachShader(program, vs);
   gl.attachShader(program, fs);
   gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
 
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const info = gl.getProgramInfoLog(program);
-    throw new Error(`Error enlazando programa WebGL2: ${info}`);
+    const log = gl.getProgramInfoLog(program) || "sin detalle";
+    gl.deleteProgram(program);
+    throw new Error("Programa " + label + ": " + log);
   }
+  return program;
+}
+
+function locations(program, names) {
+  const out = {};
+  for (const name of names) out[name] = gl.getUniformLocation(program, name);
+  return out;
+}
+
+function deleteSceneTarget() {
+  if (sceneTexture) gl.deleteTexture(sceneTexture);
+  if (sceneFramebuffer) gl.deleteFramebuffer(sceneFramebuffer);
+  sceneTexture = null;
+  sceneFramebuffer = null;
+  sceneWidth = 0;
+  sceneHeight = 0;
+}
+
+function allocateSceneTarget(width, height) {
+  if (sceneTexture && width === sceneWidth && height === sceneHeight) return;
+
+  deleteSceneTarget();
+
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  let useHdr = Boolean(gl.getExtension("EXT_color_buffer_float"));
+  if (useHdr) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  }
+
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && useHdr) {
+    useHdr = false;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  }
+
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+    gl.deleteFramebuffer(fbo);
+    gl.deleteTexture(texture);
+    throw new Error("No se pudo crear el framebuffer de escena.");
+  }
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  sceneTexture = texture;
+  sceneFramebuffer = fbo;
+  sceneWidth = width;
+  sceneHeight = height;
+}
+
+function resize() {
+  if (!gl || !rendererReady) return;
+
+  const mobileCap = adaptive.device.mobile ? 1.55 : 2.0;
+  const dpr = Math.min(window.devicePixelRatio || 1, mobileCap);
+  const width = Math.max(320, Math.floor(innerWidth * dpr));
+  const height = Math.max(220, Math.floor(innerHeight * dpr));
+
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+
+  const sw = Math.max(256, Math.floor(width * adaptive.scale));
+  const sh = Math.max(160, Math.floor(height * adaptive.scale));
+  allocateSceneTarget(sw, sh);
+}
+
+async function initRenderer() {
+  rendererReady = false;
+  clearError();
+  startBtn.disabled = true;
+  startBtn.textContent = "Cargando motor…";
+
+  gl = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    premultipliedAlpha: false,
+    preserveDrawingBuffer: false,
+    powerPreference: "high-performance",
+  });
+
+  if (!gl) throw new Error("Este dispositivo no expone WebGL2 con aceleración por hardware.");
+
+  const [vertex, sceneFrag, postFrag] = await Promise.all([
+    fetchText("src/shaders/fullscreen.vert.glsl"),
+    fetchText("src/shaders/scene.frag.glsl"),
+    fetchText("src/shaders/post.frag.glsl"),
+  ]);
+
+  sceneProgram = createProgram(vertex, sceneFrag, "escena");
+  postProgram = createProgram(vertex, postFrag, "postproceso");
 
   vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
+  noiseTex = createNoise3DTexture(gl, adaptive.device.mobile ? 48 : 64);
 
-  noiseTex = createNoise3DTexture(gl, 64);
+  sceneUniforms = locations(sceneProgram, [
+    "uResolution", "uTime", "uCamPos", "uCamRight", "uCamUp", "uCamForward",
+    "uFov", "uSpeed", "uBoost", "uTrip", "uResonance", "uGalaxySeed", "uQuality",
+    "uNoise3D", "uEntities[0]", "uEntityMeta[0]", "uPortals[0]", "uPortalMeta[0]",
+    "uOrbs[0]", "uShots[0]", "uBlackHole", "uBlackHoleMeta",
+    "uPulseOrigin", "uPulseRadius", "uPulseAlpha"
+  ]);
 
-  const names = [
-    "uResolution",
-    "uTime",
-    "uCamPos",
-    "uCamRight",
-    "uCamUp",
-    "uCamForward",
-    "uFov",
-    "uSpeed",
-    "uBoost",
-    "uIntensity",
-    "uResonance",
-    "uGalaxySeed",
-    "uNoise3D",
-    "uEntities",
-    "uEntityMeta",
-    "uPortals",
-    "uPortalMeta",
-    "uOrbs",
-    "uShots",
-    "uBlackHole",
-    "uBlackHoleMeta",
-    "uPulseOrigin",
-    "uPulseRadius",
-    "uPulseAlpha",
-  ];
-  for (const name of names) {
-    uniforms[name] = gl.getUniformLocation(program, name);
+  postUniforms = locations(postProgram, [
+    "uScene", "uResolution", "uTime", "uTrip", "uBoost", "uExposure", "uQuality"
+  ]);
+
+  rendererReady = true;
+  resize();
+  startBtn.disabled = false;
+  startBtn.textContent = isPlaying ? "Reanudar" : "Entrar";
+}
+
+function fillWorldBuffers() {
+  entityBuf.fill(0);
+  entityMetaBuf.fill(0);
+  portalBuf.fill(0);
+  portalMetaBuf.fill(0);
+  orbBuf.fill(0);
+  shotBuf.fill(0);
+
+  for (let i = 0; i < 4; i += 1) {
+    const e = world.entities[i];
+    if (!e) continue;
+    const o = i * 4;
+    entityBuf[o] = e.pos[0];
+    entityBuf[o + 1] = e.pos[1];
+    entityBuf[o + 2] = e.pos[2];
+    entityBuf[o + 3] = e.radius;
+    entityMetaBuf[o] = e.type;
+    entityMetaBuf[o + 1] = e.seed;
+    entityMetaBuf[o + 2] = e.glow;
+    entityMetaBuf[o + 3] = e.active;
+  }
+
+  for (let i = 0; i < 6; i += 1) {
+    const p = world.portals[i];
+    if (!p) continue;
+    const o = i * 4;
+    portalBuf[o] = p.pos[0];
+    portalBuf[o + 1] = p.pos[1];
+    portalBuf[o + 2] = p.pos[2];
+    portalBuf[o + 3] = p.radius;
+    portalMetaBuf[o] = p.normal[0];
+    portalMetaBuf[o + 1] = p.normal[1];
+    portalMetaBuf[o + 2] = p.normal[2];
+    portalMetaBuf[o + 3] = p.state;
+  }
+
+  for (let i = 0; i < 10; i += 1) {
+    const orb = world.orbs[i];
+    if (!orb || !orb.active) continue;
+    const o = i * 4;
+    orbBuf[o] = orb.pos[0];
+    orbBuf[o + 1] = orb.pos[1];
+    orbBuf[o + 2] = orb.pos[2];
+    orbBuf[o + 3] = orb.radius;
+  }
+
+  for (let i = 0; i < 6; i += 1) {
+    const s = world.shots[i];
+    if (!s || s.life <= 0) continue;
+    const o = i * 4;
+    shotBuf[o] = s.pos[0];
+    shotBuf[o + 1] = s.pos[1];
+    shotBuf[o + 2] = s.pos[2];
+    shotBuf[o + 3] = s.radius;
   }
 }
 
-function resizeCanvas() {
-  if (!gl) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.max(320, Math.floor(window.innerWidth * dpr * renderScale));
-  const h = Math.max(200, Math.floor(window.innerHeight * dpr * renderScale));
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
-    gl.viewport(0, 0, w, h);
-  }
-}
-
-function uploadWorldUniforms(timeSec, speed) {
-  gl.useProgram(program);
+function renderScene(time, speed, trip) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFramebuffer);
+  gl.viewport(0, 0, sceneWidth, sceneHeight);
+  gl.useProgram(sceneProgram);
   gl.bindVertexArray(vao);
 
-  gl.uniform2f(uniforms.uResolution, canvas.width, canvas.height);
-  gl.uniform1f(uniforms.uTime, timeSec);
-  gl.uniform3fv(uniforms.uCamPos, world.pos);
-  gl.uniform3fv(uniforms.uCamRight, world.right);
-  gl.uniform3fv(uniforms.uCamUp, world.up);
-  gl.uniform3fv(uniforms.uCamForward, world.forward);
-  gl.uniform1f(uniforms.uFov, world.fov);
-  gl.uniform1f(uniforms.uSpeed, speed);
-  gl.uniform1f(uniforms.uBoost, world.boost);
-  gl.uniform1f(uniforms.uIntensity, intensity);
-  gl.uniform1f(uniforms.uResonance, world.resonance);
-  gl.uniform1f(uniforms.uGalaxySeed, world.galaxySeed);
+  gl.uniform2f(sceneUniforms.uResolution, sceneWidth, sceneHeight);
+  gl.uniform1f(sceneUniforms.uTime, time);
+  gl.uniform3fv(sceneUniforms.uCamPos, world.pos);
+  gl.uniform3fv(sceneUniforms.uCamRight, world.right);
+  gl.uniform3fv(sceneUniforms.uCamUp, world.up);
+  gl.uniform3fv(sceneUniforms.uCamForward, world.forward);
+  gl.uniform1f(sceneUniforms.uFov, world.fov);
+  gl.uniform1f(sceneUniforms.uSpeed, speed);
+  gl.uniform1f(sceneUniforms.uBoost, world.boost);
+  gl.uniform1f(sceneUniforms.uTrip, trip);
+  gl.uniform1f(sceneUniforms.uResonance, world.resonance);
+  gl.uniform1f(sceneUniforms.uGalaxySeed, world.galaxySeed);
+  gl.uniform1f(sceneUniforms.uQuality, adaptive.quality);
 
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_3D, noiseTex);
-  gl.uniform1i(uniforms.uNoise3D, 0);
+  gl.uniform1i(sceneUniforms.uNoise3D, 0);
 
-  for (let i = 0; i < 4; i++) {
-    const e = world.entities[i];
-    const off = i * 4;
-    if (e) {
-      entityBuf[off] = e.pos[0];
-      entityBuf[off + 1] = e.pos[1];
-      entityBuf[off + 2] = e.pos[2];
-      entityBuf[off + 3] = e.radius;
-
-      entityMetaBuf[off] = e.type;
-      entityMetaBuf[off + 1] = e.seed;
-      entityMetaBuf[off + 2] = e.glow;
-      entityMetaBuf[off + 3] = e.active;
-    } else {
-      entityMetaBuf[off + 3] = 0.0;
-    }
-  }
-  gl.uniform4fv(uniforms.uEntities, entityBuf);
-  gl.uniform4fv(uniforms.uEntityMeta, entityMetaBuf);
-
-  for (let i = 0; i < 6; i++) {
-    const p = world.portals[i];
-    const off = i * 4;
-    if (p) {
-      portalBuf[off] = p.pos[0];
-      portalBuf[off + 1] = p.pos[1];
-      portalBuf[off + 2] = p.pos[2];
-      portalBuf[off + 3] = p.radius;
-
-      portalMetaBuf[off] = p.normal[0];
-      portalMetaBuf[off + 1] = p.normal[1];
-      portalMetaBuf[off + 2] = p.normal[2];
-      portalMetaBuf[off + 3] = p.state;
-    } else {
-      portalMetaBuf[off + 3] = 0.0;
-    }
-  }
-  gl.uniform4fv(uniforms.uPortals, portalBuf);
-  gl.uniform4fv(uniforms.uPortalMeta, portalMetaBuf);
-
-  for (let i = 0; i < 10; i++) {
-    const o = world.orbs[i];
-    const off = i * 4;
-    if (o && o.active) {
-      orbBuf[off] = o.pos[0];
-      orbBuf[off + 1] = o.pos[1];
-      orbBuf[off + 2] = o.pos[2];
-      orbBuf[off + 3] = o.radius;
-    } else {
-      orbBuf[off + 3] = 0.0;
-    }
-  }
-  gl.uniform4fv(uniforms.uOrbs, orbBuf);
-
-  for (let i = 0; i < 6; i++) {
-    const s = world.shots[i];
-    const off = i * 4;
-    if (s && s.life > 0) {
-      shotBuf[off] = s.pos[0];
-      shotBuf[off + 1] = s.pos[1];
-      shotBuf[off + 2] = s.pos[2];
-      shotBuf[off + 3] = s.radius;
-    } else {
-      shotBuf[off + 3] = 0.0;
-    }
-  }
-  gl.uniform4fv(uniforms.uShots, shotBuf);
+  gl.uniform4fv(sceneUniforms["uEntities[0]"], entityBuf);
+  gl.uniform4fv(sceneUniforms["uEntityMeta[0]"], entityMetaBuf);
+  gl.uniform4fv(sceneUniforms["uPortals[0]"], portalBuf);
+  gl.uniform4fv(sceneUniforms["uPortalMeta[0]"], portalMetaBuf);
+  gl.uniform4fv(sceneUniforms["uOrbs[0]"], orbBuf);
+  gl.uniform4fv(sceneUniforms["uShots[0]"], shotBuf);
 
   gl.uniform4f(
-    uniforms.uBlackHole,
+    sceneUniforms.uBlackHole,
     world.blackHolePos[0],
     world.blackHolePos[1],
     world.blackHolePos[2],
     world.blackHoleRadius
   );
   gl.uniform4f(
-    uniforms.uBlackHoleMeta,
+    sceneUniforms.uBlackHoleMeta,
     world.blackHoleEnergy,
     world.supernovaFlash,
-    1.0,
-    0.0
+    1,
+    0
   );
 
-  gl.uniform3fv(uniforms.uPulseOrigin, world.pulseOrigin);
-  gl.uniform1f(uniforms.uPulseRadius, world.pulseRadius);
-  gl.uniform1f(uniforms.uPulseAlpha, world.pulseAlpha);
+  gl.uniform3fv(sceneUniforms.uPulseOrigin, world.pulseOrigin);
+  gl.uniform1f(sceneUniforms.uPulseRadius, world.pulseRadius);
+  gl.uniform1f(sceneUniforms.uPulseAlpha, world.pulseAlpha);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-// --- Input & UI Handlers ---
+function renderPost(time, trip) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(postProgram);
+  gl.bindVertexArray(vao);
 
-window.addEventListener("resize", resizeCanvas);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
+  gl.uniform1i(postUniforms.uScene, 0);
+  gl.uniform2f(postUniforms.uResolution, canvas.width, canvas.height);
+  gl.uniform1f(postUniforms.uTime, time);
+  gl.uniform1f(postUniforms.uTrip, trip);
+  gl.uniform1f(postUniforms.uBoost, world.boost);
+
+  const altitude = world.pos[1];
+  const daylightExposure = 1.02 - smoothstep(4500, 12000, altitude) * 0.10;
+  const novaGuard = 1 - world.supernovaFlash * 0.16;
+  gl.uniform1f(postUniforms.uExposure, daylightExposure * novaGuard);
+  gl.uniform1f(postUniforms.uQuality, adaptive.quality);
+
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+function requestLock() {
+  if (!canvas.requestPointerLock || document.pointerLockElement === canvas || adaptive.device.mobile) return;
+  try {
+    const result = canvas.requestPointerLock();
+    if (result && typeof result.catch === "function") result.catch(() => {});
+  } catch {
+    // Drag look remains available.
+  }
+}
+
+function resetPointer() {
+  input.dragging = false;
+  input.pointerX = null;
+  input.pointerY = null;
+}
+
+world.onEvent = (type, payload) => {
+  if (type === "pulse") audio.playPulse();
+  if (type === "orb") audio.playChime(1.0 + Math.min(0.4, world.combo * 0.015));
+  if (type === "portal") {
+    audio.playChime(1.28);
+    showToast("Portal atravesado · resonancia " + Math.round(world.resonance * 100) + "%");
+  }
+  if (type === "phase") {
+    audio.playChime(1.48);
+    showToast(payload);
+  }
+  if (type === "bh_hit") {
+    audio.playPulse();
+    showToast("El disco de acreción respondió al impacto");
+  }
+  if (type === "galaxy") {
+    audio.playPulse();
+    showToast("Ruptura · Galaxia " + payload);
+  }
+};
+
+bridge.onSyncStatus = (connected) => {
+  if (connected) showToast("Godot Forward+ sincronizado");
+};
+
+window.addEventListener("resize", resize);
+
+window.addEventListener("keydown", (event) => {
+  input.keys[event.code] = true;
+  if (!isPlaying) return;
+
+  if (event.code === "KeyF") world.triggerPulse();
+  if (event.code === "KeyX") world.fireWeapon();
+  if (event.code === "KeyP") {
+    world.autopilot = !world.autopilot;
+    autoBtn.setAttribute("aria-pressed", String(world.autopilot));
+    autoBtn.textContent = "Piloto: " + (world.autopilot ? "ON" : "OFF");
+    showToast(world.autopilot ? "Piloto automático activado" : "Control manual");
+  }
+  if (event.code === "KeyM") {
+    audio.setEnabled(!audio.enabled);
+    audioBtn.setAttribute("aria-pressed", String(audio.enabled));
+    audioBtn.textContent = "Audio " + (audio.enabled ? "ON" : "OFF");
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  input.keys[event.code] = false;
+});
+
+canvas.addEventListener("mousedown", (event) => {
+  if (!isPlaying) return;
+  input.dragging = true;
+  input.pointerX = event.clientX;
+  input.pointerY = event.clientY;
+  if (event.button === 0) world.fireWeapon();
+  requestLock();
+});
+
+window.addEventListener("mouseup", resetPointer);
+
+window.addEventListener("mousemove", (event) => {
+  if (!isPlaying) return;
+
+  if (document.pointerLockElement === canvas) {
+    input.lookDeltaX += event.movementX;
+    input.lookDeltaY += event.movementY;
+    return;
+  }
+
+  if (!input.dragging || input.pointerX === null) return;
+  const dx = event.clientX - input.pointerX;
+  const dy = event.clientY - input.pointerY;
+  input.pointerX = event.clientX;
+  input.pointerY = event.clientY;
+
+  if (Math.abs(dx) < 160 && Math.abs(dy) < 160) {
+    input.lookDeltaX += dx * 1.1;
+    input.lookDeltaY += dy * 1.1;
+  }
+});
+
+canvas.addEventListener("touchstart", (event) => {
+  if (!isPlaying || event.touches.length === 0) return;
+  const t = event.touches[0];
+  input.dragging = true;
+  input.pointerX = t.clientX;
+  input.pointerY = t.clientY;
+}, { passive: true });
+
+canvas.addEventListener("touchmove", (event) => {
+  if (!isPlaying || !input.dragging || event.touches.length === 0 || input.pointerX === null) return;
+  const t = event.touches[0];
+  input.lookDeltaX += (t.clientX - input.pointerX) * 1.45;
+  input.lookDeltaY += (t.clientY - input.pointerY) * 1.45;
+  input.pointerX = t.clientX;
+  input.pointerY = t.clientY;
+}, { passive: true });
+
+canvas.addEventListener("touchend", resetPointer);
+canvas.addEventListener("touchcancel", resetPointer);
+
+pulseBtn.addEventListener("click", () => world.triggerPulse());
+
+boostBtn.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  world.boostHeld = true;
+  boostBtn.setAttribute("aria-pressed", "true");
+});
+
+for (const eventName of ["pointerup", "pointercancel", "pointerleave"]) {
+  boostBtn.addEventListener(eventName, () => {
+    world.boostHeld = false;
+    boostBtn.setAttribute("aria-pressed", "false");
+  });
+}
+
+audioBtn.addEventListener("click", () => {
+  audio.init();
+  audio.setEnabled(!audio.enabled);
+  audioBtn.setAttribute("aria-pressed", String(audio.enabled));
+  audioBtn.textContent = "Audio " + (audio.enabled ? "ON" : "OFF");
+});
+
+autoBtn.addEventListener("click", () => {
+  world.autopilot = !world.autopilot;
+  autoBtn.setAttribute("aria-pressed", String(world.autopilot));
+  autoBtn.textContent = "Piloto: " + (world.autopilot ? "ON" : "OFF");
+});
+
+tripSlider.addEventListener("input", () => {
+  adaptive.setTripStrength(Number(tripSlider.value) / 100);
+});
+
+qualitySelect.addEventListener("change", () => {
+  adaptive.setQuality(qualitySelect.value);
+  resize();
+});
+
+startBtn.addEventListener("click", () => {
+  if (!rendererReady) return;
+  audio.init();
+  bridge.connect();
+  isPlaying = true;
+  boot.classList.add("hidden");
+  hud.classList.remove("hidden");
+  requestLock();
+  showToast("WASD · ratón/táctil · F pulso · X disparo · Shift impulso");
+});
 
 document.addEventListener("visibilitychange", () => {
-  // Do not interpret a background-tab pause as a catastrophic FPS drop.
   lastTime = performance.now();
-  fpsAcc = 0;
+  fpsTime = 0;
   fpsFrames = 0;
   adaptive.resetTiming();
 });
 
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
+  rendererReady = false;
   isPlaying = false;
-  errorBox.textContent = "La GPU reinició el contexto WebGL. Pulsa reanudar cuando se recupere.";
-  errorBox.classList.remove("hidden");
-  overlay.classList.remove("hidden");
+  boot.classList.remove("hidden");
   hud.classList.add("hidden");
   startBtn.disabled = true;
+  showError("La GPU reinició WebGL. El motor intentará reconstruirse.");
 });
 
-canvas.addEventListener("webglcontextrestored", () => {
+canvas.addEventListener("webglcontextrestored", async () => {
   try {
-    initWebGL();
-    syncAdaptiveControls();
-    resizeCanvas();
-    adaptive.resetTiming();
-    errorBox.classList.add("hidden");
-    startBtn.disabled = false;
-    startBtn.textContent = "Reanudar Ascensión";
-    showToast("Contexto WebGL recuperado");
-  } catch (err) {
-    errorBox.textContent = err?.message || "No se pudo recuperar WebGL.";
-    errorBox.classList.remove("hidden");
-    startBtn.disabled = true;
+    await initRenderer();
+    clearError();
+    showToast("WebGL reconstruido");
+  } catch (error) {
+    showError(error.message || String(error));
   }
 });
 
-window.addEventListener("keydown", (e) => {
-  input.keys[e.code] = true;
-  if (!isPlaying) return;
-
-  if (e.code === "KeyF") {
-    world.triggerPulse();
-  } else if (e.code === "KeyX") {
-    world.fireWeapon();
-  } else if (e.code === "KeyG") {
-    world.nextGalaxy();
-  } else if (e.code === "Digit1") {
-    world.jumpToPhase(0);
-  } else if (e.code === "Digit2") {
-    world.jumpToPhase(1);
-  } else if (e.code === "Digit3") {
-    world.jumpToPhase(2);
-  } else if (e.code === "Digit4") {
-    world.jumpToPhase(3);
-  } else if (e.code === "KeyM") {
-    toggleAudio();
-  } else if (e.code === "KeyH") {
-    hudVisible = !hudVisible;
-    hud.classList.toggle("hidden", !hudVisible);
-  } else if (e.code === "KeyP") {
-    world.autopilot = !world.autopilot;
-    showToast(world.autopilot ? "Piloto automático ACTIVADO" : "Control manual ACTIVADO");
-  }
-});
-
-window.addEventListener("keyup", (e) => {
-  input.keys[e.code] = false;
-});
-
-function tryPointerLock() {
-  if (!canvas.requestPointerLock || document.pointerLockElement === canvas) return;
-  try {
-    const res = canvas.requestPointerLock();
-    if (res && typeof res.catch === "function") {
-      res.catch(() => {});
-    }
-  } catch {
-    // Fallback works automatically without pointer lock
-  }
+function updateHud(step) {
+  phaseNameEl.textContent = step.phase.name;
+  altitudeEl.textContent = Math.round(world.pos[1]).toLocaleString("es-CL") + " m";
+  speedEl.textContent = Math.round(step.speed) + " m/s";
+  fpsEl.textContent = String(currentFps);
+  tripNameEl.textContent = step.tripName;
+  tripBarEl.style.width = Math.round(step.trip * 100) + "%";
+  resonanceEl.textContent = Math.round(world.resonance * 100) + "%";
+  qualityEl.textContent = adaptive.label;
 }
-
-canvas.addEventListener("mousedown", (e) => {
-  if (!isPlaying) return;
-  if (e.button === 0) {
-    world.fireWeapon();
-  }
-  input.dragging = true;
-  input.lastPointerX = e.clientX;
-  input.lastPointerY = e.clientY;
-  tryPointerLock();
-});
-
-window.addEventListener("mouseup", () => {
-  input.dragging = false;
-});
-
-window.addEventListener("mousemove", (e) => {
-  if (!isPlaying) return;
-  if (document.pointerLockElement === canvas) {
-    input.lookDeltaX += e.movementX;
-    input.lookDeltaY += e.movementY;
-  } else {
-    // Smooth steering even when Chrome/iframe blocks pointer lock
-    if (input.lastPointerX !== null && (input.dragging || e.buttons === 0)) {
-      const dx = e.clientX - input.lastPointerX;
-      const dy = e.clientY - input.lastPointerY;
-      const mult = input.dragging ? 1.45 : 0.65;
-      if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
-        input.lookDeltaX += dx * mult;
-        input.lookDeltaY += dy * mult;
-      }
-    }
-    input.lastPointerX = e.clientX;
-    input.lastPointerY = e.clientY;
-  }
-});
-
-canvas.addEventListener(
-  "touchstart",
-  (e) => {
-    if (!isPlaying || e.touches.length === 0) return;
-    input.dragging = true;
-    input.lastPointerX = e.touches[0].clientX;
-    input.lastPointerY = e.touches[0].clientY;
-  },
-  { passive: true }
-);
-
-canvas.addEventListener(
-  "touchmove",
-  (e) => {
-    if (!isPlaying || !input.dragging || e.touches.length === 0) return;
-    const tx = e.touches[0].clientX;
-    const ty = e.touches[0].clientY;
-    input.lookDeltaX += (tx - input.lastPointerX) * 1.6;
-    input.lookDeltaY += (ty - input.lastPointerY) * 1.6;
-    input.lastPointerX = tx;
-    input.lastPointerY = ty;
-  },
-  { passive: true }
-);
-
-function endTouchLook() {
-  input.dragging = false;
-  input.lastPointerX = null;
-  input.lastPointerY = null;
-}
-
-canvas.addEventListener("touchend", endTouchLook);
-canvas.addEventListener("touchcancel", endTouchLook);
-
-function toggleAudio() {
-  audio.init();
-  audio.setEnabled(!audio.enabled);
-  audioBtn.textContent = audio.enabled ? "Audio: ON" : "Audio: OFF";
-}
-
-audioBtn.addEventListener("click", toggleAudio);
-
-function syncAdaptiveControls() {
-  renderScale = adaptive.scale;
-  intensity = adaptive.intensity;
-  intensitySlider.value = String(Math.round(intensity * 100));
-  presetSelect.value = adaptive.preset;
-  qualitySelect.value = adaptive.mode === "auto" ? "auto" : String(adaptive.scale);
-  resizeCanvas();
-}
-
-async function loadColabProfile() {
-  try {
-    const res = await fetch("assets/photoreal_profile.json", { cache: "no-store" });
-    if (!res.ok) return;
-    const profile = await res.json();
-    if (typeof profile.target_fps === "number") adaptive.targetFps = profile.target_fps;
-    if (typeof profile.min_render_scale === "number") adaptive.minScale = profile.min_render_scale;
-    if (typeof profile.max_render_scale === "number") adaptive.maxScale = profile.max_render_scale;
-    // Apply Colab default only if user hasn't explicitly overridden in localStorage
-    if (!localStorage.getItem("ascension_user_algo_v1")) {
-      if (typeof profile.default_fractal_intensity === "number") {
-        adaptive.intensity = profile.default_fractal_intensity;
-      }
-    }
-    syncAdaptiveControls();
-  } catch {
-    // Fallback to local adaptive defaults
-  }
-}
-
-presetSelect.addEventListener("change", () => {
-  adaptive.applyPreset(presetSelect.value);
-  syncAdaptiveControls();
-  showToast(`Perfil aplicado: ${presetSelect.options[presetSelect.selectedIndex].text}`);
-});
-
-intensitySlider.addEventListener("input", () => {
-  adaptive.setUserIntensity(parseFloat(intensitySlider.value) / 100);
-  intensity = adaptive.intensity;
-});
-
-qualitySelect.addEventListener("change", () => {
-  adaptive.setUserQuality(qualitySelect.value);
-  renderScale = adaptive.scale;
-  resizeCanvas();
-});
-
-autopilotBtn.addEventListener("click", () => {
-  world.autopilot = !world.autopilot;
-  autopilotBtn.textContent = `Modo Piloto Automático: ${world.autopilot ? "ON" : "OFF"}`;
-});
-
-startBtn.addEventListener("click", () => {
-  audio.init();
-  bridge.connect();
-  isPlaying = true;
-  overlay.classList.add("hidden");
-  hud.classList.remove("hidden");
-  showToast("Ascensión iniciada · WASD volar · Clic/X disparar · 1-4 fases · G galaxia");
-  tryPointerLock();
-});
-
-// --- Main Loop ---
-
-let lastTime = performance.now();
-let fpsAcc = 0;
-let fpsFrames = 0;
-let currentFps = 60;
-let hudTick = 0;
 
 function frame(now) {
-  const rawDt = (now - lastTime) * 0.001;
-  const dt = Math.min(Math.max(rawDt, 0), 0.1);
-  lastTime = now;
-  const timeSec = now * 0.001;
-  webFrameIndex += 1;
+  requestAnimationFrame(frame);
 
-  fpsAcc += dt;
+  if (!rendererReady || !gl) {
+    lastTime = now;
+    return;
+  }
+
+  const rawDt = (now - lastTime) * 0.001;
+  const dt = clamp(rawDt, 0, 0.1);
+  lastTime = now;
+  const time = now * 0.001;
+  frameIndex += 1;
+
+  fpsTime += dt;
   fpsFrames += 1;
-  if (fpsAcc >= 0.4) {
-    currentFps = Math.round(fpsFrames / fpsAcc);
-    fpsAcc = 0;
+  if (fpsTime >= 0.45) {
+    currentFps = Math.max(1, Math.round(fpsFrames / fpsTime));
+    fpsTime = 0;
     fpsFrames = 0;
   }
 
-  let speed = 0;
-  let nearestEntityDist = 99999;
-  let phase = world.getPhaseInfo();
+  let step = {
+    speed: 0,
+    nearestEntityDist: 99999,
+    phase: world.getPhaseInfo(),
+    trip: world.trip,
+    tripName: world.getTripName(),
+  };
 
   if (isPlaying) {
-    const step = world.update(dt, input);
-    speed = step.speed;
-    nearestEntityDist = step.nearestEntityDist;
-    phase = step.phase;
-    if (adaptive.tick(dt)) {
-      renderScale = adaptive.scale;
-    }
-    audio.update(world.pos[1], speed, world.boost, world.resonance, nearestEntityDist);
-    bridge.sendFrame(webFrameIndex, world);
+    step = world.update(dt, input);
+    if (adaptive.tick(dt)) resize();
+    audio.update(world.pos[1], step.speed, world.boost, world.resonance, step.nearestEntityDist);
+    bridge.sendFrame(frameIndex, world);
   } else {
-    world.yaw = Math.sin(timeSec * 0.07) * 0.35;
-    world.pitch = 0.05 + Math.sin(timeSec * 0.11) * 0.04;
+    world.yaw = Math.sin(time * 0.055) * 0.28;
+    world.pitch = 0.02 + Math.sin(time * 0.09) * 0.035;
     world._updateCameraBasis();
   }
 
-  resizeCanvas();
-  uploadWorldUniforms(timeSec, speed);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const trip = clamp(step.trip * (0.72 + adaptive.tripStrength * 0.78), 0, 1);
 
-  hudTick += dt;
-  if (isPlaying && hudTick >= 0.08) {
-    hudTick = 0;
-    phaseNameEl.textContent = phase.name;
-    galaxyValEl.textContent = String(world.galaxySeed);
-    altitudeEl.textContent = `${Math.round(world.pos[1]).toLocaleString("es-ES")} m`;
-    speedEl.textContent = `${Math.round(speed)} m/s`;
-    fpsEl.textContent = String(currentFps);
-    resonanceBarEl.style.width = `${Math.round(world.resonance * 100)}%`;
-    orbsEl.textContent = String(world.orbsCollected);
-    portalsEl.textContent = String(world.portalsCleared);
-    breakthroughEl.textContent = `${world.breakthroughLevel.toFixed(1)}x`;
+  fillWorldBuffers();
+  resize();
+  renderScene(time, step.speed, trip);
+  renderPost(time, trip);
+
+  hudTime += dt;
+  if (hudTime >= 0.10) {
+    hudTime = 0;
+    if (isPlaying) updateHud(step);
   }
-
-  requestAnimationFrame(frame);
 }
 
-try {
-  initWebGL();
-  syncAdaptiveControls();
-  loadColabProfile();
-  resizeCanvas();
-  requestAnimationFrame(frame);
-} catch (err) {
-  errorBox.textContent = err.message;
-  errorBox.classList.remove("hidden");
-  startBtn.disabled = true;
-}
+(async function bootRenderer() {
+  try {
+    await initRenderer();
+    requestAnimationFrame(frame);
+  } catch (error) {
+    showError(error.message || String(error));
+    startBtn.disabled = true;
+    startBtn.textContent = "Motor no disponible";
+  }
+})();
