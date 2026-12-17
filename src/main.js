@@ -439,9 +439,14 @@ canvas.addEventListener(
   { passive: true }
 );
 
-canvas.addEventListener("touchend", () => {
+function endTouchLook() {
   input.dragging = false;
-});
+  input.lastPointerX = null;
+  input.lastPointerY = null;
+}
+
+canvas.addEventListener("touchend", endTouchLook);
+canvas.addEventListener("touchcancel", endTouchLook);
 
 function toggleAudio() {
   audio.init();
