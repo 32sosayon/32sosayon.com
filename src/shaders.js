@@ -862,8 +862,9 @@ void main() {
   col = col * (1.0 - bhCol.a) + bhCol.rgb;
 
   // 3. Raymarch 3D SDF Cosmic Entities
-  float entityHitT = 6500.0;
-  vec4 entCol = renderEntities(uCamPos, rd, entityHitT, entityHitT);
+  float entityMaxT = 6500.0;
+  float entityHitT = entityMaxT;
+  vec4 entCol = renderEntities(uCamPos, rd, entityMaxT, entityHitT);
 
   // 4. Volumetric Galactic Nebula
   vec4 nebCol = raymarchNebula(uCamPos, lensedRd, spaceMix, entityHitT, dither);
@@ -877,8 +878,10 @@ void main() {
   // 5. Photorealistic Planetary Terrain & Ocean Water
   float surfaceDist = 6500.0;
   vec3 surfaceCol = shadeTerrainAndWater(uCamPos, rd, alt, dither, surfaceDist);
-  float maxObjDist = min(entityHitT, surfaceDist);
-  if (surfaceCol.r >= 0.0) {
+  bool surfaceHit = surfaceCol.r >= 0.0;
+  bool surfaceInFront = surfaceHit && surfaceDist < entityHitT;
+  float maxObjDist = surfaceHit ? min(entityHitT, surfaceDist) : entityHitT;
+  if (surfaceInFront) {
     col = surfaceCol;
   }
 
