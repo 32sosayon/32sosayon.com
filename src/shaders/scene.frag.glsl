@@ -61,8 +61,8 @@ float noise2(vec2 p){
   vec2 f=fract(p);
   vec2 u=f*f*(3.0-2.0*f);
   float a=hash12(i);
-  float b=hash12(i+vec2(1,0));
-  float c=hash12(i+vec2(0,1));
+  float b=hash12(i+vec2(1.0,0.0));
+  float c=hash12(i+vec2(0.0,1.0));
   float d=hash12(i+vec2(1,1));
   return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);
 }
@@ -122,10 +122,10 @@ float terrainHeight(vec2 xz){
 
 vec3 terrainNormal(vec2 xz,float t){
   float e=clamp(t*0.0018,0.45,5.0);
-  float l=terrainHeight(xz-vec2(e,0));
-  float r=terrainHeight(xz+vec2(e,0));
-  float d=terrainHeight(xz-vec2(0,e));
-  float u=terrainHeight(xz+vec2(0,e));
+  float l=terrainHeight(xz-vec2(e,0.0));
+  float r=terrainHeight(xz+vec2(e,0.0));
+  float d=terrainHeight(xz-vec2(0.0,e));
+  float u=terrainHeight(xz+vec2(0.0,e));
   return normalize(vec3(l-r,2.0*e,d-u));
 }
 
@@ -134,10 +134,10 @@ vec3 waterNormal(vec2 xz,float t){
   vec2 p1=xz*0.075+vec2(uTime*0.32,-uTime*0.23);
   vec2 p2=xz*0.19+vec2(-uTime*0.51,uTime*0.39);
   float e=0.28;
-  float dx=(noise2(p1+vec2(e,0))-noise2(p1-vec2(e,0)))*0.52;
-  dx+=(noise2(p2+vec2(e,0))-noise2(p2-vec2(e,0)))*0.32;
-  float dz=(noise2(p1+vec2(0,e))-noise2(p1-vec2(0,e)))*0.52;
-  dz+=(noise2(p2+vec2(0,e))-noise2(p2-vec2(0,e)))*0.32;
+  float dx=(noise2(p1+vec2(e,0.0))-noise2(p1-vec2(e,0.0)))*0.52;
+  dx+=(noise2(p2+vec2(e,0.0))-noise2(p2-vec2(e,0.0)))*0.32;
+  float dz=(noise2(p1+vec2(0.0,e))-noise2(p1-vec2(0.0,e)))*0.52;
+  dz+=(noise2(p2+vec2(0.0,e))-noise2(p2-vec2(0.0,e)))*0.32;
   return normalize(vec3(-dx*0.38*fade,1.0,-dz*0.38*fade));
 }
 
@@ -240,7 +240,7 @@ vec4 raymarchClouds(vec3 ro,vec3 rd,float maxT,float alt,float dither){
   float t1=maxT;
 
   if(abs(rd.y)<0.0001){
-    if(ro.y<CLOUD_MIN || ro.y>CLOUD_MAX) return vec4(0);
+    if(ro.y<CLOUD_MIN || ro.y>CLOUD_MAX) return vec4(0.0);
   }else{
     float a=(CLOUD_MIN-ro.y)/rd.y;
     float b=(CLOUD_MAX-ro.y)/rd.y;
@@ -248,7 +248,7 @@ vec4 raymarchClouds(vec3 ro,vec3 rd,float maxT,float alt,float dither){
     t1=min(maxT,max(a,b));
   }
 
-  if(t1<=t0) return vec4(0);
+  if(t1<=t0) return vec4(0.0);
 
   float span=min(t1-t0,5600.0);
   int limit=int(mix(12.0,30.0,uQuality));
@@ -256,7 +256,7 @@ vec4 raymarchClouds(vec3 ro,vec3 rd,float maxT,float alt,float dither){
   float t=t0+dither*stepLen;
   vec3 sunDir=sunDirForAltitude(alt);
   float phase=mix(hg(dot(rd,sunDir),0.62),hg(dot(rd,sunDir),-0.18),0.27);
-  vec3 accum=vec3(0);
+  vec3 accum=vec3(0.0);
   float trans=1.0;
 
   for(int i=0;i<30;i++){
@@ -339,7 +339,7 @@ vec3 shadeSurface(vec3 ro,vec3 rd,float alt,float dither,out float surfaceT){
   }
 
   surfaceT=5200.0;
-  if(!terrainHit && !waterHit) return vec3(-1);
+  if(!terrainHit && !waterHit) return vec3(-1.0);
 
   vec3 sunDir=sunDirForAltitude(alt);
   vec3 fogCol=mix(vec3(0.62,0.72,0.79),vec3(0.03,0.045,0.075),smoothstep(1800.0,7000.0,alt));
@@ -504,7 +504,7 @@ vec2 mapEntity(vec3 p,float radius,float type,float seed,float wake){
 
 vec3 entityNormal(vec3 p,float radius,float type,float seed,float wake){
   float e=max(0.35,radius*0.0035);
-  vec2 h=vec2(e,0);
+  vec2 h=vec2(e,0.0);
   return normalize(vec3(
     mapEntity(p+h.xyy,radius,type,seed,wake).x-mapEntity(p-h.xyy,radius,type,seed,wake).x,
     mapEntity(p+h.yxy,radius,type,seed,wake).x-mapEntity(p-h.yxy,radius,type,seed,wake).x,
@@ -514,7 +514,7 @@ vec3 entityNormal(vec3 p,float radius,float type,float seed,float wake){
 
 vec4 renderEntities(vec3 ro,vec3 rd,float maxT,out float hitT){
   hitT=maxT;
-  vec3 col=vec3(0);
+  vec3 col=vec3(0.0);
   float alpha=0.0;
 
   for(int i=0;i<4;i++){
@@ -586,18 +586,18 @@ vec4 renderEntities(vec3 ro,vec3 rd,float maxT,out float hitT){
 }
 
 vec4 blackHole(vec3 ro,inout vec3 rd){
-  if(uBlackHoleMeta.z<0.05) return vec4(0);
+  if(uBlackHoleMeta.z<0.05) return vec4(0.0);
 
   vec3 center=uBlackHole.xyz;
   float rs=uBlackHole.w;
   vec3 to=center-ro;
   float t=dot(to,rd);
-  if(t<0.0) return vec4(0);
+  if(t<0.0) return vec4(0.0);
 
   vec3 closest=ro+rd*t;
   vec3 offset=closest-center;
   float b=length(offset);
-  if(b>rs*9.0) return vec4(0);
+  if(b>rs*9.0) return vec4(0.0);
 
   vec3 bend=normalize(center-closest);
   float strength=(rs*rs*1.3)/max(rs*rs*0.62,b*b);
@@ -609,7 +609,7 @@ vec4 blackHole(vec3 ro,inout vec3 rd){
 
   vec3 diskNormal=normalize(vec3(0.23,0.93,-0.28));
   float denom=dot(rd,diskNormal);
-  vec3 disk=vec3(0);
+  vec3 disk=vec3(0.0);
 
   if(abs(denom)>0.002){
     float td=dot(center-ro,diskNormal)/denom;
@@ -617,7 +617,7 @@ vec4 blackHole(vec3 ro,inout vec3 rd){
       vec3 hit=ro+rd*td-center;
       float r=length(hit);
       if(r>photon*0.95 && r<rs*6.2){
-        vec3 t1=normalize(cross(diskNormal,vec3(0,0,1)));
+        vec3 t1=normalize(cross(diskNormal,vec3(0.0,0.0,1.0)));
         vec3 t2=cross(diskNormal,t1);
         float x=dot(hit,t1),y=dot(hit,t2);
         float ang=atan(y,x)+rs*3.0/max(r,rs)-uTime*(0.7+uBlackHoleMeta.x);
@@ -633,7 +633,7 @@ vec4 blackHole(vec3 ro,inout vec3 rd){
   }
 
   vec3 arc=mix(vec3(1.0,0.48,0.12),vec3(0.70,0.88,1.0),uBlackHoleMeta.x)*ring*(1.2+uBlackHoleMeta.x);
-  vec3 nova=vec3(0);
+  vec3 nova=vec3(0.0);
   if(uBlackHoleMeta.y>0.01){
     float wave=exp(-b/(rs*(2.3+uBlackHoleMeta.y*7.5)));
     nova=mix(vec3(0.50,0.88,1.0),vec3(1.0,0.94,0.80),wave)*wave*uBlackHoleMeta.y*4.2;
@@ -643,7 +643,7 @@ vec4 blackHole(vec3 ro,inout vec3 rd){
 }
 
 vec3 gameplayGlow(vec3 ro,vec3 rd,float maxT){
-  vec3 glow=vec3(0);
+  vec3 glow=vec3(0.0);
 
   for(int i=0;i<6;i++){
     vec4 p=uPortals[i];
@@ -696,9 +696,9 @@ vec3 gameplayGlow(vec3 ro,vec3 rd,float maxT){
 
 vec3 tripMist(vec3 ro,vec3 rd,float maxT,float dither){
   float amount=smoothstep(0.42,0.98,uTrip);
-  if(amount<=0.001) return vec3(0);
+  if(amount<=0.001) return vec3(0.0);
 
-  vec3 acc=vec3(0);
+  vec3 acc=vec3(0.0);
   float t=120.0+dither*160.0;
   for(int i=0;i<7;i++){
     if(t>maxT) break;
@@ -787,5 +787,5 @@ void main(){
     col += vec3(0.52,0.88,1.0)*streak*smoothstep(0.35,1.25,r)*uBoost*0.34;
   }
 
-  fragColor=vec4(max(col,vec3(0)),1.0);
+  fragColor=vec4(max(col,vec3(0.0)),1.0);
 }
