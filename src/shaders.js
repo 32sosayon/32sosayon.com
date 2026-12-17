@@ -788,11 +788,19 @@ vec3 shadeTerrainAndWater(vec3 ro, vec3 rd, float alt, float dither, out float s
     reflCol += vec3(1.0, 0.92, 0.76) * sunSpec;
 
     float depth = max(0.0, SEA_LEVEL - terrainHeight(hitP.xz));
-    vec3 waterBody = mix(vec3(0.06, 0.34, 0.38), vec3(0.015, 0.06, 0.14), smoothstep(0.0, 45.0, depth));
+    vec3 waterBody = mix(vec3(0.055, 0.30, 0.34), vec3(0.012, 0.045, 0.11), smoothstep(0.0, 52.0, depth));
     float sunDiff = max(0.2, dot(n, sunDir));
     waterBody *= sunDiff;
 
     vec3 col = mix(waterBody, reflCol, clamp(fresnel * 1.15, 0.08, 0.96));
+
+    // Procedural shoreline foam: cheap, animated and depth-aware.
+    float foamBand = 1.0 - smoothstep(0.7, 6.5, depth);
+    float foamNoise = valueNoise2D(hitP.xz * 0.11 + vec2(uTime * 0.08, -uTime * 0.05));
+    float waveSlope = clamp(length(n.xz) * 5.0, 0.0, 1.0);
+    float foam = foamBand * smoothstep(0.48, 0.72, foamNoise) * (0.35 + 0.65 * waveSlope);
+    col = mix(col, vec3(0.86, 0.91, 0.90), foam * 0.72);
+
     float fog = 1.0 - exp(-tWater * 0.00028);
     return mix(col, fogColor, fog);
   }
@@ -816,12 +824,29 @@ vec3 shadeTerrainAndWater(vec3 ro, vec3 rd, float alt, float dither, out float s
   albedo = mix(albedo, rockCol * (0.8 + 0.4 * micro), smoothstep(0.22, 0.46, slope));
   albedo = mix(albedo, snowCol, smoothstep(215.0, 275.0, h) * (1.0 - smoothstep(0.32, 0.55, slope)));
 
+  // Multi-scale material breakup removes the flat procedural look without texture downloads.
+  float broad = valueNoise2D(hitP.xz * 0.018);
+  float fine = valueNoise2D(hitP.xz * 0.72);
+  float detailFade = 1.0 - smoothstep(850.0, 3000.0, tTerrain);
+  albedo *= mix(0.88, 1.10, broad);
+  albedo *= mix(0.94, 1.06, mix(0.5, fine, detailFade));
+
   float sh = terrainShadow(hitP + n * 0.6, sunDir);
   float diff = max(0.0, dot(n, sunDir));
-  vec3 sunLight = vec3(1.0, 0.92, 0.80) * 2.1 * diff * sh;
+  vec3 sunLight = vec3(1.0, 0.92, 0.80) * 2.05 * diff * sh;
   vec3 skyAmb = mix(vec3(0.12, 0.15, 0.20), vec3(0.34, 0.48, 0.72), n.y * 0.5 + 0.5) * 0.55;
 
+  vec3 viewDir = normalize(-rd);
+  vec3 halfDir = normalize(sunDir + viewDir);
+  float snowMask = smoothstep(215.0, 285.0, h) * (1.0 - smoothstep(0.34, 0.58, slope));
+  float wetMask = (1.0 - smoothstep(SEA_LEVEL + 5.0, SEA_LEVEL + 26.0, h)) * (1.0 - snowMask);
+  float roughness = clamp(0.84 - wetMask * 0.46 - snowMask * 0.20 + slope * 0.10, 0.28, 0.94);
+  float specPower = mix(18.0, 96.0, 1.0 - roughness);
+  float specular = pow(max(0.0, dot(n, halfDir)), specPower) * (1.0 - roughness) * sh;
+
   vec3 col = albedo * (sunLight + skyAmb);
+  col += vec3(1.0, 0.91, 0.78) * specular * (0.22 + wetMask * 1.25 + snowMask * 0.35);
+
   float fog = 1.0 - exp(-tTerrain * 0.00028);
   return mix(col, fogColor, fog);
 }
