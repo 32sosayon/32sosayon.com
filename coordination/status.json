@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-18T17:07:00-03:00",
+  "updated_at": "2026-12-18T17:16:00-03:00",
   "current": [
     {
       "agent": "chatgpt",
@@ -14,9 +14,19 @@
       "area": "coordination",
       "state": "done",
       "task": "Crear protocolo compartido para coordinación entre agentes mediante la rama de Git."
+    },
+    {
+      "agent": "chatgpt",
+      "area": "ai-cli",
+      "state": "implemented_unverified",
+      "task": "Añadido tools/ia32_cli.py con chat Ollama local y puente HTTP HTTPS a Colab; pendiente prueba en máquina y servidor Colab."
     }
   ],
   "next": [
+    {
+      "area": "ai-web",
+      "task": "Crear API backend autenticada para IA dentro de la web, con propuestas de cambios, pruebas y PR; no ejecutar código arbitrario en navegador."
+    },
     {
       "area": "render",
       "task": "Continuar la optimización adaptativa de calidad WebGL2 y añadir telemetría FPS/renderScale útil para decisiones automáticas."
@@ -30,7 +40,12 @@
       "task": "Convertir el panel de coordinación en historial resumido por commit y agente."
     }
   ],
-  "blockers": [],
+  "blockers": [
+    {
+      "area": "runtime",
+      "detail": "No hay acceso a procesos locales Ollama ni sesión Colab activa para validar ejecución de extremo a extremo."
+    }
+  ],
   "rules": {
     "default_target": "main",
     "integration_branch": "coordination/live-dev",
