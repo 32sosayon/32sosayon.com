@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict');
+const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const target=process.env.GAME_URL||'http://127.0.0.1:8916/';
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  const errors=[];
+  const page=await browser.newPage({viewport:{width:1440,height:922},reducedMotion:'reduce'});
+  try{
+    page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+    await page.goto(target);
+    await page.getByRole('heading',{name:'Pueblo',exact:true}).waitFor({timeout:15000});
+    assert.match(await page.locator('#mode').textContent(),/^3D/);
+    const town=await page.locator('#town').textContent();
+    await page.getByRole('button',{name:'Bus',exact:true}).click();
+    await page.getByRole('heading',{name:'Tablón de rutas'}).waitFor();
+    await page.screenshot({path:'Rutas-del-Umbral-Terminal-3D.jpg',quality:88});
+    await page.getByRole('button',{name:/^Este · /}).click();
+    await page.waitForFunction(()=>document.querySelector('#coord').textContent==='Sector 1:0');
+    assert.ok(+(await page.locator('#credits').textContent())<18);
+    await page.getByRole('button',{name:/Nara · Guardiana/}).click();
+    await page.getByRole('button',{name:/Ayudar con un encargo|Ayudar Dedica/}).click();
+    await page.getByRole('button',{name:/Conversar/}).click();
+    const clue=(await page.locator('#notice').textContent()).match(/símbolo (Agua|Luna|Viento|Raíz)/)?.[1];assert.ok(clue);
+    await page.getByRole('button',{name:'Pueblo',exact:true}).click();
+    await page.getByRole('button',{name:/Iara · Chofer/}).click();
+    await page.getByRole('button',{name:/Conversar/}).click();
+    await page.getByRole('button',{name:'Pueblo',exact:true}).click();
+    await page.getByRole('button',{name:/Examinar el archivo/}).click();
+    await page.getByRole('button',{name:new RegExp('^'+clue)}).click();
+    await page.getByRole('heading',{name:'Bóveda de la señal'}).waitFor();
+    await page.getByRole('button',{name:/Restaurar para el pueblo/}).click();
+    await page.locator('#notice').filter({hasText:'Restauraste la señal'}).waitFor();
+    assert.equal(await page.locator('#fragments').textContent(),'1');
+    await page.screenshot({path:'Rutas-del-Umbral-Boveda-3D.jpg',quality:88});
+    await page.reload();await page.getByRole('heading',{name:'Pueblo',exact:true}).waitFor();
+    assert.equal(await page.locator('#fragments').textContent(),'1');
+    await page.getByRole('button',{name:'Bus',exact:true}).click();
+    await page.getByRole('button',{name:/^Oeste · /}).click();
+    await page.waitForFunction(()=>document.querySelector('#coord').textContent==='Sector 0:0');
+    assert.equal(await page.locator('#town').textContent(),town);
+    const mobile=await browser.newPage({...devices['Pixel 7'],reducedMotion:'reduce'});
+    mobile.on('pageerror',e=>errors.push(String(e)));
+    await mobile.goto(new URL('?modo=mapa',target).href);
+    await mobile.getByRole('heading',{name:'Pueblo',exact:true}).waitFor();
+    assert.match(await mobile.locator('#mode').textContent(),/^2D/);
+    await mobile.getByRole('button',{name:'Bus',exact:true}).tap();
+    await mobile.getByRole('button',{name:/Consultar encargos/}).tap();
+    await mobile.getByRole('button',{name:'Pueblo',exact:true}).tap();
+    await mobile.getByRole('button',{name:/Visitar el depósito/}).tap();
+    await mobile.getByRole('button',{name:/Entregar la cinta/}).tap();
+    assert.equal(await mobile.locator('#credits').textContent(),'24');
+    await mobile.screenshot({path:'Rutas-del-Umbral-Android.jpg',quality:87,fullPage:true});
+    assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+    assert.deepEqual(errors,[]);
+    console.log('PASS: 3D, bus ida y vuelta, NPC, pistas, bóveda, elección, guardado, ruta táctil mapa 2D y entrega.');
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

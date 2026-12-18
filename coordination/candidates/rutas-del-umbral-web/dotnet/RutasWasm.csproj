@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType><WasmMainJSPath>main.mjs</WasmMainJSPath>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks><WasmBuildNative>false</WasmBuildNative>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Condition="Exists('../../rutas-del-umbral-unity/Assets/Rutas/World.cs')" Include="../../rutas-del-umbral-unity/Assets/Rutas/World.cs" Link="World.cs" />
+    <Compile Condition="!Exists('../../rutas-del-umbral-unity/Assets/Rutas/World.cs')" Include="../../rutas-umbral/Assets/Rutas/World.cs" Link="World.cs" />
+  </ItemGroup>
+</Project>
