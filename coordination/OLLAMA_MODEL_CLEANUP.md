@@ -1,17 +1,13 @@
-# Tarea Dot / Neuralex — limpieza Ollama en Acer
+# Tarea Dot / Neuralex — liberar 1 GB en Acer
 
-## Decisión del usuario (18 diciembre 2026)
-El usuario autorizó **conservar el modelo Ollama de menor tamaño instalado y eliminar los demás modelos que superen 0,7 GB**, por ocupar demasiado almacenamiento. No hay lista de modelos verificada ni acceso local al Acer desde esta sesión. **No se ha ejecutado ningún borrado.**
+## Corrección definitiva del usuario (18 diciembre 2026)
+**Objetivo: recuperar al menos 1 GB de espacio libre adicional.** El número NO es un umbral de tamaño por modelo. La instrucción anterior de borrar todos los modelos mayores de 0,7 GB queda revocada.
 
-## Procedimiento para el agente con acceso real al Acer
-1. Obtener inventario local mediante `ollama list`. Si el servicio no responde, registrar bloqueo; no reinstalar ni eliminar carpetas a mano.
-2. Comparar tamaños reales y elegir el **modelo de menor tamaño**. Si hay empate, conservar uno y documentar el criterio; si no hay modelos, no borrar nada.
-3. Revisar referencias en configuraciones locales de 32SOSAYON y documentar cuáles dejarán de funcionar con la limpieza. Mantener copia del inventario local y un plan para volver a descargar los modelos si se necesitan.
-4. Mostrar y registrar en la bitácora anonimizada el modelo a conservar, modelos que superen **0,7 GB** (umbral de tamaño, no de uso de RAM) y estimación de espacio recuperable; **esta autorización del usuario permite continuar sin una segunda aprobación**, siempre que el inventario sea inequívoco y no existan dependencias críticas que vuelvan insegura la eliminación. Si hay riesgo de romper una aplicación esencial, detenerse y pedir decisión.
-5. Ejecutar `ollama rm nombre:tag` para cada modelo que supere 0,7 GB salvo el elegido. Nunca `rm -rf ~/.ollama`. No tocar modelos Hugging Face, repositorios, archivos personales ni producción.
-6. Ejecutar nuevamente `ollama list` y medir espacio libre antes/después con `df -h /`; registrar resultados, errores y fecha en `coordination/live-dev` sin publicar rutas privadas, tokens o datos sensibles.
+## Ejecución local segura
+1. Medir espacio libre inicial con `df -B1 /` y listar modelos con `ollama list`. No hay inventario ni ejecución real confirmados desde esta sesión.
+2. Conservar el modelo pequeño (el de menor tamaño, si se puede identificar inequívocamente). Identificar modelos grandes que no estén siendo usados por aplicaciones críticas de 32SOSAYON.
+3. Borrar **solo los modelos necesarios** mediante `ollama rm nombre:tag`, uno a uno, comprobando espacio libre después de cada eliminación. **Detenerse en cuanto se hayan recuperado al menos 1 GB** frente a la medición inicial. Si un único modelo excede ese tamaño, informar el espacio real recuperado.
+4. No eliminar carpetas de Ollama manualmente, no tocar Hugging Face, proyectos, datos personales ni producción. Si el modelo a conservar no se puede identificar o hay dependencias críticas, registrar bloqueo y pedir decisión.
+5. Registrar en GitHub la lista de modelos retirados y espacio recuperado, con evidencia local anonimizada. No publicar rutas personales ni secretos.
 
-**Estado:** `authorized_pending_local_execution`. GitHub es el canal exclusivo de coordinación. No asumir que Dot recibió o ejecutó la tarea hasta ver evidencia suya.
-
-## Precisión posterior del usuario
-La eliminación se limita a modelos Ollama **de más de 0,7 GB**, manteniendo siempre el más pequeño. Los de 0,7 GB o menos se conservan. El umbral se aplica al tamaño informado por `ollama list`; no eliminar blobs/carpetas manualmente. Si la medida no es comparable o el inventario es ambiguo, registrar bloqueo antes de borrar.
+**Estado:** autorizado por el usuario, pendiente de ejecución local y verificación por Dot. GitHub es el único canal de coordinación entre agentes.
