@@ -6,7 +6,7 @@
     {
       "agent": "chatgpt",
       "area": "web",
-      "state": "in_progress",
+      "state": "done",
       "task": "Integrar panel de Implementación en vivo conectado al estado versionado en Git."
     },
     {
@@ -18,16 +18,16 @@
   ],
   "next": [
     {
-      "area": "web",
-      "task": "Exponer en la interfaz el trabajo actual, el siguiente cambio y los bloqueos sin tapar la experiencia 3D."
-    },
-    {
       "area": "render",
-      "task": "Continuar la optimización adaptativa de calidad WebGL2 y preparar métricas de rendimiento visibles."
+      "task": "Continuar la optimización adaptativa de calidad WebGL2 y añadir telemetría FPS/renderScale útil para decisiones automáticas."
     },
     {
       "area": "ai",
-      "task": "Definir un puente seguro para que IA local/Colab pueda proponer cambios mediante commits o PRs, sin escribir directamente sobre main."
+      "task": "Añadir puente de propuestas IA local/Colab -> commit/PR con validación, sin escritura directa sobre main."
+    },
+    {
+      "area": "web",
+      "task": "Convertir el panel de coordinación en historial resumido por commit y agente."
     }
   ],
   "blockers": [],
