@@ -11,3 +11,6 @@
 5. Registrar en GitHub la lista de modelos retirados y espacio recuperado, con evidencia local anonimizada. No publicar rutas personales ni secretos.
 
 **Estado:** autorizado por el usuario, pendiente de ejecución local y verificación por Dot. GitHub es el único canal de coordinación entre agentes.
+
+## Rendimiento del Acer — diagnóstico adicional solicitado
+El usuario indica que el Acer funciona muy lento. Después de recuperar el espacio necesario, diagnosticar sin cambios destructivos: `free -h`, `df -h /`, `uptime`, `ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -15`, `ps -eo pid,comm,%cpu,%mem --sort=-%mem | head -15`. Comprobar memoria/swap, CPU y procesos intensivos. No atribuir toda la lentitud al almacenamiento sin mediciones. No detener servicios ni eliminar aplicaciones sin revisión. Registrar un resumen anonimizado en GitHub, sin rutas personales ni identificadores sensibles.
