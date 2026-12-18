@@ -65,6 +65,20 @@ class CliTests(unittest.TestCase):
             raise cli.Failure("modelo no instalado",False)
         with self.assertRaises(cli.Failure):cli.ask(self.args(True),[],{},request)
         self.assertEqual(len(calls),1)
+    def test_explicit_colab_receives_full_history(self):
+        calls=[]
+        def request(*args):
+            calls.append(args)
+            return "luna"
+        msgs=[
+            {'role':'user','content':'Clave de prueba: luna'},
+            {'role':'assistant','content':'Entendido'},
+            {'role':'user','content':'¿Cuál era la clave?'},
+        ]
+        result=cli.ask(self.args(backend='colab'),msgs,{'COLAB_INFERENCE_URL':'https://colab.example.test','COLAB_INFERENCE_TOKEN':'prueba'},request)
+        self.assertEqual(result,('colab','luna'))
+        self.assertEqual(calls[0][1]['messages'],msgs)
+        self.assertEqual(calls[0][3]['Authorization'],'Bearer prueba')
     def test_colab_needs_https_and_token(self):
         for url, token in [('http://colab.test','a'),('https://admin@colab.test','a'),('https://colab.test',''),('https://colab.test','a\nx')]:
             with self.subTest(url=url),self.assertRaises(cli.Failure):
