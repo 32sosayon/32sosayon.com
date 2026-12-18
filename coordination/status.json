@@ -98,6 +98,20 @@
       "task": "Candidato Senda Abisal verificado en Git: teclado+toque, Android emulado compatible y WebGL por software. Falta Android físico; no desplegar.",
       "evidence": "ad40cc3: coordination/candidates/senda-mandos/senda-mandos-nota.md (parche, pruebas y captura)",
       "updated_at": "2026-12-18T21:00:58.964Z"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "storage-debian",
+      "state": "implemented_unverified",
+      "task": "Diagnóstico local Debian de solo lectura versionado en tools/storage/diagnostico_debian.py; sin invocación de Ollama ni limpieza. Pendiente ejecutar en Acer.",
+      "evidence": "commit d0bc6cf00752076d77b2a3852c15b33c32cacc53"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "neuralex-coordination",
+      "state": "protocol_prepared_unverified",
+      "task": "Protocolo de relevo Neuralex por GitHub; conexión/identidad Neuralex no confirmada.",
+      "evidence": "commit d1a50228badc22ab94202046f2fd19974c7d121c"
     }
   ],
   "next": [
