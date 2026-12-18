@@ -386,3 +386,150 @@ kbd {
     display: none;
   }
 }
+
+
+/* Git-backed live implementation status */
+.coord-panel {
+  position: fixed;
+  top: 118px;
+  right: 18px;
+  z-index: 35;
+  width: min(390px, calc(100vw - 32px));
+  font-size: 12px;
+  color: var(--text);
+  pointer-events: auto;
+}
+
+.coord-toggle {
+  margin-left: auto;
+  display: block;
+  border: 1px solid rgba(94, 242, 255, 0.38);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: rgba(7, 8, 24, 0.78);
+  color: var(--accent-2);
+  font: 700 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.34);
+}
+
+.coord-panel.open .coord-toggle {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.coord-body {
+  margin-top: 8px;
+  max-height: min(64vh, 560px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid rgba(94, 242, 255, 0.24);
+  border-radius: 14px;
+  background: rgba(7, 8, 24, 0.88);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.48);
+}
+
+.coord-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.coord-meta,
+.coord-footer,
+.coord-item-meta,
+.coord-empty {
+  color: var(--muted);
+}
+
+.coord-meta {
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.coord-section-title {
+  margin: 14px 0 7px;
+  color: var(--accent-2);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.coord-list {
+  display: grid;
+  gap: 7px;
+}
+
+.coord-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.coord-copy {
+  min-width: 0;
+}
+
+.coord-item-meta {
+  margin-bottom: 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.coord-item-task {
+  line-height: 1.35;
+}
+
+.coord-badge {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  border-radius: 999px;
+  padding: 3px 6px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.coord-state-in_progress {
+  color: var(--accent-2);
+}
+
+.coord-state-done {
+  color: var(--gold);
+}
+
+.coord-state-blocked,
+.coord-offline .coord-meta {
+  color: #ff9db0;
+}
+
+.coord-footer {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 10px;
+}
+
+.coord-footer code {
+  color: var(--gold);
+}
+
+@media (max-width: 680px) {
+  .coord-panel {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    width: min(360px, calc(100vw - 24px));
+  }
+
+  .coord-body {
+    max-height: 52vh;
+  }
+}
