@@ -22,6 +22,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from dev_agent import DevAgentError, execute as execute_dev_agent
+
 ROOT = Path(os.environ.get("SOSAYON_REPO", Path(__file__).resolve().parents[1])).resolve()
 BRANCH = os.environ.get("SOSAYON_BRANCH", "coordination/live-dev")
 MODEL_MODE = os.environ.get("SOSAYON_MODEL_MODE", "auto").strip().lower()
@@ -75,6 +77,7 @@ class DevTaskRequest(BaseModel):
     source: str = Field(default="web", max_length=64)
     priority: Literal["low", "normal", "high"] = "normal"
     commit: bool = True
+    autorun: bool = False
 
 
 class Provider:
@@ -337,6 +340,12 @@ def normalize_actions(actions: Any) -> list[dict[str, Any]]:
 
 
 def write_dev_task(req: DevTaskRequest) -> dict[str, Any]:
+    if req.commit and current_branch() != BRANCH:
+        raise HTTPException(
+            409,
+            "Repositorio debe estar en la rama de coordinación antes de escribir",
+        )
+
     now = time.time()
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now))
     digest = hashlib.sha1(
@@ -365,13 +374,6 @@ def write_dev_task(req: DevTaskRequest) -> dict[str, Any]:
 
     commit_sha = None
     if req.commit:
-        branch = current_branch()
-        if branch != BRANCH:
-            raise HTTPException(
-                409,
-                f"Repositorio está en '{branch}', debe estar en '{BRANCH}'",
-            )
-
         git("add", str(relative))
         diff = git("diff", "--cached", "--quiet", check=False)
         if diff.returncode != 0:
@@ -438,7 +440,67 @@ async def intent(req: IntentRequest):
 
 @app.post("/v1/dev/task", dependencies=[Depends(require_write_token)])
 async def dev_task(req: DevTaskRequest):
-    return write_dev_task(req)
+    if req.autorun and not req.commit:
+        raise HTTPException(400, "autorun requiere commit=true")
+
+    queued = write_dev_task(req)
+    if not req.autorun:
+        return {**queued, "autorun": False}
+
+    task_id = queued["task"]["id"]
+    task_path = ROOT / "coordination" / "tasks" / f"{task_id}.json"
+    provider = await get_provider()
+
+    try:
+        result = await execute_dev_agent(
+            ROOT,
+            BRANCH,
+            req.instruction,
+            provider.generate,
+            auto_push=False,
+        )
+        task = queued["task"]
+        task["state"] = "done"
+        task["result"] = {
+            "summary": result["summary"],
+            "files": result["files"],
+            "commit_sha": result["commit_sha"],
+            "validation": result["validation"],
+        }
+        task_path.write_text(
+            json.dumps(task, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        git("add", str(task_path.relative_to(ROOT)))
+        git("commit", "-m", f"coord: complete AI dev task {task_id}")
+
+        if os.environ.get("SOSAYON_AUTO_PUSH", "0") == "1":
+            git("push", "origin", BRANCH)
+            result["pushed"] = True
+
+        return {
+            "task": task,
+            "queue_commit_sha": queued.get("commit_sha"),
+            "autorun": True,
+            "development": result,
+        }
+
+    except Exception as exc:
+        task = queued["task"]
+        task["state"] = "failed"
+        task["error"] = str(exc)[:2000]
+        task_path.write_text(
+            json.dumps(task, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        git("add", str(task_path.relative_to(ROOT)))
+        git("commit", "-m", f"coord: record failed AI dev task {task_id}", check=False)
+
+        if os.environ.get("SOSAYON_AUTO_PUSH", "0") == "1":
+            git("push", "origin", BRANCH, check=False)
+
+        status_code = 422 if isinstance(exc, DevAgentError) else 500
+        raise HTTPException(status_code, f"Agente de desarrollo falló: {exc}") from exc
 
 
 @app.get("/v1/dev/status", dependencies=[Depends(require_write_token)])
@@ -455,4 +517,5 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.environ.get("PORT", "8765"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    host = os.environ.get("HOST", "127.0.0.1")
+    uvicorn.run(app, host=host, port=port)
