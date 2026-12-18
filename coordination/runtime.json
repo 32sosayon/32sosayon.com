@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "colab_url": null,
+  "updated_at": null,
+  "provider": null,
+  "model": null,
+  "branch": "coordination/live-dev",
+  "ephemeral": true,
+  "note": "Colab actualiza este archivo al levantar 32AI. Nunca guardar tokens aquí."
+}
