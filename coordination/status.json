@@ -26,9 +26,19 @@
       "area": "coordination",
       "state": "done",
       "task": "Protocolo de relevo exclusivo por GitHub y descarte/validación de propuestas en coordination/AGENT_HANDOFF.md; despliegue pausado."
+    },
+    {
+      "agent": "human",
+      "area": "ai-cli",
+      "state": "reported_local_test_pending_git_evidence",
+      "task": "Usuario reporta CLI y motor respondiendo, cambio de tema de prueba validado; historial no llega a Colab. Pendiente commit/log de prueba y verificación independiente."
     }
   ],
   "next": [
+    {
+      "area": "colab-history",
+      "task": "Reproducir fallo de historial: comprobar backend seleccionado, payload messages, contrato /chat y conservación de contexto en servidor Colab; adjuntar prueba sin secretos."
+    },
     {
       "area": "ai-web",
       "task": "Crear API backend autenticada para IA dentro de la web, con propuestas de cambios, pruebas y PR; no ejecutar código arbitrario en navegador."
@@ -50,6 +60,10 @@
     {
       "area": "runtime",
       "detail": "No hay acceso a procesos locales Ollama ni sesión Colab activa para validar ejecución de extremo a extremo."
+    },
+    {
+      "area": "colab-history",
+      "detail": "Según prueba reportada, Colab no recibe historial. Falta evidencia del endpoint y logs saneados para localizar causa."
     }
   ],
   "rules": {
