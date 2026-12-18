@@ -317,10 +317,13 @@ function localFallback(message) {
     actions.push({ type: "set_preset", value: "cosmic" });
   }
 
-  if (/piloto.*(activa|on|enciende)/.test(text)) {
-    actions.push({ type: "set_autopilot", value: true });
-  } else if (/piloto.*(desactiva|off|apaga)/.test(text)) {
-    actions.push({ type: "set_autopilot", value: false });
+  // Require an explicit direction. Negative or ambiguous phrases must not
+  // accidentally activate the pilot ("desactiva" contains "activa").
+  if (/\bpiloto\b/.test(text)) {
+    const off = /\b(?:apaga|apagar|apagado|desactiva|desactivar|desactivado|off)\b/.test(text);
+    const on = /\b(?:enciende|encender|encendido|activa|activar|activado|on)\b/.test(text);
+    const negated = /\b(?:no|nunca|sin)\b/.test(text);
+    if (!negated && off !== on) actions.push({ type: "set_autopilot", value: on });
   }
 
   return actions;
@@ -359,6 +362,10 @@ async function handlePrompt(message, messages, root) {
     const fallback = localFallback(message);
 
     if (fallback.length) {
+      if (!autoApply) {
+        appendMessage(messages, "assistant", "El backend IA no respondió. El modo local detectó " + fallback.length + " acciones; no las apliqué porque la autoaplicación está desactivada.");
+        return;
+      }
       appendMessage(messages, "assistant", "El backend IA no respondió; apliqué el motor local de acciones inmediatas.");
       for (const action of fallback) await applyAction(action, messages);
       return;

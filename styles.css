@@ -242,6 +242,9 @@ kbd {
   z-index: 20;
   display: grid;
   place-items: center;
+  align-items: safe center;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 24px;
   background: radial-gradient(circle at center, rgba(20, 8, 46, 0.45), rgba(4, 1, 12, 0.84));
   backdrop-filter: blur(8px);
@@ -542,11 +545,12 @@ kbd {
   bottom: 18px;
   z-index: 44;
   width: min(410px, calc(100vw - 36px));
-  pointer-events: auto;
+  pointer-events: none;
   font-size: 12px;
 }
 
 .ai32-toggle {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -580,6 +584,7 @@ kbd {
 }
 
 .ai32-panel {
+  pointer-events: auto;
   margin-bottom: 8px;
   max-height: min(70vh, 610px);
   display: grid;
@@ -590,6 +595,11 @@ kbd {
   background: rgba(7, 6, 20, 0.94);
   box-shadow: 0 18px 70px rgba(0, 0, 0, 0.58);
   backdrop-filter: blur(18px);
+}
+
+.ai32-panel[hidden],
+.ai32-settings[hidden] {
+  display: none;
 }
 
 .ai32-head {
