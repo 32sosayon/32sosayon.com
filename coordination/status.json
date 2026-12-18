@@ -20,6 +20,12 @@
       "area": "ai-cli",
       "state": "implemented_unverified",
       "task": "Añadido tools/ia32_cli.py con chat Ollama local y puente HTTP HTTPS a Colab; pendiente prueba en máquina y servidor Colab."
+    },
+    {
+      "agent": "chatgpt",
+      "area": "coordination",
+      "state": "done",
+      "task": "Protocolo de relevo exclusivo por GitHub y descarte/validación de propuestas en coordination/AGENT_HANDOFF.md; despliegue pausado."
     }
   ],
   "next": [
@@ -50,6 +56,8 @@
     "default_target": "main",
     "integration_branch": "coordination/live-dev",
     "require_descriptive_commits": true,
-    "protect_public_landing": true
+    "protect_public_landing": true,
+    "deploy_paused": true,
+    "coordination_channel": "github_only"
   }
 }
