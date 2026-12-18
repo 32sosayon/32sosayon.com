@@ -380,7 +380,7 @@ def write_dev_task(req: DevTaskRequest) -> dict[str, Any]:
             git("commit", "-m", f"coord: queue AI dev task {task_id}")
             commit_sha = git("rev-parse", "HEAD").stdout.strip()
             if os.environ.get("SOSAYON_AUTO_PUSH", "0") == "1":
-                git("push", "origin", BRANCH)
+                push_branch()
 
     return {"task": payload, "commit_sha": commit_sha}
 
