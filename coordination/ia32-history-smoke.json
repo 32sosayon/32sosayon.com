@@ -45,5 +45,6 @@
       "cliente_informo_http_503": true,
       "cliente_recupero_dato": false
     }
-  ]
+  ],
+  "commit_del_codigo_probado": "4d89955859886fdbc830152e90a8de2fe6df037e"
 }
