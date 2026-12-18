@@ -1,13 +1,14 @@
-# Tarea para Dot / Neuralex: reducir almacenamiento de modelos Ollama
+# Tarea Dot / Neuralex — limpieza Ollama en Acer
 
-**Solicitud del usuario (2026-12-18):** eliminar modelos grandes o sin uso y conservar solo el modelo pequeño al que se refiere. **No se conoce todavía el identificador exacto del modelo a conservar.** No ejecutar borrado hasta identificarlo sin ambigüedad.
+## Decisión del usuario (18 diciembre 2026)
+El usuario autorizó **conservar exclusivamente el modelo Ollama de menor tamaño instalado y eliminar los demás**, por ocupar demasiado almacenamiento. No hay lista de modelos verificada ni acceso local al Acer desde esta sesión. **No se ha ejecutado ningún borrado.**
 
-## Diagnóstico local en Acer (no publicar datos privados)
-1. Comprobar `ollama list` (puede fallar si el daemon está detenido; no reinstalar).
-2. Registrar nombres, tags y tamaños, y qué modelos están referenciados por scripts/configuraciones de 32SOSAYON; evitar publicar secretos, rutas personales y conversaciones.
-3. Identificar el candidato de menor tamaño y **confirmar con el usuario el nombre exacto a conservar**. No asumir que «el chiquitito» significa el más pequeño si hay varios.
-4. Proponer lista explícita de modelos a eliminar, espacio estimado recuperable y posibles dependencias afectadas.
-5. Tras confirmación de lista, ejecutar `ollama rm <modelo:tag>` para cada uno, nunca `rm -rf ~/.ollama`. Medir espacio antes/después y registrar evidencia anonimizada.
+## Procedimiento para el agente con acceso real al Acer
+1. Obtener inventario local mediante `ollama list`. Si el servicio no responde, registrar bloqueo; no reinstalar ni eliminar carpetas a mano.
+2. Comparar tamaños reales y elegir el **modelo de menor tamaño**. Si hay empate, conservar uno y documentar el criterio; si no hay modelos, no borrar nada.
+3. Revisar referencias en configuraciones locales de 32SOSAYON y documentar cuáles dejarán de funcionar con la limpieza. Mantener copia del inventario local y un plan para volver a descargar los modelos si se necesitan.
+4. Mostrar y registrar en la bitácora anonimizada el modelo a conservar, modelos a borrar y estimación de espacio recuperable; **esta autorización del usuario permite continuar sin una segunda aprobación**, siempre que el inventario sea inequívoco y no existan dependencias críticas que vuelvan insegura la eliminación. Si hay riesgo de romper una aplicación esencial, detenerse y pedir decisión.
+5. Ejecutar `ollama rm nombre:tag` para cada modelo salvo el elegido. Nunca `rm -rf ~/.ollama`. No tocar modelos Hugging Face, repositorios, archivos personales ni producción.
+6. Ejecutar nuevamente `ollama list` y medir espacio libre antes/después con `df -h /`; registrar resultados, errores y fecha en `coordination/live-dev` sin publicar rutas privadas, tokens o datos sensibles.
 
-## Estado
-`blocked_waiting_model_identity_and_local_access`: no se ha ejecutado `ollama list` ni borrado modelos desde ChatGPT. GitHub es el único canal de relevo entre agentes. No desplegar producción.
+**Estado:** `authorized_pending_local_execution`. GitHub es el canal exclusivo de coordinación. No asumir que Dot recibió o ejecutó la tarea hasta ver evidencia suya.
