@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import ipaddress
 import os
 import sys
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -30,11 +32,36 @@ DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstr
 DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:3b")
 DEFAULT_TIMEOUT = float(os.environ.get("SOSAYON_TIMEOUT", "180"))
 USER_AGENT = "32AI-CLI/1.0"
+MAX_REPLY_BYTES = 131072
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+DIRECT_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
 
 class ApiError(RuntimeError):
-    pass
+    def __init__(self, message: str, retryable: bool = False):
+        super().__init__(message)
+        self.retryable = retryable
 
+
+def checked_url(raw: str, remote: bool) -> str:
+    try:
+        u = urllib.parse.urlsplit(raw)
+        clean = (u.hostname and not any(c.isspace() or c == chr(92) for c in raw)
+                 and "@" not in u.netloc and not u.query and not u.fragment
+                 and (u.port is None or u.port > 0))
+        if remote and clean and u.scheme == "https":
+            return raw.rstrip("/")
+        if not remote and clean and u.scheme == "http" and not u.path.strip("/"):
+            if u.hostname == "localhost" or ipaddress.ip_address(u.hostname).is_loopback:
+                return raw.rstrip("/")
+    except ValueError:
+        pass
+    raise ApiError("Configura una URL HTTPS sin credenciales ni parámetros." if remote
+                   else "Ollama debe usar HTTP en localhost o una IP loopback.")
 
 def read_runtime() -> dict[str, Any]:
     if not RUNTIME_FILE.exists():
@@ -70,20 +97,25 @@ def http_json(
         headers=req_headers,
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read().decode("utf-8", errors="replace")
+        with DIRECT_HTTP.open(request, timeout=timeout) as response:
+            raw = response.read(MAX_REPLY_BYTES + 1)
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise ApiError(f"HTTP {exc.code}: {detail[:500]}") from exc
-    except urllib.error.URLError as exc:
-        raise ApiError(str(exc.reason)) from exc
+        code = exc.code
+        exc.close()
+        if 300 <= code < 400:
+            raise ApiError("Redirección rechazada. Revisa la URL del puente.") from None
+        raise ApiError(f"HTTP {code}", retryable=code in {502, 503, 504}) from None
+    except (urllib.error.URLError, OSError, TimeoutError):
+        raise ApiError("No se pudo contactar al motor dentro del plazo.", retryable=True) from None
 
+    if len(raw) > MAX_REPLY_BYTES:
+        raise ApiError("Respuesta demasiado grande.")
     if not raw:
         return {}
     try:
         data = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise ApiError(f"Respuesta no JSON: {raw[:300]}") from exc
+    except (ValueError, UnicodeError):
+        raise ApiError("Respuesta no JSON.") from None
 
     if not isinstance(data, dict):
         raise ApiError("La API devolvió una respuesta JSON no compatible")
@@ -92,6 +124,7 @@ def http_json(
 
 def local_health(base_url: str) -> bool:
     try:
+        base_url = checked_url(base_url, False)
         data = http_json("GET", f"{base_url}/api/tags", timeout=2.0)
         return isinstance(data.get("models"), list)
     except Exception:
@@ -99,36 +132,23 @@ def local_health(base_url: str) -> bool:
 
 
 def bridge_health(base_url: str) -> dict[str, Any]:
-    return http_json("GET", f"{base_url.rstrip('/')}/health", timeout=8.0)
+    return http_json("GET", f"{checked_url(base_url, True)}/health", timeout=8.0)
 
 
 def bridge_headers(token: str | None) -> dict[str, str]:
-    if not token:
-        return {}
+    if not token or len(token) > 4096 or not token.isascii() or any(ord(x) < 33 or ord(x) > 126 for x in token):
+        raise ApiError("Define SOSAYON_AGENT_TOKEN de sesión en tu entorno.")
     return {"X-32AI-Token": token}
 
 
 def resolve_colab_url(explicit: str | None) -> str | None:
-    if explicit:
-        return explicit.rstrip("/")
-
-    env_url = os.environ.get("SOSAYON_COLAB_URL", "").strip()
-    if env_url:
-        return env_url.rstrip("/")
-
-    runtime = read_runtime()
-    url = str(runtime.get("colab_url", "")).strip()
-    if url:
-        return url.rstrip("/")
-
-    return None
+    # The tracked runtime document is informational, not an authorized destination.
+    value = explicit or os.environ.get("SOSAYON_COLAB_URL", "")
+    return checked_url(value, True) if value else None
 
 
 def resolve_token(explicit: str | None) -> str | None:
-    if explicit:
-        return explicit
-    value = os.environ.get("SOSAYON_AGENT_TOKEN", "").strip()
-    return value or None
+    return explicit or os.environ.get("SOSAYON_AGENT_TOKEN") or None
 
 
 def choose_backend(args) -> tuple[str, str]:
@@ -147,7 +167,7 @@ def choose_backend(args) -> tuple[str, str]:
         if not url:
             raise ApiError(
                 "No hay URL de Colab. Usa --url, SOSAYON_COLAB_URL "
-                "o ejecuta el notebook para publicar coordination/runtime.json."
+                "con la URL de tu sesión. No se usa la URL de Git automáticamente."
             )
         bridge_health(url)
         return "bridge", url
@@ -155,13 +175,12 @@ def choose_backend(args) -> tuple[str, str]:
     if local_health(args.ollama_url):
         return "local", args.ollama_url
 
+    if not args.permitir_colab:
+        raise ApiError("Ollama no responde. No se envió el pedido a Colab. Para autorizarlo usa --permitir-colab.")
     url = resolve_colab_url(args.url)
     if url:
-        try:
-            bridge_health(url)
-            return "bridge", url
-        except Exception:
-            pass
+        bridge_health(url)
+        return "bridge", url
 
     raise ApiError(
         "No hay backend disponible. Ollama local no responde y no hay "
@@ -169,7 +188,7 @@ def choose_backend(args) -> tuple[str, str]:
     )
 
 
-def local_chat(base_url: str, model: str, messages: list[dict[str, str]]) -> str:
+def local_chat(base_url: str, model: str, messages: list[dict[str, str]], timeout: float = DEFAULT_TIMEOUT) -> str:
     data = http_json(
         "POST",
         f"{base_url.rstrip('/')}/api/chat",
@@ -179,6 +198,7 @@ def local_chat(base_url: str, model: str, messages: list[dict[str, str]]) -> str
             "stream": False,
             "options": {"temperature": 0.3, "num_predict": 1200},
         },
+        timeout=timeout,
     )
     return str(data.get("message", {}).get("content", "")).strip()
 
@@ -204,26 +224,42 @@ def bridge_chat(
 def chat_once(args, messages: list[dict[str, str]]) -> tuple[str, str]:
     backend, url = choose_backend(args)
     if backend == "local":
-        reply = local_chat(url, args.model, messages)
-        return reply, f"local:{args.model}"
+        try:
+            reply = local_chat(url, args.model, messages, args.plazo_local if args.backend == "auto" else DEFAULT_TIMEOUT)
+            if not reply:
+                raise ApiError("Ollama devolvió una respuesta vacía.")
+            return reply, f"local:{args.model}"
+        except ApiError as exc:
+            if args.backend != "auto" or not args.permitir_colab or not exc.retryable:
+                raise
+            url = resolve_colab_url(args.url)
+            if not url:
+                raise ApiError("Ollama no respondió y falta tu URL explícita de Colab.") from None
+            bridge_health(url)
 
-    token = resolve_token(args.token)
-    reply = bridge_chat(url, token, messages)
-    return reply, f"bridge:{url}"
+    token = resolve_token(None)
+    # Never forward previous local turns when routing automatically.
+    payload = messages[-1:] if args.backend == "auto" else messages
+    reply = bridge_chat(url, token, payload)
+    if token:
+        reply = reply.replace(token, "[credencial omitida]")
+    if not reply:
+        raise ApiError("El puente devolvió una respuesta vacía.")
+    return reply, "colab"
 
 
 def command_health(args) -> int:
     runtime = read_runtime()
     local_ok = local_health(args.ollama_url)
-    colab_url = resolve_colab_url(args.url)
+    colab_url = None
     colab = None
     colab_error = None
-
-    if colab_url:
-        try:
+    try:
+        colab_url = resolve_colab_url(args.url)
+        if colab_url:
             colab = bridge_health(colab_url)
-        except Exception as exc:
-            colab_error = str(exc)
+    except ApiError as exc:
+        colab_error = str(exc)
 
     result = {
         "local": {
@@ -232,12 +268,12 @@ def command_health(args) -> int:
             "model": args.model,
         },
         "colab": {
-            "url": colab_url,
-            "health": colab,
+            "configurado": bool(colab_url),
+            "health": bool(colab),
             "error": colab_error,
         },
         "runtime_file": str(RUNTIME_FILE),
-        "runtime": runtime,
+        "runtime_indica_colab": isinstance(runtime.get("colab_url"),str) and bool(runtime["colab_url"]),
     }
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if local_ok or colab else 2
@@ -258,8 +294,7 @@ def command_chat(args) -> int:
         history.append({"role": "user", "content": args.prompt})
         reply, route = chat_once(args, history)
         print(reply)
-        if args.verbose:
-            print(f"\n[route={route}]", file=sys.stderr)
+        print(f"[route={route}]", file=sys.stderr)
         return 0
 
     print("32AI CLI. Escribe /exit para salir, /health para comprobar rutas.")
@@ -283,7 +318,8 @@ def command_chat(args) -> int:
             started = time.perf_counter()
             reply, route = chat_once(args, history)
             elapsed = time.perf_counter() - started
-        except Exception as exc:
+        except ApiError as exc:
+            history.pop()
             print(f"ERROR: {exc}", file=sys.stderr)
             continue
 
@@ -302,14 +338,14 @@ def command_dev(args) -> int:
     url = resolve_colab_url(args.url)
     if not url:
         raise ApiError(
-            "El comando dev necesita el puente Colab/bridge activo. "
+            "El borrador dev necesita el puente Colab/bridge activo. "
             "Ejecuta el notebook o usa --url."
         )
 
-    token = resolve_token(args.token)
+    token = resolve_token(None)
     if not token:
         raise ApiError(
-            "El comando dev requiere SOSAYON_AGENT_TOKEN o --token. "
+            "El comando dev requiere SOSAYON_AGENT_TOKEN. "
             "No guardes ese token dentro del repositorio."
         )
 
@@ -320,7 +356,7 @@ def command_dev(args) -> int:
             "instruction": args.instruction,
             "source": "cli",
             "priority": args.priority,
-            "commit": not args.no_commit,
+            "commit": False,
         },
         headers=bridge_headers(token),
     )
@@ -347,8 +383,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["auto", "local", "colab", "bridge"],
         default=os.environ.get("SOSAYON_BACKEND", "auto"),
     )
-    parser.add_argument("--url", help="URL HTTPS del puente Colab")
-    parser.add_argument("--token", help="Token de sesión; mejor usar SOSAYON_AGENT_TOKEN")
+    parser.add_argument("--url", help="URL HTTPS del puente Colab elegido por el usuario")
+    parser.add_argument("--permitir-colab", action="store_true", help="En auto, permite enviar solo el pedido actual al puente Colab.")
+    parser.add_argument("--plazo-local", type=int, choices=range(1, 181), default=30, metavar="SEGUNDOS", help="Tiempo máximo de Ollama en auto.")
     parser.add_argument("--ollama-url", default=DEFAULT_OLLAMA_URL)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -366,7 +403,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("instruction")
     run.set_defaults(func=command_run)
 
-    dev = sub.add_parser("dev", help="Encola una tarea de desarrollo en la rama Git")
+    dev = sub.add_parser("dev", help="Prepara una tarea de desarrollo en el puente, sin commit automático")
     dev.add_argument("instruction")
     dev.add_argument("--priority", choices=["low", "normal", "high"], default="normal")
     dev.add_argument("--no-commit", action="store_true")
