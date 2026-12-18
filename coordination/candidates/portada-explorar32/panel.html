@@ -1,0 +1,55 @@
+<style id="pulso-explorar-style32">
+#novedad-juanita32[data-explorar32] {font:800 13px system-ui;background:#baf2da;color:#0b2827;border-color:#80dbbf;min-height:44px;gap:.45em}
+#novedad-juanita32[data-explorar32]:hover{background:#dcffe9}
+#explorar32{box-sizing:border-box;position:fixed;color:#eafbf7;background:#0c1b26;border:1px solid #527a7a;border-radius:22px;width:min(700px,calc(100vw - 24px));margin:auto;padding:0;overflow:auto;max-height:calc(100dvh - 24px);box-shadow:0 18px 70px #000b}
+#explorar32::backdrop{background:#06121dc9}
+#explorar32 .e32wrap{padding:clamp(14px,4vw,27px)}
+#explorar32 .e32top{display:flex;align-items:start;justify-content:space-between;gap:16px}
+#explorar32 .e32kicker{margin:0;color:#9decd0;text-transform:uppercase;letter-spacing:.12em;font:800 11px system-ui}
+#explorar32 .e32title{font:800 clamp(26px,6vw,42px)/1.04 system-ui;margin:5px 0 10px;letter-spacing:-.05em}
+#explorar32 .e32copy{color:#b7d4d7;font:14px/1.45 system-ui;margin:0 0 14px}
+#explorar32 button,#explorar32 input{box-sizing:border-box;font:15px system-ui;border:1px solid #547480;background:#142b39;color:#ebfffa;border-radius:10px;min-height:44px;padding:8px 10px}
+#explorar32 button{cursor:pointer}
+#explorar32 label{display:block;font:700 13px system-ui;color:#eafbf7;margin:0 0 5px}
+#explorar32 input{width:100%;margin-bottom:10px}
+#explorar32 .e32grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#explorar32 .e32card{display:block;border:1px solid #41616b;background:#152b38;color:#ecfef7;border-radius:12px;text-decoration:none;padding:12px;min-height:65px}
+#explorar32 .e32card:hover{border-color:#a4edd3}
+#explorar32 .e32card strong{display:block;font:750 15px/1.2 system-ui}
+#explorar32 .e32card span{display:block;font:12px/1.35 system-ui;color:#b5cfd3;margin-top:5px}
+#explorar32 :focus-visible{outline:3px solid #ffdca1;outline-offset:2px}
+#explorar32 [hidden]{display:none!important}
+@media(max-width:470px){#explorar32 .e32grid{grid-template-columns:1fr}#explorar32 .e32card{min-height:50px}}
+</style>
+<dialog id="explorar32" aria-labelledby="e32-title">
+ <div class="e32wrap">
+  <div class="e32top"><div><p class="e32kicker">Pulso · Catálogo</p><h2 id="e32-title" class="e32title">¿Adónde vamos?</h2></div><button id="e32-close" type="button">Cerrar</button></div>
+  <p class="e32copy">Encuentra un juego o abre el taller. Cada experiencia se carga al elegirla.</p>
+  <label for="e32-query">Buscar experiencia</label><input id="e32-query" type="search" autocomplete="off" placeholder="Ej. Juanita, Génesis, taller">
+  <div id="e32-grid" class="e32grid">
+   <a class="e32card" href="/jugar/estudio-reinos32/"><strong>Estudio de Reinos</strong><span>Guía, secuenciador y postales · Sin WebGL</span></a>
+   <a class="e32card" href="/jugar/atlas-prueba-32/avance-juanita-32.html"><strong>Avenida Juanita</strong><span>Novedades del corredor costero</span></a>
+   <a class="e32card" href="/jugar/ciudad32/play/"><strong>Ciudad 32</strong><span>Ocho distritos urbanos</span></a>
+   <a class="e32card" href="/jugar/genesis32/"><strong>GÉNESIS‑∞</strong><span>Feed vertical y arena</span></a>
+   <a class="e32card" href="/jugar/"><strong>Senda Abisal</strong><span>Órbitas, costa y ascenso</span></a>
+   <a class="e32card" href="/jugar/umbral32-mapa/"><strong>Umbral 32 · Mapa</strong><span>Exploración del mundo</span></a>
+   <a class="e32card" href="/jugar/umbral32-voxel/"><strong>Umbral 32 · Voxel</strong><span>Construcción y biomas</span></a>
+   <a class="e32card" href="/accesos-32/"><strong>Todas las aplicaciones</strong><span>Volver al directorio completo</span></a>
+  </div>
+  <p id="e32-empty" class="e32copy" role="status" hidden>No hay coincidencias. Prueba otro nombre.</p>
+ </div>
+</dialog>
+<script id="pulso-explorar-script32">
+(()=>{'use strict';
+ const el=id=>document.getElementById(id);
+ const fallback=el('novedad-juanita32'),dialog=el('explorar32'),query=el('e32-query'),close=el('e32-close');
+ if(!fallback||!(dialog instanceof HTMLDialogElement)||typeof dialog.showModal!=='function'||!query||!close)return;
+ const cards=Array.from(el('e32-grid').querySelectorAll('a'));
+ const normalized=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const filter=()=>{const term=normalized(query.value);let found=0;for(const card of cards){card.hidden=!normalized(card.textContent).includes(term);if(!card.hidden)found++}el('e32-empty').hidden=found!==0};
+ const button=document.createElement('button');button.type='button';button.id=fallback.id;button.dataset.explorar32='';button.textContent='Explorar 32';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');fallback.replaceWith(button);
+ button.addEventListener('click',()=>{query.value='';filter();dialog.showModal();button.setAttribute('aria-expanded','true');close.focus()});
+ close.addEventListener('click',()=>dialog.close());query.addEventListener('input',filter);
+ dialog.addEventListener('close',()=>{button.setAttribute('aria-expanded','false');button.focus()});
+})();
+</script>
