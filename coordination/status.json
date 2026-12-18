@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-18T17:16:00-03:00",
+  "updated_at": "2026-12-18T20:27:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -32,6 +32,24 @@
       "area": "ai-cli",
       "state": "reported_local_test_pending_git_evidence",
       "task": "Usuario reporta CLI y motor respondiendo, cambio de tema de prueba validado; historial no llega a Colab. Pendiente commit/log de prueba y verificación independiente."
+    },
+    {
+      "agent": "gemini",
+      "area": "web",
+      "state": "done",
+      "task": "Rama feat/pulso-32-expansion (15d8d30): PerfProbe [T] con export JSON, SpectrumHUD 2D, modos de arma [Q] y reloj de pista. main y godot-sync intactas en f6ed8b1."
+    },
+    {
+      "agent": "gemini",
+      "area": "render",
+      "state": "done",
+      "task": "Linea base GPU real (Intel UHD Graphics JSL, OpenGL 4.6, 1280x720, quality=0.7): p50=166.6 ms, p95=300.0 ms, max=18015.9 ms (sin tarea unica de 18 s en traza Chrome). Sin cambios de shader."
+    },
+    {
+      "agent": "gemini",
+      "area": "ai-cli",
+      "state": "verified_syntax_daemon_stopped",
+      "task": "Sintaxis OK en ai/bridge_server.py, cli/32ai.py, src/ai-console.js y src/coordination.js. Binario /home/sosayon32/.local/bin/ollama presente pero daemon apagado (127.0.0.1:11434 HTTP 000 en 0.2 ms)."
     }
   ],
   "next": [
@@ -64,6 +82,18 @@
     {
       "area": "colab-history",
       "detail": "Según prueba reportada, Colab no recibe historial. Falta evidencia del endpoint y logs saneados para localizar causa."
+    },
+    {
+      "area": "render",
+      "detail": "Rendimiento GPU real NO resuelto en f6ed8b1: p50=166.6 ms (~6 FPS), p95=300.0 ms en Intel UHD JSL."
+    },
+    {
+      "area": "ollama-runtime",
+      "detail": "Ollama instalado (/home/sosayon32/.local/bin/ollama) pero servicio detenido: curl 127.0.0.1:11434 devolvio HTTP 000 (0.000217 s)."
+    },
+    {
+      "area": "colab-runtime",
+      "detail": "coordination/runtime.json mantiene colab_url=null; no hay endpoint HTTPS real publicado."
     }
   ],
   "rules": {
