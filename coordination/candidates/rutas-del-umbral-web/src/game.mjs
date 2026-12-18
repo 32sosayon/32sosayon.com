@@ -21,7 +21,7 @@ function run(kind,a='',b=''){
 function render(){
  $('time').textContent=state.time;$('credits').textContent=state.credits;$('fragments').textContent=state.fragments;
  $('town').textContent=state.vault?'Bóveda de la señal':state.town;$('biome').textContent=state.vault?'SECRETO DESCUBIERTO':state.climate.toUpperCase()+' / '+state.phase.toUpperCase();
- $('coord').textContent='Sector '+state.sector;$('notice').textContent=state.message+stateIssue;
+ $('coord').textContent='Sector '+state.sector;$('worldname').textContent=state.world;$('notice').textContent=state.message+stateIssue;
  updateMode();view.show(state);
  const f=state.focus;
  for(let [id,on] of [['tabmap',f!=='terminal'&&f!=='diario'],['tabbus',f==='terminal'],['tablog',f==='diario']]){
@@ -36,6 +36,7 @@ function render(){
  } else if(f==='diario'){
   const root=section('02 / REGISTRO','Bitácora');
   const journal=el('p',state.journal);journal.style.whiteSpace='pre-line';root.append(journal);
+  root.append(el('p',state.world,'position'));
   if(state.contract===1)root.append(el('p','Encargo activo: lleva la cinta al depósito.','position'));
   link(root,'Esperar una hora','Los habitantes cambian de turno',()=>run('wait'));
  } else if(f==='deposito'){
@@ -57,12 +58,14 @@ function render(){
      link(root,'Restaurar para el pueblo','Mejora la confianza y reduce la tarifa local',()=>run('resolve',0),'↗');
      link(root,'Conservar el fragmento','Ganas boletos y pierdes confianza',()=>run('resolve',1),'12 boletos');
    }
-   link(root,'Salir de la bóveda',null,()=>{run('exit');view.walk(pos[2])});
+   if(state.forward)link(root,'Cruzar al siguiente mundo','Proyección '+state.portalDim+'D · no consume boletos',()=>run('portal',1),'∞');
+   link(root,'Salir de la bóveda' ,null,()=>{run('exit');view.walk(pos[2])});
  } else {
    const root=section('03 / HABITANTES','Pueblo','Visita a un habitante, toma un encargo o investiga el archivo.');
    state.npc.forEach(n=>link(root,n.name,'Turno: '+n.where,()=>go('npc'+n.index,pos[n.place])));
    link(root,'Visitar el depósito','Entrega encargos',()=>go('deposito',pos[4]));
    link(root,'Examinar el archivo','Algo suena detrás del muro',()=>go('dial',pos[2]),'◇');
+   if(state.realm!=='0')link(root,'Regresar al mundo anterior','Conservas la bitácora de ambos mundos',()=>run('portal',-1),'↶');
  }
 }
 async function ride(i){

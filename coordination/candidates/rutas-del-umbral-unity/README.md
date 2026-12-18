@@ -10,11 +10,11 @@ Prototipo original 3D en Unity, inspirado en la estructura de Daggerfall: pueblo
 
 ## Qué puedes hacer
 
-- Viajar en bus a cuatro sectores vecinos, con horarios, tarifa, tiempo de viaje y un encargo pagado si te quedas sin boletos. Solo se carga el pueblo actual y el mapa se genera por semilla a medida que se viaja, con coordenadas muy amplias pero finitas.
+- Viajar en bus a cuatro sectores vecinos, con horarios, tarifa, tiempo de viaje y un encargo pagado si te quedas sin boletos. Solo se carga el pueblo actual y el mapa se genera por semilla a medida que se viaja, con coordenadas de precisión arbitraria, sin un borde fijo de juego. Cada bóveda resuelta abre un nuevo mundo; puedes regresar desde la bitácora.
 - Los tres NPC tienen turnos y cambian dónde encontrarlos. Ayudar o pagar por información altera la confianza; volver a un pueblo conserva sus pistas, encargos y decisiones.
 - Una entrada sin nombre requiere juntar testimonios o aprovechar el turno nocturno, y resolver un dial. La decisión dentro de la bóveda cambia reputación y, si restauras la señal, reduce el precio de los buses de ese pueblo.
 - La partida se guarda localmente. No hay LLM ni chat remoto: el comportamiento de NPC usa reglas de horario, confianza y recuerdos en C#.
 
 ## Validación
 
-`dotnet run --project CoreTests/CoreTests.csproj` prueba el mismo núcleo que se usa desde Unity sin iniciar el editor. La escena 3D y los controles aún necesitan validación en un editor Unity; no se ha generado un ejecutable, una captura en Unity ni un despliegue web.
+`dotnet run --project CoreTests/CoreTests.csproj` prueba el mismo núcleo que se usa desde Unity sin iniciar el editor. La escena 3D y los controles aún necesitan validación en un editor Unity, no hay ejecutable ni captura en Unity. La edición web separada reutiliza el mismo núcleo y sí se ha probado en Chromium.

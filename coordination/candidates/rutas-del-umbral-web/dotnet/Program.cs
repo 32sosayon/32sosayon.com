@@ -16,7 +16,7 @@ internal partial class Api {
  static readonly string[] Roles={"Iara · Chofer","Nara · Guardiana","Mako · Mecánica"};
  static readonly string[] Places={"Terminal","Taller","Archivo","Plaza","Depósito"};
  static readonly string[] PhaseText={"Día","Ocaso","Noche","Alba"};
- static readonly string[] Districts={"Costa","Altiplano","Bosque","Salina"};
+ static readonly string[] Districts={"Costa","Altiplano","Bosque","Salina","Cristal","Turbera","Ceniza","Aurora"};
  static bool Pick(string s,int max,out int i)=>int.TryParse(s,out i)&&i>=0&&i<max;
  public static void Main(){}
  [JSExport] public static string Load(string save) {
@@ -28,7 +28,7 @@ internal partial class Api {
    var town=w.Current;var r=w.Local(false);
    return JsonSerializer.Serialize(new MapState {
       town=town.name,climate=Districts[(int)town.climate],sector=town.sector.Key,
-      phase=PhaseText[(int)w.TimePhase],time=w.Clock,credits=w.State.credits,
+      phase=PhaseText[(int)w.TimePhase],time=w.Clock,credits=w.State.credits,realm=w.Realm.ToString(),world=w.RealmName(),portalDim=w.PortalDimension,forward=w.CanAdvanceRealm,
       fragments=w.State.fragments,trust=r.trust,ending=r.ending,contract=r.contract,
       journal=w.Journal(),glyphs=World.Glyphs,focus=focus,vault=vault,moved=moved,message=result,
       scenery=Enumerable.Range(0,76).Select(n=>w.Sample(town.sector,160+n)).ToArray(),
@@ -53,6 +53,7 @@ internal partial class Api {
        if(!vault&&focus=="dial"&&Pick(a,4,out var glyph)){result=w.Unlock(glyph,out vault);if(vault)focus="boveda";}
        break;
      case "resolve": if(vault&&focus=="boveda"&&(a=="0"||a=="1"))result=w.Resolve(a=="1");break;
+     case "portal": if(focus=="boveda"||a=="-1"&&!vault){if(a=="1"||a=="-1"){result=w.CrossRealm(int.Parse(a),out moved);if(moved){vault=false;focus="mapa";}}}break;
      case "exit": if(vault){vault=false;focus="mapa";result="Regresaste al archivo del pueblo.";}break;
    }
    return Snapshot();
@@ -60,11 +61,11 @@ internal partial class Api {
 }
 
 internal class MapState {
- public string town,climate,sector,phase,time,journal,focus,message;
- public int credits,fragments,trust,ending,contract;
+ public string town,climate,sector,phase,time,journal,focus,message,realm,world;
+ public int credits,fragments,trust,ending,contract,portalDim;
  public string[] glyphs;
  public uint[] scenery;
- public bool vault,moved;
+ public bool vault,moved,forward;
  public Person[] npc;
  public Line[] routes;
 }

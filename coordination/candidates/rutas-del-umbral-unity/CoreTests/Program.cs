@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Numerics;
 using Rutas;
 
 static class Test {
@@ -66,6 +67,28 @@ static class Test {
     Case("partida inválida no se acepta",()=>{
       try{_ = new World(new Save{credits=-1});}catch(ArgumentException){return;}
       throw new Exception("Partida inválida aceptada");
+    });
+    Case("viajes pasan el antiguo borde sin colisiones de direcciones ni reinicio",()=>{
+      var w=new World(new Save {current=new Sector(int.MaxValue,-41)});
+      w.Ride(Direction.Este,out bool go);Eq(go&&w.State.current.X==(BigInteger)int.MaxValue+1);
+      w.Ride(Direction.Oeste,out go);Eq(go&&w.State.current.Equals(new Sector(int.MaxValue,-41)));
+      var far=BigInteger.Pow(10,95);
+      var direct=new World(new Save {current=new Sector(-far,far)});
+      Eq(direct.State.current.Next(Direction.Norte).Z==far+1);
+    });
+    Case("portales encadenados generan regiones distintas y conservan pistas independientes",()=>{
+      var w=new World(new Save{minutes=23*60});
+      w.CrossRealm(1,out bool open);Eq(!open);
+      for(int i=0;i<7;i++){
+        while(w.TimePhase!=Phase.Noche)w.Wait();
+        w.Talk(Role.Guardiana,NpcAction.Hablar);
+        w.Unlock(w.Current.glyph,out open);Eq(open);
+        w.Resolve(false);w.CrossRealm(1,out open);Eq(open&&w.Realm==i+1&&w.Local(false).clueMask==0);
+      }
+      w.CrossRealm(-1,out open);Eq(open&&w.Realm==6&&w.Local(false).ending==1);
+      var json=new JsonSerializerOptions{IncludeFields=true};
+      var restored=new World(JsonSerializer.Deserialize<Save>(JsonSerializer.Serialize(w.State,json),json));
+      Eq(restored.Realm==6&&restored.State.fragments==7);
     });
     Console.WriteLine(passed+" pruebas del núcleo C# aprobadas.");
   }

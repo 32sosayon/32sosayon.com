@@ -192,7 +192,7 @@ namespace Rutas {
       Styles();
       GUILayout.BeginArea(new Rect(12,12,Mathf.Min(Screen.width-24,420),132),GUI.skin.box);
       GUILayout.Label("RUTAS DEL UMBRAL  /  "+world.Current.name.ToUpperInvariant(),dash);
-      GUILayout.Label(world.Current.climate+" · "+world.Clock+" · "+world.State.credits+" boletos · "+world.State.fragments+" señales",dash);
+      GUILayout.Label(world.RealmName()+" · "+world.Current.climate+" · "+world.Clock+" · "+world.State.credits+" boletos · "+world.State.fragments+" señales",dash);
       GUILayout.Label(log,body);GUILayout.EndArea();
       if(panel=="") {
         GUI.Label(new Rect(Screen.width/2-8,Screen.height/2-16,22,26),"+",body);
@@ -235,12 +235,16 @@ namespace Rutas {
         if(world.Local(false).ending==0){
           if(Button("Restaurar para el pueblo")){log=world.Resolve(false);Tick();}
           else if(Button("Conservar el fragmento")){log=world.Resolve(true);Tick();}
-        } else GUILayout.Label("Tu decisión ya quedó registrada.",body);
+        } else {
+          GUILayout.Label("Tu decisión ya quedó registrada.",body);
+          if(Button("Cruzar al siguiente mundo")){log=world.CrossRealm(1,out bool moved);if(moved){Scene(false);SetPanel("");}Tick();}
+        }
       } else if(panel=="diario"){
         GUILayout.Label("Bitácora · ["+world.State.current.Key+"]",title);GUILayout.Label(world.Journal(),body);
         var local=world.Local(false);if(local.contract==1)GUILayout.Label("Encargo pendiente: lleva la cinta de señales al depósito.",body);
         GUILayout.Label("Chofer: "+world.Where(Role.Chofer)+" · Guardiana: "+world.Where(Role.Guardiana)+" · Mecánica: "+world.Where(Role.Mecanica),body);
         if(!chamber&&Button("Esperar una hora")){log=world.Wait();Tick();}
+        if(!chamber&&!world.Realm.IsZero&&Button("Regresar al mundo anterior")){log=world.CrossRealm(-1,out bool moved);if(moved){Scene(false);SetPanel("");}Tick();}
         if(Button("Guardar partida")&&SaveGame())log="Partida guardada.";
       }
       if(!travelling&&panel!="inicio"&&panel!=""&&Button("Volver al juego"))SetPanel("");

@@ -32,7 +32,13 @@ const target=process.env.GAME_URL||'http://127.0.0.1:8916/';
     await page.locator('#notice').filter({hasText:'Restauraste la señal'}).waitFor();
     assert.equal(await page.locator('#fragments').textContent(),'1');
     await page.screenshot({path:'Rutas-del-Umbral-Boveda-3D.jpg',quality:88});
+    await page.getByRole('button',{name:/Cruzar al siguiente mundo/}).click();
+    await page.locator('#worldname').filter({hasText:'Archipiélago de cristal'}).waitFor();
+    await page.screenshot({path:'Rutas-del-Umbral-Mundo-Cristal.jpg',quality:88});
     await page.reload();await page.getByRole('heading',{name:'Pueblo',exact:true}).waitFor();
+    await page.locator('#worldname').filter({hasText:'Archipiélago de cristal'}).waitFor();
+    await page.getByRole('button',{name:/Regresar al mundo anterior/}).click();
+    await page.locator('#worldname').filter({hasText:'Mundo de origen'}).waitFor();
     assert.equal(await page.locator('#fragments').textContent(),'1');
     await page.getByRole('button',{name:'Bus',exact:true}).click();
     await page.getByRole('button',{name:/^Oeste · /}).click();
@@ -51,7 +57,15 @@ const target=process.env.GAME_URL||'http://127.0.0.1:8916/';
     assert.equal(await mobile.locator('#credits').textContent(),'24');
     await mobile.screenshot({path:'Rutas-del-Umbral-Android.jpg',quality:87,fullPage:true});
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
+    // Drive the real WASM implementation at the former coordinate limit.
+    await mobile.evaluate(()=>localStorage.setItem('rutas-del-umbral-browser-v1',
+      JSON.stringify({version:1,seed:32963,credits:18,minutes:480,fragments:0,current:{x:2147483647,z:0},records:[]})));
+    await mobile.reload();
+    await mobile.getByRole('heading',{name:'Pueblo',exact:true}).waitFor();
+    await mobile.getByRole('button',{name:'Bus',exact:true}).tap();
+    await mobile.getByRole('button',{name:/^Este · /}).tap();
+    await mobile.waitForFunction(()=>document.querySelector('#coord').textContent==='Sector 2147483648:0');
     assert.deepEqual(errors,[]);
-    console.log('PASS: 3D, bus ida y vuelta, NPC, pistas, bóveda, elección, guardado, ruta táctil mapa 2D y entrega.');
+    console.log('PASS: 3D, bus ida y vuelta, NPC, pistas, bóveda, elección, portal, regreso, guardado, ruta táctil 2D, entrega y coordenadas fuera de 32 bits.');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
