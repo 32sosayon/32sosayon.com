@@ -80,11 +80,14 @@ export class CosmicWorld {
     this.portals = [];
     this.orbs = [];
     this.entities = [];
+    this.weaponMode = 0; // 0=PLASMA, 1=GRAV_CANNON, 2=DEMBOW_PULSE
+    this.weaponNames = ["PLASMA", "GRAV-CAÑÓN", "ONDA DEMBOW"];
     this.shots = Array.from({ length: 6 }, () => ({
       pos: [0, 0, 0],
       vel: [0, 0, 0],
       radius: 0,
       life: 0,
+      power: 0.35,
     }));
     this.shotCursor = 0;
 
@@ -185,10 +188,25 @@ export class CosmicWorld {
     };
   }
 
+  cycleWeapon() {
+    this.weaponMode = (this.weaponMode + 1) % this.weaponNames.length;
+    if (this.onEvent) this.onEvent("weapon", this.weaponNames[this.weaponMode]);
+    return this.weaponNames[this.weaponMode];
+  }
+
   fireWeapon() {
+    if (this.weaponMode === 2) {
+      // Onda Dembow: instant bass shockwave + mild black hole energy bump
+      this.triggerPulse();
+      this.resonance = Math.min(1.0, this.resonance + 0.14);
+      this.blackHoleEnergy += 0.12;
+      if (this.onEvent) this.onEvent("fire");
+      return;
+    }
+    const isHeavy = this.weaponMode === 1;
     const s = this.shots[this.shotCursor];
     this.shotCursor = (this.shotCursor + 1) % this.shots.length;
-    const speed = 1950;
+    const speed = isHeavy ? 1450 : 2100;
     s.pos = [
       this.pos[0] + this.forward[0] * 18,
       this.pos[1] + this.forward[1] * 18 - 2,
@@ -199,8 +217,9 @@ export class CosmicWorld {
       this.forward[1] * speed + this.vel[1] * 0.3,
       this.forward[2] * speed + this.vel[2] * 0.3,
     ];
-    s.radius = 12;
-    s.life = 2.6;
+    s.radius = isHeavy ? 24 : 12;
+    s.power = isHeavy ? 0.65 : 0.35;
+    s.life = isHeavy ? 3.2 : 2.6;
     if (this.onEvent) this.onEvent("fire");
   }
 
@@ -417,7 +436,7 @@ export class CosmicWorld {
       );
       if (sBhDist < this.blackHoleRadius * 2.1) {
         s.life = 0;
-        this.blackHoleEnergy += 0.35;
+        this.blackHoleEnergy += s.power || 0.35;
         if (this.blackHoleEnergy >= 1.3) {
           this.nextGalaxy();
         } else if (this.onEvent) {

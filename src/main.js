@@ -4,6 +4,8 @@ import { CosmicWorld } from "./world.js";
 import { CosmicAudio } from "./audio.js";
 import { GodotBridge } from "./bridge.js";
 import { AdaptivePhotorealController } from "./adaptive.js";
+import { PerfProbe } from "./perfProbe.js";
+import { SpectrumHUD } from "./hudVisualizer.js";
 
 const canvas = document.getElementById("gl-canvas");
 const overlay = document.getElementById("overlay");
@@ -22,6 +24,9 @@ const resonanceBarEl = document.getElementById("resonance-bar");
 const orbsEl = document.getElementById("orbs-val");
 const portalsEl = document.getElementById("portals-val");
 const breakthroughEl = document.getElementById("breakthrough-val");
+const weaponModeEl = document.getElementById("weapon-mode-val");
+const trackClockEl = document.getElementById("track-clock-val");
+const spectrumMountEl = document.getElementById("spectrum-mount");
 const toastEl = document.getElementById("toast");
 
 const presetSelect = document.getElementById("preset-select");
@@ -39,6 +44,11 @@ const world = new CosmicWorld();
 const audio = new CosmicAudio();
 const bridge = new GodotBridge("ws://127.0.0.1:8766");
 const adaptive = new AdaptivePhotorealController();
+const perfProbe = new PerfProbe(600);
+const spectrumHud = new SpectrumHUD(16);
+
+perfProbe.mount(document.body);
+spectrumHud.mount(spectrumMountEl);
 
 let isPlaying = false;
 let hudVisible = true;
@@ -99,6 +109,10 @@ world.onEvent = (type, payload) => {
   } else if (type === "galaxy") {
     audio.playPulse();
     showToast(`Supernova · Saltando a Galaxia #${payload}`);
+  } else if (type === "weapon") {
+    audio.playChime(1.2);
+    if (weaponModeEl) weaponModeEl.textContent = `ARMA: ${payload} [Q]`;
+    showToast(`Modo de arma: ${payload}`);
   }
 };
 
@@ -310,6 +324,11 @@ window.addEventListener("keydown", (e) => {
     world.triggerPulse();
   } else if (e.code === "KeyX") {
     world.fireWeapon();
+  } else if (e.code === "KeyQ") {
+    world.cycleWeapon();
+  } else if (e.code === "KeyT") {
+    const on = perfProbe.toggle();
+    showToast(on ? "Perf Probe ACTIVADO (exporta JSON desde el panel)" : "Perf Probe OCULTO");
   } else if (e.code === "KeyG") {
     world.nextGalaxy();
   } else if (e.code === "Digit1") {
@@ -507,6 +526,7 @@ function frame(now) {
   let nearestEntityDist = 99999;
   let phase = world.getPhaseInfo();
 
+  const tCpuStart = performance.now();
   if (isPlaying) {
     const step = world.update(dt, input);
     speed = step.speed;
@@ -526,7 +546,11 @@ function frame(now) {
 
   resizeCanvas();
   uploadWorldUniforms(timeSec, speed);
+  const tCpuEnd = performance.now();
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const tDrawEnd = performance.now();
+
+  perfProbe.record(now, tCpuEnd - tCpuStart, tDrawEnd - tCpuEnd, phase.name);
 
   hudTick += dt;
   if (isPlaying && hudTick >= 0.08) {
@@ -541,6 +565,16 @@ function frame(now) {
     orbsEl.textContent = String(world.orbsCollected);
     portalsEl.textContent = String(world.portalsCleared);
     breakthroughEl.textContent = `${world.breakthroughLevel.toFixed(1)}x`;
+    if (trackClockEl) {
+      const prog = audio.getTrackProgress();
+      const fmt = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      };
+      trackClockEl.textContent = `${fmt(prog.current)} / ${fmt(prog.duration)}`;
+    }
+    spectrumHud.draw(audio, timeSec);
+    perfProbe.renderHud();
   }
 
   requestAnimationFrame(frame);
