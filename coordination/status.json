@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "branch": "coordination/live-dev",
+  "updated_at": "2026-12-18T17:07:00-03:00",
+  "current": [
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "state": "in_progress",
+      "task": "Integrar panel de Implementación en vivo conectado al estado versionado en Git."
+    },
+    {
+      "agent": "chatgpt",
+      "area": "coordination",
+      "state": "done",
+      "task": "Crear protocolo compartido para coordinación entre agentes mediante la rama de Git."
+    }
+  ],
+  "next": [
+    {
+      "area": "web",
+      "task": "Exponer en la interfaz el trabajo actual, el siguiente cambio y los bloqueos sin tapar la experiencia 3D."
+    },
+    {
+      "area": "render",
+      "task": "Continuar la optimización adaptativa de calidad WebGL2 y preparar métricas de rendimiento visibles."
+    },
+    {
+      "area": "ai",
+      "task": "Definir un puente seguro para que IA local/Colab pueda proponer cambios mediante commits o PRs, sin escribir directamente sobre main."
+    }
+  ],
+  "blockers": [],
+  "rules": {
+    "default_target": "main",
+    "integration_branch": "coordination/live-dev",
+    "require_descriptive_commits": true,
+    "protect_public_landing": true
+  }
+}
