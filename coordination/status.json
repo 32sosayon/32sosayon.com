@@ -90,9 +90,20 @@
       "updated_at": "2026-12-18T20:46:00Z",
       "evidence": "commit f6ed8b1 (main/godot-sync intactas): baseline local GPU Intel UHD JSL p50=166.6 ms, p95=300.0 ms, max=18015.9 ms (sin tarea unica de 18 s). Archivo local de 3.4 MB pendiente de revision compartida; sin cambios de shader ni despliegue.",
       "task": "Causa exacta del paron de 18 s y optimizacion de ~166 ms p50 siguen pendientes."
+    },
+    {
+      "agent": "human",
+      "area": "senda-abisal",
+      "state": "candidate_emulator_reported_unverified",
+      "task": "Candidato Senda Abisal: usuario reporta parche y captura, acceso en Android emulado modo compatible y WebGL. Falta localizar evidencia exacta y validar Android fisico.",
+      "evidence": "Reporte de conversacion; parche/captura sin ruta o commit verificados en esta revision. No afirmar validacion en dispositivo real."
     }
   ],
   "next": [
+    {
+      "area": "senda-abisal",
+      "task": "Localizar commit, parche y captura; validar entrada, modo compatible, WebGL y FPS en Android fisico; no integrar en main sin evidencia."
+    },
     {
       "area": "colab-history",
       "task": "Reproducir fallo de historial: comprobar backend seleccionado, payload messages, contrato /chat y conservación de contexto en servidor Colab; adjuntar prueba sin secretos."
@@ -134,6 +145,10 @@
     {
       "area": "colab-runtime",
       "detail": "coordination/runtime.json mantiene colab_url=null; no hay endpoint HTTPS real publicado."
+    },
+    {
+      "area": "senda-abisal",
+      "detail": "Prueba reportada solo en emulador; falta evidencia identificable y prueba en telefono fisico."
     }
   ],
   "rules": {
