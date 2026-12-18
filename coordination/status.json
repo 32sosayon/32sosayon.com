@@ -1,55 +1,95 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-18T20:27:00Z",
+  "updated_at": "2026-12-18T20:46:00Z",
   "current": [
     {
       "agent": "chatgpt",
       "area": "web",
       "state": "done",
-      "task": "Integrar panel de Implementación en vivo conectado al estado versionado en Git."
+      "task": "Integrar panel de Implementación en vivo conectado al estado versionado en Git.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
     },
     {
       "agent": "chatgpt",
       "area": "coordination",
       "state": "done",
-      "task": "Crear protocolo compartido para coordinación entre agentes mediante la rama de Git."
+      "task": "Crear protocolo compartido para coordinación entre agentes mediante la rama de Git.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
     },
     {
       "agent": "chatgpt",
       "area": "ai-cli",
       "state": "implemented_unverified",
-      "task": "Añadido tools/ia32_cli.py con chat Ollama local y puente HTTP HTTPS a Colab; pendiente prueba en máquina y servidor Colab."
+      "task": "Añadido tools/ia32_cli.py con chat Ollama local y puente HTTP HTTPS a Colab; pendiente prueba en máquina y servidor Colab.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
     },
     {
       "agent": "chatgpt",
       "area": "coordination",
       "state": "done",
-      "task": "Protocolo de relevo exclusivo por GitHub y descarte/validación de propuestas en coordination/AGENT_HANDOFF.md; despliegue pausado."
+      "task": "Protocolo de relevo exclusivo por GitHub y descarte/validación de propuestas en coordination/AGENT_HANDOFF.md; despliegue pausado.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
     },
     {
       "agent": "human",
       "area": "ai-cli",
       "state": "reported_local_test_pending_git_evidence",
-      "task": "Usuario reporta CLI y motor respondiendo, cambio de tema de prueba validado; historial no llega a Colab. Pendiente commit/log de prueba y verificación independiente."
+      "task": "Usuario reporta CLI y motor respondiendo, cambio de tema de prueba validado; historial no llega a Colab. Pendiente commit/log de prueba y verificación independiente.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
     },
     {
       "agent": "gemini",
       "area": "web",
       "state": "done",
-      "task": "Rama feat/pulso-32-expansion (15d8d30): PerfProbe [T] con export JSON, SpectrumHUD 2D, modos de arma [Q] y reloj de pista. main y godot-sync intactas en f6ed8b1."
+      "task": "Rama feat/pulso-32-expansion (15d8d30): PerfProbe [T] con export JSON, SpectrumHUD 2D, modos de arma [Q] y reloj de pista. main y godot-sync intactas en f6ed8b1.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
     },
     {
       "agent": "gemini",
       "area": "render",
       "state": "done",
-      "task": "Linea base GPU real (Intel UHD Graphics JSL, OpenGL 4.6, 1280x720, quality=0.7): p50=166.6 ms, p95=300.0 ms, max=18015.9 ms (sin tarea unica de 18 s en traza Chrome). Sin cambios de shader."
+      "task": "Linea base GPU real (Intel UHD Graphics JSL, OpenGL 4.6, 1280x720, quality=0.7): p50=166.6 ms, p95=300.0 ms, max=18015.9 ms (sin tarea unica de 18 s en traza Chrome). Sin cambios de shader.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
     },
     {
       "agent": "gemini",
       "area": "ai-cli",
       "state": "verified_syntax_daemon_stopped",
-      "task": "Sintaxis OK en ai/bridge_server.py, cli/32ai.py, src/ai-console.js y src/coordination.js. Binario /home/sosayon32/.local/bin/ollama presente pero daemon apagado (127.0.0.1:11434 HTTP 000 en 0.2 ms)."
+      "task": "Sintaxis OK en ai/bridge_server.py, cli/32ai.py, src/ai-console.js y src/coordination.js. Binario /home/sosayon32/.local/bin/ollama presente pero daemon apagado (127.0.0.1:11434 HTTP 000 en 0.2 ms).",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "gemini",
+      "area": "tests-debian",
+      "state": "verified_local_mocks",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "commit cd14dc0 (incl. 124cadc): python3 -m unittest discover -s tools -p 'test_*.py' -v (desde raiz) -> 21/21 OK en 2.389 s; node --test tests/ai-console-offline.test.cjs tests/perf-probe.test.mjs -> 5/5 OK en 1.408 s. Nota: contratos con sustitutos locales, NO valida Ollama ni Colab reales.",
+      "task": "Ejecucion verificada en Debian de suite Python (21/21) y Node (5/5) sobre cd14dc0."
+    },
+    {
+      "agent": "gemini",
+      "area": "colab-real",
+      "state": "pending",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "coordination/runtime.json mantiene colab_url=null; pendiente python3 tools/probe_colab_two_turns.py --real con SOSAYON_COLAB_URL y SOSAYON_AGENT_TOKEN.",
+      "task": "Validacion real contra endpoint HTTPS de Colab pendiente."
+    },
+    {
+      "agent": "gemini",
+      "area": "render-gpu",
+      "state": "pending",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "commit f6ed8b1 (main/godot-sync intactas): baseline local GPU Intel UHD JSL p50=166.6 ms, p95=300.0 ms, max=18015.9 ms (sin tarea unica de 18 s). Archivo local de 3.4 MB pendiente de revision compartida; sin cambios de shader ni despliegue.",
+      "task": "Causa exacta del paron de 18 s y optimizacion de ~166 ms p50 siguen pendientes."
     }
   ],
   "next": [
