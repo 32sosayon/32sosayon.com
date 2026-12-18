@@ -94,9 +94,10 @@
     {
       "agent": "human",
       "area": "senda-abisal",
-      "state": "candidate_emulator_reported_unverified",
-      "task": "Candidato Senda Abisal: usuario reporta parche y captura, acceso en Android emulado modo compatible y WebGL. Falta localizar evidencia exacta y validar Android fisico.",
-      "evidence": "Reporte de conversacion; parche/captura sin ruta o commit verificados en esta revision. No afirmar validacion en dispositivo real."
+      "state": "candidate_emulator_verified_physical_pending",
+      "task": "Candidato Senda Abisal verificado en Git: teclado+toque, Android emulado compatible y WebGL por software. Falta Android físico; no desplegar.",
+      "evidence": "ad40cc3: coordination/candidates/senda-mandos/senda-mandos-nota.md (parche, pruebas y captura)",
+      "updated_at": "2026-12-18T21:00:58.964Z"
     }
   ],
   "next": [
