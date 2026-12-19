@@ -1,0 +1,24 @@
+<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071718"><title>Travesía 32 · Mundos conectados</title><link rel="stylesheet" href="./travesia.css"><script defer src="./travesia.js"></script></head><body>
+<main id="escena" aria-label="Escena jugable"></main>
+<section id="selector-pares" class="universos" aria-labelledby="elige-pares">
+<header><a href="/">32 SOSAYÓN</a><span>RED DE JUEGOS</span></header>
+<div class="par-main"><p class="sobre">UN SOLO VIAJE · DOCE IDENTIDADES</p><h1 tabindex="-1" id="elige-pares">Doce mundos.<br>Elige por dónde entrar.</h1>
+<p>Todos abren la misma Travesía. Completa el reto propio de un mundo y cruza al otro extremo del enlace para ganar ecos compartidos.</p>
+<label class="mapa-par"><input id="preferir-mapa" type="checkbox"> Preferir modo ligero si el juego lo ofrece</label>
+<div id="pares" class="pares"></div></div></section>
+<div id="velo" class="velo cruzando" aria-hidden="true"></div>
+<div class="control">
+  <button id="portal" class="portal" type="button" disabled><span aria-hidden="true" class="anillo"></span><span class="destino"><strong id="nav-name">Portal</strong><small id="nav-tgt">Abriendo el mundo</small></span></button>
+  <button id="opciones" class="opciones" type="button" aria-expanded="false" aria-controls="viaje" aria-label="Abrir mapa de portales">⋯</button>
+  <section id="viaje" class="viaje" aria-label="Mapa de portales" hidden><h1>Travesía 32</h1><p id="progreso"></p><ol id="atajos"></ol><button type="button" id="todos-mundos">Ver todos los mundos</button><label><input id="ligero" type="checkbox"> Preferir 2D cuando exista</label><a href="../mundos32/">Volver a Mundos 32</a></section>
+</div>
+<div id="cargando" role="status" aria-live="polite" class="cargando"><strong id="estado">Abriendo el mundo…</strong><small id="estado-detalle"></small></div>
+<section id="problema" class="problema" hidden><h1>No se abrió el destino</h1><p id="error"></p><div><button id="reintentar">Reintentar</button><button id="volver">Volver al mundo anterior</button><a id="directo">Abrir por separado</a></div></section>
+<div class="eco-shell"><button type="button" id="eco-open" aria-expanded="false" aria-controls="eco-journal"><span aria-hidden="true">✦</span> Ecos <span id="eco-count">0</span></button>
+<section id="eco-journal" aria-label="Retos de Travesía" hidden><h2 id="eco-title">Ecos de Travesía</h2><p id="eco-desc">Activa la señal jugando.</p><progress id="eco-track" value="0" max="1" aria-label="Progreso del reto actual"></progress><p id="eco-meter"></p><button id="eco-pulse" type="button">Pulso · pista del reto</button><p id="eco-hint" hidden></p><small id="eco-total">0 retos · 0 travesías de 3 mundos</small>
+<section class="route-panel" aria-label="Ruta de la hora">
+<h3>Ruta de la hora <span id="route-clock"></span></h3><strong id="route-name"></strong>
+<p id="route-hint"></p><button id="route-go" type="button" hidden></button>
+</section></section></div>
+<div id="eco-toast" hidden aria-hidden="true"></div><div id="eco-status" class="a11y" role="status" aria-live="polite"></div>
+<noscript><p>Activa JavaScript para cruzar los portales. <a href="../mundos32/">Abrir los juegos por separado</a></p></noscript></body></html>
