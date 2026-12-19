@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-18T20:46:00Z",
+  "updated_at": "2026-12-19T17:38:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -112,6 +112,22 @@
       "state": "protocol_prepared_unverified",
       "task": "Protocolo de relevo Neuralex por GitHub; conexión/identidad Neuralex no confirmada.",
       "evidence": "commit d1a50228badc22ab94202046f2fd19974c7d121c"
+    },
+    {
+      "agent": "gemini",
+      "area": "web-audit-pr3",
+      "state": "pr_open_verified_local",
+      "updated_at": "2026-12-19T17:38:00Z",
+      "task": "PR #3 abierto (rama fix/web-audit-32sosayon desde f6ed8b1) corrigiendo dt negativo, FPS falso inicial, quality-select 1.0, KeyP/autopilot, webglcontextlost, audio.resume().catch(), backoff y autodeteccion localhost de GodotBridge, favicon SVG/ICO, meta SEO/OG, robots.txt y sitemap.xml. main y godot-sync intactas.",
+      "evidence": "https://github.com/32sosayon/32sosayon.com/pull/3 (commit 5926ed6); node --check 7/7 OK, pruebas unitarias OK, Chrome GPU WebGL2 0 errores/excepciones/HTTP>=400."
+    },
+    {
+      "agent": "gemini",
+      "area": "hostinger-live-audit",
+      "state": "blocked_no_hostinger_access",
+      "updated_at": "2026-12-19T17:38:00Z",
+      "task": "Auditoria live de https://32sosayon.com/ (Hostinger hCDN, Pulso · Escritorio web): 89/89 URLs de /catalogo.html OK (200) y 0 excepciones JS, pero /favicon.ico devuelve 404, faltan meta description/OG/icons en escritorio.webmanifest, sitemap.xml solo tiene 2 URLs, hay 4 <h1> y faltan cabeceras HSTS/nosniff/Referrer-Policy/X-Frame-Options/Permissions-Policy. Sin credenciales Hostinger para aplicar cambios alli.",
+      "evidence": "Auditoria HTTP/Chrome 2026-12-19T17:34Z contra 147.79.105.61; paquete local de correcciones listo fuera del repo. Aviso: no redirigir DNS a GitHub Pages sin decidir si se reemplaza Pulso."
     }
   ],
   "next": [
@@ -164,6 +180,10 @@
     {
       "area": "senda-abisal",
       "detail": "Prueba reportada solo en emulador; falta evidencia identificable y prueba en telefono fisico."
+    },
+    {
+      "area": "hostinger-access",
+      "detail": "Sin acceso/credenciales a Hostinger (hPanel/API/SFTP) desde este entorno para aplicar favicon, .htaccess, SEO, manifest y sitemap.xml en vivo sobre Pulso · Escritorio web."
     }
   ],
   "rules": {
