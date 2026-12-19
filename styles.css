@@ -242,6 +242,9 @@ kbd {
   z-index: 20;
   display: grid;
   place-items: center;
+  align-items: safe center;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 24px;
   background: radial-gradient(circle at center, rgba(20, 8, 46, 0.45), rgba(4, 1, 12, 0.84));
   backdrop-filter: blur(8px);
@@ -384,5 +387,392 @@ kbd {
 
   .controls-strip {
     display: none;
+  }
+}
+
+
+/* Git-backed live implementation status */
+.coord-panel {
+  position: fixed;
+  top: 118px;
+  right: 18px;
+  z-index: 35;
+  width: min(390px, calc(100vw - 32px));
+  font-size: 12px;
+  color: var(--text);
+  pointer-events: auto;
+}
+
+.coord-toggle {
+  margin-left: auto;
+  display: block;
+  border: 1px solid rgba(94, 242, 255, 0.38);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: rgba(7, 8, 24, 0.78);
+  color: var(--accent-2);
+  font: 700 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.34);
+}
+
+.coord-panel.open .coord-toggle {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.coord-body {
+  margin-top: 8px;
+  max-height: min(64vh, 560px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid rgba(94, 242, 255, 0.24);
+  border-radius: 14px;
+  background: rgba(7, 8, 24, 0.88);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.48);
+}
+
+.coord-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.coord-meta,
+.coord-footer,
+.coord-item-meta,
+.coord-empty {
+  color: var(--muted);
+}
+
+.coord-meta {
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.coord-section-title {
+  margin: 14px 0 7px;
+  color: var(--accent-2);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.coord-list {
+  display: grid;
+  gap: 7px;
+}
+
+.coord-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.coord-copy {
+  min-width: 0;
+}
+
+.coord-item-meta {
+  margin-bottom: 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.coord-item-task {
+  line-height: 1.35;
+}
+
+.coord-badge {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  border-radius: 999px;
+  padding: 3px 6px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.coord-state-in_progress {
+  color: var(--accent-2);
+}
+
+.coord-state-done {
+  color: var(--gold);
+}
+
+.coord-state-blocked,
+.coord-offline .coord-meta {
+  color: #ff9db0;
+}
+
+.coord-footer {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 10px;
+}
+
+.coord-footer code {
+  color: var(--gold);
+}
+
+@media (max-width: 680px) {
+  .coord-panel {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    width: min(360px, calc(100vw - 24px));
+  }
+
+  .coord-body {
+    max-height: 52vh;
+  }
+}
+
+
+/* 32AI in-page control console */
+.ai32 {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 44;
+  width: min(410px, calc(100vw - 36px));
+  pointer-events: none;
+  font-size: 12px;
+}
+
+.ai32-toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(228, 120, 255, 0.42);
+  border-radius: 999px;
+  padding: 9px 12px;
+  background: rgba(7, 6, 20, 0.88);
+  color: var(--text);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+}
+
+.ai32-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff7f98;
+  box-shadow: 0 0 12px rgba(255, 127, 152, 0.75);
+}
+
+.ai32.online .ai32-dot {
+  background: var(--accent-2);
+  box-shadow: 0 0 14px rgba(94, 242, 255, 0.9);
+}
+
+.ai32-route {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.ai32-panel {
+  pointer-events: auto;
+  margin-bottom: 8px;
+  max-height: min(70vh, 610px);
+  display: grid;
+  grid-template-rows: auto auto minmax(150px, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid rgba(228, 120, 255, 0.28);
+  border-radius: 16px;
+  background: rgba(7, 6, 20, 0.94);
+  box-shadow: 0 18px 70px rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(18px);
+}
+
+.ai32-panel[hidden],
+.ai32-settings[hidden] {
+  display: none;
+}
+
+.ai32-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ai32-title {
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.ai32-status {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.ai32-icon-btn,
+.ai32-save,
+.ai32-send {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.ai32-icon-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+
+.ai32-settings {
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.ai32-field {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
+.ai32-field span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.ai32-field input,
+.ai32-form textarea {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--text);
+  outline: none;
+}
+
+.ai32-field input {
+  padding: 8px 9px;
+  font-size: 11px;
+}
+
+.ai32-field input:focus,
+.ai32-form textarea:focus {
+  border-color: rgba(94, 242, 255, 0.55);
+}
+
+.ai32-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+
+.ai32-save {
+  padding: 7px 10px;
+  font-size: 11px;
+}
+
+.ai32-messages {
+  min-height: 160px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 12px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.ai32-message {
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.ai32-user {
+  margin-left: 28px;
+  background: rgba(228, 120, 255, 0.09);
+}
+
+.ai32-assistant {
+  margin-right: 18px;
+  background: rgba(94, 242, 255, 0.055);
+}
+
+.ai32-system {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.ai32-role {
+  margin-bottom: 3px;
+  color: var(--accent-2);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+}
+
+.ai32-text {
+  white-space: pre-wrap;
+  line-height: 1.42;
+}
+
+.ai32-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ai32-form textarea {
+  resize: none;
+  min-height: 46px;
+  max-height: 120px;
+  padding: 9px 10px;
+  font: inherit;
+}
+
+.ai32-send {
+  align-self: stretch;
+  padding: 0 13px;
+  font-weight: 800;
+  color: var(--accent-2);
+}
+
+.ai32-send:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+@media (max-width: 680px) {
+  .ai32 {
+    left: 12px;
+    bottom: 12px;
+    width: min(380px, calc(100vw - 24px));
+  }
+
+  .ai32-panel {
+    max-height: 66vh;
+  }
+
+  .ai32-messages {
+    max-height: 300px;
   }
 }

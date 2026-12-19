@@ -1,0 +1,38 @@
+--- a/Senda-Mandos-Revision.html
++++ b/Senda-Mandos-Revision.html
+@@ -799,7 +799,19 @@
+  notice('Fabricaste con el patrón: '+(pick?'pico de piedra.':'hacha de piedra. Acelera el desmontaje de refugios.'));
+ };
+ gridPaint();
+-const held=new Set;let jumpQueued=false,stride=0,last=0,vx=0,vz=0,cy=Math.max(-.50,terrain(state.x,state.z))+1.64,feet=Math.max(-.91,terrain(state.x,state.z)),vy=0,savedAt=0,lastHUD=0,previousDraw="";
++// Independent input owners: lifting one finger or a key must not release
++// movement still held by another finger or the keyboard.
++const held=(()=>{
++ const keyboard=new Set,touchById=new Map;
++ return {
++  add:code=>keyboard.add(code),
++  delete:code=>keyboard.delete(code),
++  has(code){if(keyboard.has(code))return true;for(const c of touchById.values())if(c===code)return true;return false;},
++  press:(id,code)=>touchById.set(id,code),
++  release:id=>touchById.delete(id),
++  clear:()=>{keyboard.clear();touchById.clear();}
++ };
++})();let jumpQueued=false,stride=0,last=0,vx=0,vz=0,cy=Math.max(-.50,terrain(state.x,state.z))+1.64,feet=Math.max(-.91,terrain(state.x,state.z)),vy=0,savedAt=0,lastHUD=0,previousDraw="";
+ function face(dx,dy){state.yaw+=dx*.004;state.pitch=clamp(state.pitch-dy*.004,-1.12,1.12);}
+ let drag=null;
+ for(const interactiveCanvas of [$("view"),$("mapView")]){interactiveCanvas.addEventListener('pointerdown',e=>{if(document.pointerLockElement===canvas)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};e.currentTarget.setPointerCapture(e.pointerId);});
+@@ -810,8 +822,12 @@
+ document.addEventListener('pointerlockchange',()=>{$('look').textContent=document.pointerLockElement===canvas?'Esc libera el ratón':'Capturar ratón';});
+ document.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;if(/^Key[WASDEBFVMCGXI]$|^Arrow|^Space$|^Shift(Left|Right)$/.test(e.code)){if(e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();held.add(e.code);if(!e.repeat&&e.code==='Space')jumpQueued=true;if(!e.repeat&&e.code==='KeyE')gather();if(!e.repeat&&e.code==='KeyB')build();if(!e.repeat&&e.code==='KeyF')interact();if(!e.repeat&&e.code==='KeyM')dig();if(!e.repeat&&e.code==='KeyV')changeView();if(!e.repeat&&e.code==='KeyC')$('craft').hidden=!$('craft').hidden;if(!e.repeat&&e.code==='KeyG')togglePilot();if(!e.repeat&&e.code==='KeyX')breakBuild();if(!e.repeat&&e.code==='KeyI')summon();}});
+ document.addEventListener('keyup',e=>held.delete(e.code));
+-for(const b of document.querySelectorAll('[data-key]')){b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);held.add(b.dataset.key);if(b.dataset.key==='Space')jumpQueued=true;});b.addEventListener('lostpointercapture',()=>held.delete(b.dataset.key));}
+-window.addEventListener('blur',()=>{held.clear();jumpQueued=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden){held.clear();save();}});window.addEventListener('pagehide',save);
++for(const b of document.querySelectorAll('[data-key]')){
++ b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);const active=held.has(b.dataset.key);held.press(e.pointerId,b.dataset.key);if(!active&&b.dataset.key==='Space')jumpQueued=true;});
++ const release=e=>held.release(e.pointerId);
++ for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,release);
++}
++window.addEventListener('blur',()=>{held.clear();jumpQueued=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden){held.clear();jumpQueued=false;save();}});window.addEventListener('pagehide',save);
+ $('waterMode').onclick=()=>{state.ribera=1-state.ribera;save();hud(active());};$('stoneMode').onclick=()=>{state.roca=1-state.roca;save();hud(active());};$('gather').onclick=gather;$('build').onclick=build;$('renderMode').onclick=()=>{
+  save();const url=new URL(location.href);
+  if(compat)url.searchParams.set('modo','webgl');else url.searchParams.delete('modo');

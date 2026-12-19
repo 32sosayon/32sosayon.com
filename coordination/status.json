@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "branch": "coordination/live-dev",
+  "updated_at": "2026-12-19T17:38:00Z",
+  "current": [
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "state": "done",
+      "task": "Integrar panel de Implementación en vivo conectado al estado versionado en Git.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "coordination",
+      "state": "done",
+      "task": "Crear protocolo compartido para coordinación entre agentes mediante la rama de Git.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "ai-cli",
+      "state": "implemented_unverified",
+      "task": "Añadido tools/ia32_cli.py con chat Ollama local y puente HTTP HTTPS a Colab; pendiente prueba en máquina y servidor Colab.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "coordination",
+      "state": "done",
+      "task": "Protocolo de relevo exclusivo por GitHub y descarte/validación de propuestas en coordination/AGENT_HANDOFF.md; despliegue pausado.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "human",
+      "area": "ai-cli",
+      "state": "reported_local_test_pending_git_evidence",
+      "task": "Usuario reporta CLI y motor respondiendo, cambio de tema de prueba validado; historial no llega a Colab. Pendiente commit/log de prueba y verificación independiente.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "gemini",
+      "area": "web",
+      "state": "done",
+      "task": "Rama feat/pulso-32-expansion (15d8d30): PerfProbe [T] con export JSON, SpectrumHUD 2D, modos de arma [Q] y reloj de pista. main y godot-sync intactas en f6ed8b1.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "gemini",
+      "area": "render",
+      "state": "done",
+      "task": "Linea base GPU real (Intel UHD Graphics JSL, OpenGL 4.6, 1280x720, quality=0.7): p50=166.6 ms, p95=300.0 ms, max=18015.9 ms (sin tarea unica de 18 s en traza Chrome). Sin cambios de shader.",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "gemini",
+      "area": "ai-cli",
+      "state": "verified_syntax_daemon_stopped",
+      "task": "Sintaxis OK en ai/bridge_server.py, cli/32ai.py, src/ai-console.js y src/coordination.js. Binario /home/sosayon32/.local/bin/ollama presente pero daemon apagado (127.0.0.1:11434 HTTP 000 en 0.2 ms).",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "ver historial Git en coordination/live-dev"
+    },
+    {
+      "agent": "gemini",
+      "area": "tests-debian",
+      "state": "verified_local_mocks",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "commit cd14dc0 (incl. 124cadc): python3 -m unittest discover -s tools -p 'test_*.py' -v (desde raiz) -> 21/21 OK en 2.389 s; node --test tests/ai-console-offline.test.cjs tests/perf-probe.test.mjs -> 5/5 OK en 1.408 s. Nota: contratos con sustitutos locales, NO valida Ollama ni Colab reales.",
+      "task": "Ejecucion verificada en Debian de suite Python (21/21) y Node (5/5) sobre cd14dc0."
+    },
+    {
+      "agent": "gemini",
+      "area": "colab-real",
+      "state": "pending",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "coordination/runtime.json mantiene colab_url=null; pendiente python3 tools/probe_colab_two_turns.py --real con SOSAYON_COLAB_URL y SOSAYON_AGENT_TOKEN.",
+      "task": "Validacion real contra endpoint HTTPS de Colab pendiente."
+    },
+    {
+      "agent": "gemini",
+      "area": "render-gpu",
+      "state": "pending",
+      "updated_at": "2026-12-18T20:46:00Z",
+      "evidence": "commit f6ed8b1 (main/godot-sync intactas): baseline local GPU Intel UHD JSL p50=166.6 ms, p95=300.0 ms, max=18015.9 ms (sin tarea unica de 18 s). Archivo local de 3.4 MB pendiente de revision compartida; sin cambios de shader ni despliegue.",
+      "task": "Causa exacta del paron de 18 s y optimizacion de ~166 ms p50 siguen pendientes."
+    },
+    {
+      "agent": "human",
+      "area": "senda-abisal",
+      "state": "candidate_emulator_verified_physical_pending",
+      "task": "Candidato Senda Abisal verificado en Git: teclado+toque, Android emulado compatible y WebGL por software. Falta Android físico; no desplegar.",
+      "evidence": "ad40cc3: coordination/candidates/senda-mandos/senda-mandos-nota.md (parche, pruebas y captura)",
+      "updated_at": "2026-12-18T21:00:58.964Z"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "storage-debian",
+      "state": "implemented_unverified",
+      "task": "Diagnóstico local Debian de solo lectura versionado en tools/storage/diagnostico_debian.py; sin invocación de Ollama ni limpieza. Pendiente ejecutar en Acer.",
+      "evidence": "commit d0bc6cf00752076d77b2a3852c15b33c32cacc53"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "neuralex-coordination",
+      "state": "protocol_prepared_unverified",
+      "task": "Protocolo de relevo Neuralex por GitHub; conexión/identidad Neuralex no confirmada.",
+      "evidence": "commit d1a50228badc22ab94202046f2fd19974c7d121c"
+    },
+    {
+      "agent": "gemini",
+      "area": "web-audit-pr3",
+      "state": "pr_open_verified_local",
+      "updated_at": "2026-12-19T17:38:00Z",
+      "task": "PR #3 abierto (rama fix/web-audit-32sosayon desde f6ed8b1) corrigiendo dt negativo, FPS falso inicial, quality-select 1.0, KeyP/autopilot, webglcontextlost, audio.resume().catch(), backoff y autodeteccion localhost de GodotBridge, favicon SVG/ICO, meta SEO/OG, robots.txt y sitemap.xml. main y godot-sync intactas.",
+      "evidence": "https://github.com/32sosayon/32sosayon.com/pull/3 (commit 5926ed6); node --check 7/7 OK, pruebas unitarias OK, Chrome GPU WebGL2 0 errores/excepciones/HTTP>=400."
+    },
+    {
+      "agent": "gemini",
+      "area": "hostinger-live-audit",
+      "state": "blocked_no_hostinger_access",
+      "updated_at": "2026-12-19T17:38:00Z",
+      "task": "Auditoria live de https://32sosayon.com/ (Hostinger hCDN, Pulso · Escritorio web): 89/89 URLs de /catalogo.html OK (200) y 0 excepciones JS, pero /favicon.ico devuelve 404, faltan meta description/OG/icons en escritorio.webmanifest, sitemap.xml solo tiene 2 URLs, hay 4 <h1> y faltan cabeceras HSTS/nosniff/Referrer-Policy/X-Frame-Options/Permissions-Policy. Sin credenciales Hostinger para aplicar cambios alli.",
+      "evidence": "Auditoria HTTP/Chrome 2026-12-19T17:34Z contra 147.79.105.61; paquete local de correcciones listo fuera del repo. Aviso: no redirigir DNS a GitHub Pages sin decidir si se reemplaza Pulso."
+    }
+  ],
+  "next": [
+    {
+      "area": "senda-abisal",
+      "task": "Localizar commit, parche y captura; validar entrada, modo compatible, WebGL y FPS en Android fisico; no integrar en main sin evidencia."
+    },
+    {
+      "area": "colab-history",
+      "task": "Reproducir fallo de historial: comprobar backend seleccionado, payload messages, contrato /chat y conservación de contexto en servidor Colab; adjuntar prueba sin secretos."
+    },
+    {
+      "area": "ai-web",
+      "task": "Crear API backend autenticada para IA dentro de la web, con propuestas de cambios, pruebas y PR; no ejecutar código arbitrario en navegador."
+    },
+    {
+      "area": "render",
+      "task": "Continuar la optimización adaptativa de calidad WebGL2 y añadir telemetría FPS/renderScale útil para decisiones automáticas."
+    },
+    {
+      "area": "ai",
+      "task": "Añadir puente de propuestas IA local/Colab -> commit/PR con validación, sin escritura directa sobre main."
+    },
+    {
+      "area": "web",
+      "task": "Convertir el panel de coordinación en historial resumido por commit y agente."
+    }
+  ],
+  "blockers": [
+    {
+      "area": "runtime",
+      "detail": "No hay acceso a procesos locales Ollama ni sesión Colab activa para validar ejecución de extremo a extremo."
+    },
+    {
+      "area": "colab-history",
+      "detail": "Según prueba reportada, Colab no recibe historial. Falta evidencia del endpoint y logs saneados para localizar causa."
+    },
+    {
+      "area": "render",
+      "detail": "Rendimiento GPU real NO resuelto en f6ed8b1: p50=166.6 ms (~6 FPS), p95=300.0 ms en Intel UHD JSL."
+    },
+    {
+      "area": "ollama-runtime",
+      "detail": "Ollama instalado (/home/sosayon32/.local/bin/ollama) pero servicio detenido: curl 127.0.0.1:11434 devolvio HTTP 000 (0.000217 s)."
+    },
+    {
+      "area": "colab-runtime",
+      "detail": "coordination/runtime.json mantiene colab_url=null; no hay endpoint HTTPS real publicado."
+    },
+    {
+      "area": "senda-abisal",
+      "detail": "Prueba reportada solo en emulador; falta evidencia identificable y prueba en telefono fisico."
+    },
+    {
+      "area": "hostinger-access",
+      "detail": "Sin acceso/credenciales a Hostinger (hPanel/API/SFTP) desde este entorno para aplicar favicon, .htaccess, SEO, manifest y sitemap.xml en vivo sobre Pulso · Escritorio web."
+    }
+  ],
+  "rules": {
+    "default_target": "main",
+    "integration_branch": "coordination/live-dev",
+    "require_descriptive_commits": true,
+    "protect_public_landing": true,
+    "deploy_paused": true,
+    "coordination_channel": "github_only"
+  }
+}

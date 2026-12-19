@@ -1,0 +1,50 @@
+{
+  "entorno": "doble HTTP local; no es Colab real",
+  "commit_git": null,
+  "sha256_cliente": "ac3a88367d4020ae16b457699ed7e53b4180eb5abd97c26d3a0baf79f462362e",
+  "casos": [
+    {
+      "caso": "dos respuestas correctas",
+      "recepciones_endpoint": [
+        {
+          "turno": 1,
+          "post_recibido": true,
+          "mensajes": 2,
+          "contiene_dato_del_turno_anterior": false,
+          "http_respuesta": 200
+        },
+        {
+          "turno": 2,
+          "post_recibido": true,
+          "mensajes": 4,
+          "contiene_dato_del_turno_anterior": true,
+          "http_respuesta": 200
+        }
+      ],
+      "cliente_informo_http_503": false,
+      "cliente_recupero_dato": true
+    },
+    {
+      "caso": "falla HTTP en segundo turno",
+      "recepciones_endpoint": [
+        {
+          "turno": 1,
+          "post_recibido": true,
+          "mensajes": 2,
+          "contiene_dato_del_turno_anterior": false,
+          "http_respuesta": 200
+        },
+        {
+          "turno": 2,
+          "post_recibido": true,
+          "mensajes": 4,
+          "contiene_dato_del_turno_anterior": true,
+          "http_respuesta": 503
+        }
+      ],
+      "cliente_informo_http_503": true,
+      "cliente_recupero_dato": false
+    }
+  ],
+  "commit_del_codigo_probado": "4d89955859886fdbc830152e90a8de2fe6df037e"
+}

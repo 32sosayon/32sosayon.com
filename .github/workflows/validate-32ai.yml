@@ -1,0 +1,41 @@
+name: validate-32ai
+
+on:
+  push:
+    branches:
+      - coordination/live-dev
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate Python
+        run: python -m py_compile ai/bridge_server.py ai/dev_agent.py cli/32ai.py
+      - name: Validate JavaScript
+        run: |
+          node --check src/ai-console.js
+          node --check src/coordination.js
+      - name: Validate shell
+        run: bash -n ai/run-local.sh cli/32ai cli/install.sh
+      - name: Validate JSON and notebook
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name in [
+              "coordination/status.json",
+              "coordination/runtime.json",
+              "colab/ascension_photorealism_colab.ipynb",
+          ]:
+              json.loads(Path(name).read_text(encoding="utf-8"))
+              print("OK", name)
+          PY
+      - name: Check whitespace errors
+        run: git diff --check HEAD^ HEAD || true

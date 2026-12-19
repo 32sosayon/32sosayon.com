@@ -40,7 +40,16 @@ const audio = new CosmicAudio();
 const bridge = new GodotBridge("ws://127.0.0.1:8766");
 const adaptive = new AdaptivePhotorealController();
 
+
 let isPlaying = false;
+let perfProbe = null;
+const perfEnabled = new URLSearchParams(location.search).get("perf") === "1";
+if (perfEnabled) {
+  import("./perf-probe.js")
+    .then(({ mountFrameProbe }) => { perfProbe = mountFrameProbe({isPlaying: () => isPlaying}); })
+    .catch(() => { console.warn("No se pudo iniciar la medición local."); });
+}
+
 let hudVisible = true;
 let renderScale = adaptive.scale;
 let intensity = adaptive.intensity;
@@ -478,7 +487,8 @@ startBtn.addEventListener("click", () => {
   overlay.classList.add("hidden");
   hud.classList.remove("hidden");
   showToast("Sube el pulso (32sosayon) · WASD volar · Clic/X disparar · 1-4 fases · G galaxia");
-  tryPointerLock();
+  // The opt-in capture controls must be reachable immediately after entry.
+  if (!perfEnabled) tryPointerLock();
 });
 
 // --- Main Loop ---
@@ -490,6 +500,8 @@ let currentFps = 60;
 let hudTick = 0;
 
 function frame(now) {
+  const measuring = perfProbe?.before(now) ?? false;
+  const cpuStart = measuring ? performance.now() : 0;
   const dt = (now - lastTime) * 0.001;
   lastTime = now;
   const timeSec = now * 0.001;
@@ -524,9 +536,11 @@ function frame(now) {
     world._updateCameraBasis();
   }
 
+  const prepareStart = measuring ? performance.now() : 0;
   resizeCanvas();
   uploadWorldUniforms(timeSec, speed);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const drawDone = measuring ? performance.now() : 0;
 
   hudTick += dt;
   if (isPlaying && hudTick >= 0.08) {
@@ -543,6 +557,9 @@ function frame(now) {
     breakthroughEl.textContent = `${world.breakthroughLevel.toFixed(1)}x`;
   }
 
+  if (measuring) {
+    perfProbe.after(prepareStart-cpuStart, drawDone-prepareStart, performance.now()-cpuStart, canvas.width, canvas.height, renderScale);
+  }
   requestAnimationFrame(frame);
 }
 
