@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-19T17:47:30Z",
+  "updated_at": "2026-12-19T17:57:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -128,6 +128,14 @@
       "updated_at": "2026-12-19T17:38:00Z",
       "task": "Auditoria live de https://32sosayon.com/ (Hostinger hCDN, Pulso · Escritorio web): 89/89 URLs de /catalogo.html OK (200) y 0 excepciones JS, pero /favicon.ico devuelve 404, faltan meta description/OG/icons en escritorio.webmanifest, sitemap.xml solo tiene 2 URLs, hay 4 <h1> y faltan cabeceras HSTS/nosniff/Referrer-Policy/X-Frame-Options/Permissions-Policy. Sin credenciales Hostinger para aplicar cambios alli.",
       "evidence": "Auditoria HTTP/Chrome 2026-12-19T17:34Z contra 147.79.105.61; paquete local de correcciones listo fuera del repo. Aviso: no redirigir DNS a GitHub Pages sin decidir si se reemplaza Pulso."
+    },
+    {
+      "agent": "gemini",
+      "area": "psicodelia-32-pr4",
+      "state": "pr_open_verified_local",
+      "updated_at": "2026-12-19T17:57:00Z",
+      "task": "PR #4 abierto (feat/psicodelia-32-nano, d7c5d5e desde 8fea9c0): 4 ilustraciones originales generadas con image-generator (assets/art/*.jpg), Portal Psicodelico 32 (/apps/), Tunel Hiperespacial 32, Caleidoscopio Mandala 32, Fractura Nocturna ∞, Estudio de Reinos (3 paletas prisma), Travesia 12 Mundos reparada, y Hiper-Kaleido [K] + PerfProbe [T] + SpectrumHUD + armas [Q] en Sube el Pulso 360°. main y godot-sync intactas en 8fea9c0.",
+      "evidence": "https://github.com/32sosayon/32sosayon.com/pull/4; node --check 10/10 OK; Chrome GPU WebGL2 7/7 rutas con 0 errores de consola, 0 excepciones JS y 0 HTTP>=400."
     }
   ],
   "next": [
