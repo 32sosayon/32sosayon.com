@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Caleidoscopio Mandala 32 · Arte Infinito &amp; Sinte</title>
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: #05020e; color: #f6efff; font-family: system-ui, sans-serif; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+    .top {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none;
+    }
+    .title-pill {
+      pointer-events: auto;
+      padding: 8px 14px; border-radius: 12px;
+      background: rgba(12, 6, 30, 0.8); border: 1px solid rgba(94, 242, 255, 0.35);
+      backdrop-filter: blur(10px); font-size: 0.84rem; font-weight: 800; color: #5ef2ff;
+    }
+    .btn {
+      pointer-events: auto; cursor: pointer;
+      padding: 8px 12px; border-radius: 11px;
+      border: 1px solid rgba(228, 120, 255, 0.42);
+      background: rgba(18, 8, 42, 0.85); color: #fff;
+      font-size: 0.8rem; font-weight: 700; text-decoration: none;
+    }
+    .btn:hover { border-color: #5ef2ff; }
+    .btn.on { background: linear-gradient(110deg, #5ef2ff, #e478ff); color: #090314; border-color: transparent; }
+    .dock {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 5;
+      max-width: calc(100vw - 24px);
+      display: flex; flex-wrap: wrap; gap: 9px; align-items: center; justify-content: center;
+      padding: 10px 14px; border-radius: 16px;
+      background: rgba(10, 5, 26, 0.84); border: 1px solid rgba(190, 140, 255, 0.38);
+      backdrop-filter: blur(12px);
+    }
+    .dock label { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: #e2d4ff; font-weight: 700; }
+    .dock input[type="range"] { width: 82px; accent-color: #e478ff; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="top">
+    <div class="title-pill">✦ Caleidoscopio Mandala 32</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="save-btn" class="btn" type="button">Guardar PNG</button>
+      <a class="btn" href="../">← Portal 32</a>
+    </div>
+  </div>
+  <div class="dock">
+    <label>Espejos <input id="folds" type="range" min="4" max="24" step="2" value="12" /><span id="folds-v">12</span></label>
+    <label>Trazo <input id="size" type="range" min="1" max="14" value="4" /></label>
+    <label>Estela <input id="fade" type="range" min="0" max="100" value="16" /></label>
+    <button id="auto-btn" class="btn on" type="button">Vórtice Auto: ON</button>
+    <button id="art-btn" class="btn" type="button">Capa Fractal: OFF</button>
+    <button id="synth-btn" class="btn" type="button">Sinte Psy: OFF</button>
+    <button id="clear-btn" class="btn" type="button">Limpiar</button>
+  </div>
+
+  <script>
+    const c = document.getElementById("c");
+    const ctx = c.getContext("2d");
+    const foldsEl = document.getElementById("folds");
+    const foldsV = document.getElementById("folds-v");
+    const sizeEl = document.getElementById("size");
+    const fadeEl = document.getElementById("fade");
+    const autoBtn = document.getElementById("auto-btn");
+    const artBtn = document.getElementById("art-btn");
+    const synthBtn = document.getElementById("synth-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const saveBtn = document.getElementById("save-btn");
+
+    const artImg = new Image();
+    artImg.src = "../../assets/art/hero-psicodelico.jpg";
+    let artReady = false;
+    artImg.onload = () => { artReady = true; };
+
+    let W = innerWidth, H = innerHeight;
+    function resize() {
+      const d = Math.min(devicePixelRatio || 1, 1.5);
+      W = innerWidth; H = innerHeight;
+      c.width = Math.max(320, Math.floor(W * d));
+      c.height = Math.max(200, Math.floor(H * d));
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      ctx.fillStyle = "#05020e";
+      ctx.fillRect(0, 0, W, H);
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    let autoOn = true, artOn = false, drawing = false, lastX = 0, lastY = 0;
+    let hue = 0, t = 0, px = 0, py = 0;
+
+    function strokeSym(x1, y1, x2, y2, w, col) {
+      const cx = W * 0.5, cy = H * 0.5;
+      const ax1 = x1 - cx, ay1 = y1 - cy, ax2 = x2 - cx, ay2 = y2 - cy;
+      const folds = Number(foldsEl.value);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.lineCap = "round";
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 12;
+      for (let i = 0; i < folds; i++) {
+        ctx.save();
+        ctx.rotate((i / folds) * Math.PI * 2);
+        ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax2, ay2); ctx.stroke();
+        ctx.scale(1, -1);
+        ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax2, ay2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // Optional hypnotic Web Audio psychedelic drone + arp
+    let actx = null, synthTimer = 0, droneOsc = [], synthOn = false, arpStep = 0;
+    const scaleNotes = [110, 130.81, 146.83, 164.81, 196.0, 220, 261.63, 293.66, 329.63, 392.0];
+    function stopSynth() {
+      clearInterval(synthTimer); synthTimer = 0;
+      droneOsc.forEach(o => { try { o.stop(); } catch {} });
+      droneOsc = [];
+      if (actx && actx.state === "running") actx.suspend().catch(() => {});
+      synthOn = false;
+      synthBtn.textContent = "Sinte Psy: OFF";
+      synthBtn.classList.remove("on");
+    }
+    function toggleSynth() {
+      if (synthOn) { stopSynth(); return; }
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return;
+      actx ??= new A();
+      actx.resume().catch(() => {});
+      const g = actx.createGain(); g.gain.value = 0.045;
+      const filt = actx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 520;
+      g.connect(filt).connect(actx.destination);
+      droneOsc = [55, 82.41].map(f => {
+        const o = actx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f;
+        o.connect(g); o.start(); return o;
+      });
+      synthTimer = setInterval(() => {
+        if (!actx || !synthOn) return;
+        const now = actx.currentTime;
+        const folds = Number(foldsEl.value);
+        const o = actx.createOscillator(), og = actx.createGain();
+        o.type = "triangle";
+        o.frequency.value = scaleNotes[(arpStep++ + folds) % scaleNotes.length] * (arpStep % 3 === 0 ? 2 : 1);
+        og.gain.setValueAtTime(0.001, now);
+        og.gain.exponentialRampToValueAtTime(0.085, now + 0.02);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        o.connect(og).connect(actx.destination);
+        o.start(now); o.stop(now + 0.26);
+        filt.frequency.setTargetAtTime(280 + Math.abs(Math.sin(t)) * 900, now, 0.15);
+      }, 210);
+      synthOn = true;
+      synthBtn.textContent = "Sinte Psy: ON";
+      synthBtn.classList.add("on");
+    }
+
+    function frame() {
+      t += 0.016;
+      hue = (hue + 1.4) % 360;
+      const fadeAlpha = Number(fadeEl.value) / 1000;
+      if (fadeAlpha > 0) {
+        ctx.fillStyle = `rgba(5,2,14,${fadeAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (artOn && artReady) {
+        ctx.save();
+        ctx.globalAlpha = 0.035;
+        ctx.translate(W * 0.5, H * 0.5);
+        ctx.rotate(t * 0.08);
+        const s = Math.max(W, H) * 1.15;
+        ctx.drawImage(artImg, -s * 0.5, -s * 0.5, s, s);
+        ctx.restore();
+      }
+      if (autoOn && !drawing) {
+        const rx = Math.min(W, H) * 0.36;
+        const nx = W * 0.5 + Math.cos(t * 1.7) * Math.sin(t * 0.65) * rx;
+        const ny = H * 0.5 + Math.sin(t * 2.3) * Math.cos(t * 0.5) * rx;
+        if (px || py) {
+          strokeSym(px, py, nx, ny, Number(sizeEl.value), `hsl(${hue}, 100%, 62%)`);
+        }
+        px = nx; py = ny;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    foldsEl.oninput = () => { foldsV.textContent = foldsEl.value; };
+    autoBtn.onclick = () => {
+      autoOn = !autoOn; px = 0; py = 0;
+      autoBtn.textContent = `Vórtice Auto: ${autoOn ? "ON" : "OFF"}`;
+      autoBtn.classList.toggle("on", autoOn);
+    };
+    artBtn.onclick = () => {
+      artOn = !artOn;
+      artBtn.textContent = `Capa Fractal: ${artOn ? "ON" : "OFF"}`;
+      artBtn.classList.toggle("on", artOn);
+    };
+    synthBtn.onclick = toggleSynth;
+    clearBtn.onclick = () => { ctx.fillStyle = "#05020e"; ctx.fillRect(0, 0, W, H); };
+    saveBtn.onclick = () => {
+      c.toBlob(b => {
+        if (!b) return;
+        const u = URL.createObjectURL(b), a = document.createElement("a");
+        a.href = u; a.download = "mandala-32sosayon.png"; a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 3000);
+      }, "image/png");
+    };
+    document.addEventListener("visibilitychange", () => { if (document.hidden && synthOn) stopSynth(); });
+
+    c.addEventListener("pointerdown", e => { drawing = true; lastX = e.clientX; lastY = e.clientY; });
+    addEventListener("pointerup", () => { drawing = false; });
+    c.addEventListener("pointermove", e => {
+      if (!drawing) return;
+      hue = (hue + 4) % 360;
+      strokeSym(lastX, lastY, e.clientX, e.clientY, Number(sizeEl.value), `hsl(${hue}, 100%, 64%)`);
+      lastX = e.clientX; lastY = e.clientY;
+    });
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
