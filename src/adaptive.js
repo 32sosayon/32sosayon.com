@@ -49,10 +49,10 @@ export class AdaptivePhotorealController {
       if (saved.mode === "manual" || saved.mode === "auto") {
         this.mode = saved.mode;
       }
-      if (typeof saved.scale === "number") {
+      if (typeof saved.scale === "number" && Number.isFinite(saved.scale)) {
         this.scale = Math.max(0.45, Math.min(1.0, saved.scale));
       }
-      if (typeof saved.intensity === "number") {
+      if (typeof saved.intensity === "number" && Number.isFinite(saved.intensity)) {
         this.intensity = Math.max(0, Math.min(1, saved.intensity));
       }
       if (saved.preset && PRESETS[saved.preset]) {
@@ -84,7 +84,7 @@ export class AdaptivePhotorealController {
       this.mode = "auto";
     } else {
       const num = parseFloat(value);
-      if (!Number.isNaN(num)) {
+      if (Number.isFinite(num)) {
         this.mode = "manual";
         this.scale = Math.max(0.45, Math.min(1.0, num));
       }
@@ -110,6 +110,7 @@ export class AdaptivePhotorealController {
    */
   tick(dt) {
     if (this.mode !== "auto") return false;
+    if (!Number.isFinite(dt) || dt <= 0 || dt > 1.0) return false;
     this._windowTime += dt;
     this._windowFrames += 1;
     if (this._cooldown > 0) this._cooldown -= dt;

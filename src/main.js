@@ -41,10 +41,18 @@ const bridge = new GodotBridge("ws://127.0.0.1:8766");
 const adaptive = new AdaptivePhotorealController();
 
 let isPlaying = false;
+let contextLost = false;
 let hudVisible = true;
 let renderScale = adaptive.scale;
 let intensity = adaptive.intensity;
 let webFrameIndex = 0;
+let userChangedQuality = false;
+
+const isLocalHost =
+  location.hostname === "localhost" ||
+  location.hostname === "127.0.0.1" ||
+  location.hostname === "::1";
+const godotEnabled = isLocalHost || new URLSearchParams(location.search).get("godot") === "1";
 
 const input = {
   keys: Object.create(null),
@@ -131,6 +139,8 @@ function initWebGL() {
   gl.attachShader(program, vs);
   gl.attachShader(program, fs);
   gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
 
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     const info = gl.getProgramInfoLog(program);
@@ -327,6 +337,7 @@ window.addEventListener("keydown", (e) => {
     hud.classList.toggle("hidden", !hudVisible);
   } else if (e.code === "KeyP") {
     world.autopilot = !world.autopilot;
+    syncAutopilotButton();
     showToast(world.autopilot ? "Piloto automático ACTIVADO" : "Control manual ACTIVADO");
   }
 });
@@ -420,12 +431,28 @@ function toggleAudio() {
 
 audioBtn.addEventListener("click", toggleAudio);
 
+function syncAutopilotButton() {
+  autopilotBtn.textContent = `Piloto Automático: ${world.autopilot ? "ON" : "OFF"}`;
+}
+
+function formatQualityOption(scale) {
+  const exact = String(scale);
+  if ([...qualitySelect.options].some((opt) => opt.value === exact)) {
+    return exact;
+  }
+  const fixed = Number(scale).toFixed(1);
+  if ([...qualitySelect.options].some((opt) => opt.value === fixed)) {
+    return fixed;
+  }
+  return "auto";
+}
+
 function syncAdaptiveControls() {
   renderScale = adaptive.scale;
   intensity = adaptive.intensity;
   intensitySlider.value = String(Math.round(intensity * 100));
   presetSelect.value = adaptive.preset;
-  qualitySelect.value = adaptive.mode === "auto" ? "auto" : String(adaptive.scale);
+  qualitySelect.value = adaptive.mode === "auto" ? "auto" : formatQualityOption(adaptive.scale);
   resizeCanvas();
 }
 
@@ -438,29 +465,38 @@ async function loadColabProfile() {
     if (typeof profile.min_render_scale === "number") adaptive.minScale = profile.min_render_scale;
     if (typeof profile.max_render_scale === "number") adaptive.maxScale = profile.max_render_scale;
     // Apply Colab default only if user hasn't explicitly overridden in localStorage
-    if (!localStorage.getItem("ascension_user_algo_v1")) {
+    let hasSaved = false;
+    try {
+      hasSaved = Boolean(localStorage.getItem("ascension_user_algo_v1"));
+    } catch {
+      hasSaved = false;
+    }
+    if (!hasSaved && !userChangedQuality) {
       if (typeof profile.default_fractal_intensity === "number") {
         adaptive.intensity = profile.default_fractal_intensity;
       }
+      syncAdaptiveControls();
     }
-    syncAdaptiveControls();
   } catch {
     // Fallback to local adaptive defaults
   }
 }
 
 presetSelect.addEventListener("change", () => {
+  userChangedQuality = true;
   adaptive.applyPreset(presetSelect.value);
   syncAdaptiveControls();
   showToast(`Perfil aplicado: ${presetSelect.options[presetSelect.selectedIndex].text}`);
 });
 
 intensitySlider.addEventListener("input", () => {
+  userChangedQuality = true;
   adaptive.setUserIntensity(parseFloat(intensitySlider.value) / 100);
   intensity = adaptive.intensity;
 });
 
 qualitySelect.addEventListener("change", () => {
+  userChangedQuality = true;
   adaptive.setUserQuality(qualitySelect.value);
   renderScale = adaptive.scale;
   resizeCanvas();
@@ -468,12 +504,18 @@ qualitySelect.addEventListener("change", () => {
 
 autopilotBtn.addEventListener("click", () => {
   world.autopilot = !world.autopilot;
-  autopilotBtn.textContent = `Modo Piloto Automático: ${world.autopilot ? "ON" : "OFF"}`;
+  syncAutopilotButton();
 });
 
 startBtn.addEventListener("click", () => {
-  audio.startTrack();
-  bridge.connect();
+  try {
+    audio.startTrack();
+  } catch {
+    // Keep visual experience usable even if Web Audio is unavailable
+  }
+  if (godotEnabled) {
+    bridge.connect();
+  }
   isPlaying = true;
   overlay.classList.add("hidden");
   hud.classList.remove("hidden");
@@ -481,26 +523,48 @@ startBtn.addEventListener("click", () => {
   tryPointerLock();
 });
 
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  contextLost = true;
+  errorBox.textContent = "Contexto WebGL2 perdido temporalmente. Intentando restaurar…";
+  errorBox.classList.remove("hidden");
+});
+
+canvas.addEventListener("webglcontextrestored", () => {
+  try {
+    initWebGL();
+    contextLost = false;
+    errorBox.classList.add("hidden");
+    resizeCanvas();
+    showToast("Contexto WebGL2 restaurado");
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.classList.remove("hidden");
+  }
+});
+
 // --- Main Loop ---
 
-let lastTime = performance.now();
+let lastTime = null;
 let fpsAcc = 0;
 let fpsFrames = 0;
-let currentFps = 60;
+let currentFps = null;
 let hudTick = 0;
 
 function frame(now) {
-  const dt = (now - lastTime) * 0.001;
+  const dt = lastTime === null ? 0 : Math.max(0, (now - lastTime) * 0.001);
   lastTime = now;
   const timeSec = now * 0.001;
   webFrameIndex += 1;
 
-  fpsAcc += dt;
-  fpsFrames += 1;
-  if (fpsAcc >= 0.4) {
-    currentFps = Math.round(fpsFrames / fpsAcc);
-    fpsAcc = 0;
-    fpsFrames = 0;
+  if (dt > 0) {
+    fpsAcc += dt;
+    fpsFrames += 1;
+    if (fpsAcc >= 0.4) {
+      currentFps = Math.round(fpsFrames / fpsAcc);
+      fpsAcc = 0;
+      fpsFrames = 0;
+    }
   }
 
   let speed = 0;
@@ -516,7 +580,7 @@ function frame(now) {
       renderScale = adaptive.scale;
     }
     audio.update(timeSec, world.pos[1], speed, world.boost);
-    bridge.sendFrame(webFrameIndex, world);
+    if (godotEnabled) bridge.sendFrame(webFrameIndex, world);
   } else {
     audio.update(timeSec, 185, 0, 0);
     world.yaw = Math.sin(timeSec * 0.07) * 0.35;
@@ -524,9 +588,11 @@ function frame(now) {
     world._updateCameraBasis();
   }
 
-  resizeCanvas();
-  uploadWorldUniforms(timeSec, speed);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (!contextLost) {
+    resizeCanvas();
+    uploadWorldUniforms(timeSec, speed);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
 
   hudTick += dt;
   if (isPlaying && hudTick >= 0.08) {
@@ -535,7 +601,7 @@ function frame(now) {
     galaxyValEl.textContent = String(world.galaxySeed);
     altitudeEl.textContent = `${Math.round(world.pos[1]).toLocaleString("es-ES")} m`;
     speedEl.textContent = `${Math.round(speed)} m/s`;
-    fpsEl.textContent = String(currentFps);
+    fpsEl.textContent = currentFps === null ? "--" : String(currentFps);
     const meter = Math.min(1.0, Math.max(world.resonance, audio.bass));
     resonanceBarEl.style.width = `${Math.round(meter * 100)}%`;
     orbsEl.textContent = String(world.orbsCollected);

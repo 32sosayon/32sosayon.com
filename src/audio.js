@@ -31,7 +31,7 @@ export class CosmicAudio {
   init() {
     if (this.initialized) {
       if (this.ctx && this.ctx.state === "suspended") {
-        this.ctx.resume();
+        this.ctx.resume().catch(() => {});
       }
       return;
     }
@@ -55,6 +55,15 @@ export class CosmicAudio {
     this.audioEl = new Audio("assets/Sube-el-pulso-32-Sosayon.mp3");
     this.audioEl.loop = true;
     this.audioEl.preload = "auto";
+    this.audioEl.addEventListener("error", () => {
+      this.trackPlaying = false;
+    });
+    this.audioEl.addEventListener("pause", () => {
+      this.trackPlaying = false;
+    });
+    this.audioEl.addEventListener("playing", () => {
+      this.trackPlaying = true;
+    });
     this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
     const trackGain = this.ctx.createGain();
     trackGain.gain.value = 0.85;
@@ -92,7 +101,7 @@ export class CosmicAudio {
     this.init();
     if (!this.audioEl || !this.enabled) return;
     if (this.ctx && this.ctx.state === "suspended") {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     const p = this.audioEl.play();
     if (p && typeof p.then === "function") {
@@ -139,7 +148,7 @@ export class CosmicAudio {
 
     if (this.initialized && this.analyser && this.freqData && this.trackPlaying) {
       this.analyser.getByteFrequencyData(this.freqData);
-      // Bins 0..3 cover ~0-340 Hz (sub/dembow punch)
+      // Bins 0..2 cover ~0-562 Hz at 48 kHz with fftSize=256 (sub/dembow punch)
       measuredBass = (this.freqData[0] + this.freqData[1] * 1.15 + this.freqData[2]) / (3 * 255);
       measuredMid = (this.freqData[4] + this.freqData[6] + this.freqData[8] + this.freqData[10]) / (4 * 255);
       measuredHigh = (this.freqData[16] + this.freqData[22] + this.freqData[30]) / (3 * 255);
