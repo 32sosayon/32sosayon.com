@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-19T17:38:00Z",
+  "updated_at": "2026-12-19T17:47:30Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -116,10 +116,10 @@
     {
       "agent": "gemini",
       "area": "web-audit-pr3",
-      "state": "pr_open_verified_local",
-      "updated_at": "2026-12-19T17:38:00Z",
-      "task": "PR #3 abierto (rama fix/web-audit-32sosayon desde f6ed8b1) corrigiendo dt negativo, FPS falso inicial, quality-select 1.0, KeyP/autopilot, webglcontextlost, audio.resume().catch(), backoff y autodeteccion localhost de GodotBridge, favicon SVG/ICO, meta SEO/OG, robots.txt y sitemap.xml. main y godot-sync intactas.",
-      "evidence": "https://github.com/32sosayon/32sosayon.com/pull/3 (commit 5926ed6); node --check 7/7 OK, pruebas unitarias OK, Chrome GPU WebGL2 0 errores/excepciones/HTTP>=400."
+      "state": "merged_to_main",
+      "updated_at": "2026-12-19T17:47:30Z",
+      "task": "PR #3 fusionado en main y godot-sync (8fea9c0) por delegacion explicita ('decide tu'). Metadatos GitHub (homepage/description) actualizados. Shaders sin tocar y Hostinger (Pulso) intacto.",
+      "evidence": "https://github.com/32sosayon/32sosayon.com/pull/3 (merge 8fea9c0 desde 5926ed6); node --check 7/7 OK, unit tests PASS, Chrome GPU WebGL2 0 errores/excepciones/HTTP>=400."
     },
     {
       "agent": "gemini",
