@@ -11,11 +11,14 @@ export class GodotBridge {
     this.lastAckWebFrame = 0;
     this.rendererName = "webgl2_standalone";
     this.reconnectTimer = null;
+    this.reconnectDelayMs = 3500;
+    this.closedManually = false;
     this.onSyncStatus = null;
     this.onRemoteState = null;
   }
 
   connect() {
+    this.closedManually = false;
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
@@ -28,6 +31,7 @@ export class GodotBridge {
 
     this.ws.addEventListener("open", () => {
       this.connected = true;
+      this.reconnectDelayMs = 3500;
       this.rendererName = "godot_forward_plus";
       if (this.onSyncStatus) this.onSyncStatus(true, this.rendererName);
     });
@@ -51,7 +55,7 @@ export class GodotBridge {
       this.connected = false;
       this.rendererName = "webgl2_standalone";
       if (this.onSyncStatus) this.onSyncStatus(false, this.rendererName);
-      this._scheduleReconnect();
+      if (!this.closedManually) this._scheduleReconnect();
     });
 
     this.ws.addEventListener("error", () => {
@@ -59,12 +63,27 @@ export class GodotBridge {
     });
   }
 
+  disconnect() {
+    this.closedManually = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+    this.connected = false;
+  }
+
   _scheduleReconnect() {
-    if (this.reconnectTimer) return;
+    if (this.reconnectTimer || this.closedManually) return;
+    const delay = this.reconnectDelayMs;
+    this.reconnectDelayMs = Math.min(30000, this.reconnectDelayMs * 2);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       this.connect();
-    }, 3500);
+    }, delay);
   }
 
   sendFrame(frameIndex, world) {

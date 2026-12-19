@@ -306,7 +306,7 @@ export class CosmicWorld {
   }
 
   update(dt, input) {
-    const safeDt = Math.min(dt, 0.05);
+    const safeDt = Math.max(0, Math.min(Number.isFinite(dt) ? dt : 0, 0.05));
 
     if (this.autopilot) {
       this.autopilotTimer += safeDt;
@@ -361,7 +361,7 @@ export class CosmicWorld {
     const bhDy = this.blackHolePos[1] - this.pos[1];
     const bhDz = this.blackHolePos[2] - this.pos[2];
     const bhDist = Math.hypot(bhDx, bhDy, bhDz);
-    if (bhDist < 5500 && bhDist > 220) {
+    if (bhDist < 5500 && bhDist > 280) {
       const pull = (4500000 / (bhDist * bhDist + 60000)) * safeDt;
       this.vel[0] += (bhDx / bhDist) * pull;
       this.vel[1] += (bhDy / bhDist) * pull;

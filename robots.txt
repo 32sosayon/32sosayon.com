@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://32sosayon.com/sitemap.xml
