@@ -1,0 +1,51 @@
+--- a/index.html
++++ b/index.html
+@@ -1,5 +1,5 @@
+ <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-exxddbKNneFQQuKzdPg1ZtjHFGaXr4/etFWLD7UopYU=' 'sha256-ZvHiUNixcXM1ASMQWC2E7l71/6znenc7hVR3x6gn2lc='; style-src 'sha256-CMF02U/UkilGUjGez3Q2sbmF3FCqNjALeR6XqE83T1I='; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-exxddbKNneFQQuKzdPg1ZtjHFGaXr4/etFWLD7UopYU=' 'sha256-WgLJ1PmzF7hrrPqaNh6tA1+jHA4VDZt+7DA2irubSSo='; style-src 'sha256-CMF02U/UkilGUjGez3Q2sbmF3FCqNjALeR6XqE83T1I='; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+ <title>Ciudad 32 | Atlas de prueba</title>
+ <link rel="manifest" href="./pantalla.webmanifest">
+ <meta name="theme-color" content="#10191f"><!-- Atlas sustituye la entrada anterior de Cruce 32. -->
+@@ -2677,21 +2677,35 @@
+  panel.hidden=false;asignar();
+ }
+ $('#modo').onclick=()=>{tv=!tv;$('#modo').textContent=tv?'TV ligero':'Detalle alto';$('#modo').setAttribute('aria-pressed',String(tv));resize();};
+-document.addEventListener('telefono32:abierto',()=>teclas.clear());
+-const teclas=new Set(),used=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD','Space'];
++document.addEventListener('telefono32:abierto',limpiarMando32);
++const tecladoAuto32=new Set(),punterosAuto32=new Map();
++const teclas={
++ has(code){return tecladoAuto32.has(code)||Array.from(punterosAuto32.values()).includes(code);},
++ get size(){return tecladoAuto32.size+punterosAuto32.size;},
++ clear(){tecladoAuto32.clear();punterosAuto32.clear();}
++};
++const used=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD','Space'];
+ const pulsoAuto32=new Map();let primeraRespuesta32=false,totalPrioritarios32=0;
+ addEventListener('keydown',e=>{
+  if(telefono32.open||e.ctrlKey||e.metaKey||e.altKey||!used.includes(e.code)||
+      e.target instanceof Element&&(e.target.closest('input,textarea,select,[contenteditable=true]')||
+        e.code==='Space'&&e.target.closest('button,a')))return;
+- if(!e.repeat&&!teclas.has(e.code)){pulsoAuto32.set(e.code,performance.now());primeraRespuesta32=true;}
+- teclas.add(e.code);e.preventDefault();
++ if(!e.repeat&&!tecladoAuto32.has(e.code)){pulsoAuto32.set(e.code,performance.now());primeraRespuesta32=true;}
++ tecladoAuto32.add(e.code);e.preventDefault();
+ });
+-addEventListener('keyup',e=>{teclas.delete(e.code);pulsoAuto32.delete(e.code);primeraRespuesta32=pulsoAuto32.size>0;});
++addEventListener('keyup',e=>{tecladoAuto32.delete(e.code);pulsoAuto32.delete(e.code);primeraRespuesta32=pulsoAuto32.size>0;});
+ function limpiarMando32(){teclas.clear();pulsoAuto32.clear();primeraRespuesta32=false;}
+ addEventListener('blur',limpiarMando32);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiarMando32();});
+-document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);teclas.add(b.dataset.key);e.preventDefault();};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>teclas.delete(b.dataset.key);});
++document.querySelectorAll('[data-key]').forEach(b=>{
++ b.onpointerdown=e=>{
++  e.preventDefault();if(telefono32.open)return;
++  b.setPointerCapture(e.pointerId);punterosAuto32.set(e.pointerId,b.dataset.key);
++ };
++ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
++  if(punterosAuto32.get(e.pointerId)===b.dataset.key)punterosAuto32.delete(e.pointerId);
++ };
++});
+ const p=(a,b)=>teclas.has(a)||teclas.has(b);
+ // El sensor solo gira; no acelera, no frena y no guardamos lecturas.
+ const girar32=el32('activar-inclinacion32'),centrar32=el32('centrar-inclinacion32'),avisoGiro32=el32('aviso-inclinacion32');
