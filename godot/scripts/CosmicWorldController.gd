@@ -1,8 +1,9 @@
 extends Node3D
 
-## Photorealistic Godot 4 Forward+ World + Bidirectional Frame-Accurate Sync
-## Mirrors player camera, ocean water level (y=45m), black hole gravitational energy,
-## supernova flash, galaxy seed, and voxel/entity state with 32sosayon.com.
+## Photorealistic Godot 4.7 Forward+ World + Blender 5.3 GLB Landmarks + Cinematic Camera
+## Synchronizes player camera, ocean water level (y=45m), black hole gravitational energy,
+## supernova flash, galaxy seed, and voxel/entity state with 32sosayon.com (ws://127.0.0.1:8766).
+## Runs an automatic cinematic orbit flythrough when no web client is actively driving the camera.
 
 const FrameSyncServer = preload("res://scripts/FrameSyncServer.gd")
 
@@ -26,14 +27,72 @@ var trip: float = 0.0
 var resonance: float = 0.1
 var black_hole_pos := Vector3(1100.0, 12600.0, -5200.0)
 var last_web_frame: int = -1
+var cinematic_mode: bool = true
+var _cinematic_time: float = 0.0
 
 var _voxel_materials: Dictionary = {}
 var _placed_blocks: Dictionary = {}
+var _landmarks_root: Node3D = null
+var _monolith_node: Node3D = null
+var _portal_node: Node3D = null
+var _titans: Array[Node3D] = []
 
 func _ready() -> void:
 	sync_server.state_received.connect(_on_web_state_received)
+	sync_server.client_connected.connect(_on_client_connected)
+	sync_server.client_disconnected.connect(_on_client_disconnected)
 	_setup_photorealistic_environment()
 	_build_ocean_surface()
+	_load_blender_landmarks()
+
+func _on_client_connected(_peer_id: int) -> void:
+	cinematic_mode = false
+
+func _on_client_disconnected(_peer_id: int) -> void:
+	if sync_server.get_connected_count() == 0:
+		cinematic_mode = true
+
+func _load_glb(res_path: String) -> Node3D:
+	if not FileAccess.file_exists(res_path):
+		return null
+	var gltf := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := gltf.append_from_file(ProjectSettings.globalize_path(res_path), state)
+	if err != OK:
+		push_warning("No se pudo cargar GLB %s (err=%d)" % [res_path, err])
+		return null
+	var root := gltf.generate_scene(state)
+	if root is Node3D:
+		return root
+	return null
+
+func _load_blender_landmarks() -> void:
+	_landmarks_root = Node3D.new()
+	_landmarks_root.name = "BlenderLandmarks"
+	add_child(_landmarks_root)
+
+	_monolith_node = _load_glb("res://assets/models/monolith_32.glb")
+	if _monolith_node:
+		_monolith_node.position = Vector3(0.0, 45.0, -90.0)
+		_monolith_node.scale = Vector3.ONE * 6.5
+		_landmarks_root.add_child(_monolith_node)
+		print("Godot: cargado monolith_32.glb")
+
+	_portal_node = _load_glb("res://assets/models/portal_ring_32.glb")
+	if _portal_node:
+		_portal_node.position = Vector3(0.0, 45.0, -34.0)
+		_portal_node.scale = Vector3.ONE * 4.5
+		_landmarks_root.add_child(_portal_node)
+		print("Godot: cargado portal_ring_32.glb")
+
+	for side in [-1.0, 1.0]:
+		var titan := _load_glb("res://assets/models/titan_crystal_32.glb")
+		if titan:
+			titan.position = Vector3(side * 62.0, 52.0, -110.0)
+			titan.scale = Vector3.ONE * 5.2
+			_landmarks_root.add_child(titan)
+			_titans.append(titan)
+			print("Godot: cargado titan_crystal_32.glb (side=%s)" % side)
 
 func _setup_photorealistic_environment() -> void:
 	var env := world_env.environment
@@ -44,16 +103,16 @@ func _setup_photorealistic_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := PhysicalSkyMaterial.new()
-	sky_mat.rayleigh_coefficient = 2.2
-	sky_mat.mie_coefficient = 0.006
-	sky_mat.turbidity = 4.5
-	sky_mat.sun_disk_scale = 1.4
-	sky_mat.ground_color = Color(0.04, 0.03, 0.06, 1.0)
+	sky_mat.rayleigh_coefficient = 2.4
+	sky_mat.mie_coefficient = 0.008
+	sky_mat.turbidity = 4.2
+	sky_mat.sun_disk_scale = 1.6
+	sky_mat.ground_color = Color(0.03, 0.02, 0.08, 1.0)
 	sky.sky_material = sky_mat
 	env.sky = sky
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.08
 	env.tonemap_white = 6.0
 	env.sdfgi_enabled = true
 	env.sdfgi_use_occlusion = true
@@ -61,11 +120,11 @@ func _setup_photorealistic_environment() -> void:
 	env.ssil_enabled = true
 	env.ssr_enabled = true
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.18
+	env.glow_intensity = 0.68
+	env.glow_bloom = 0.24
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.005
-	env.volumetric_fog_albedo = Color(0.75, 0.84, 0.96, 1.0)
+	env.volumetric_fog_density = 0.0048
+	env.volumetric_fog_albedo = Color(0.68, 0.78, 1.0, 1.0)
 
 func _build_ocean_surface() -> void:
 	var ocean := MeshInstance3D.new()
@@ -75,11 +134,11 @@ func _build_ocean_surface() -> void:
 	ocean.position = Vector3(0.0, 45.0, 0.0)
 
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.02, 0.11, 0.22, 1.0)
-	mat.roughness = 0.08
-	mat.metallic = 0.15
+	mat.albedo_color = Color(0.02, 0.09, 0.22, 1.0)
+	mat.roughness = 0.06
+	mat.metallic = 0.28
 	mat.clearcoat_enabled = true
-	mat.clearcoat = 0.9
+	mat.clearcoat = 0.95
 	ocean.material_override = mat
 	add_child(ocean)
 
@@ -108,6 +167,8 @@ func _get_block_material(block_type: int) -> StandardMaterial3D:
 	return mat
 
 func _on_web_state_received(payload: Dictionary) -> void:
+	if payload.has("cinematic"):
+		cinematic_mode = bool(payload["cinematic"])
 	if payload.has("frame"):
 		last_web_frame = int(payload["frame"])
 	if payload.has("pos") and typeof(payload["pos"]) == TYPE_ARRAY and payload["pos"].size() == 3:
@@ -158,16 +219,34 @@ func _apply_voxel_edit(edit: Dictionary) -> void:
 		_placed_blocks[key] = mi
 
 func _process(delta: float) -> void:
-	camera.position = player_pos
-	camera.rotation = Vector3(player_pitch, -player_yaw, player_roll)
-	camera.fov = lerpf(camera.fov, player_fov, clampf(delta * 8.0, 0.0, 1.0))
+	_cinematic_time += delta
+	if cinematic_mode:
+		var t := _cinematic_time * 0.22
+		var focus := Vector3(0.0, 82.0, -86.0)
+		camera.position = focus + Vector3(sin(t) * 115.0, 26.0 + sin(t * 2.0) * 14.0, cos(t) * 115.0)
+		camera.look_at(focus, Vector3.UP)
+		camera.fov = lerpf(camera.fov, 64.0 + sin(t * 3.0) * 4.0, clampf(delta * 4.0, 0.0, 1.0))
+	else:
+		camera.position = player_pos
+		camera.rotation = Vector3(player_pitch, -player_yaw, player_roll)
+		camera.fov = lerpf(camera.fov, player_fov, clampf(delta * 8.0, 0.0, 1.0))
+
+	var pulse_speed := 0.45 + resonance * 1.6 + boost * 1.2
+	if _monolith_node:
+		_monolith_node.rotate_y(delta * 0.18 * pulse_speed)
+	if _portal_node:
+		_portal_node.position.y = 45.0 + sin(_cinematic_time * 1.4) * 1.8
+	for i in range(_titans.size()):
+		var titan := _titans[i]
+		titan.position.y = 52.0 + sin(_cinematic_time * 1.8 + float(i) * 1.9) * 3.2
+		titan.rotate_y(delta * (0.28 if i == 0 else -0.28) * pulse_speed)
 
 	if black_hole_mesh:
 		black_hole_mesh.position = black_hole_pos
 		black_hole_mesh.rotate_y(delta * (0.35 + black_hole_energy * 1.8 + trip * 0.8))
 
 	if world_env.environment:
-		var alt_factor := clampf(1.0 - (player_pos.y - 400.0) / 3600.0, 0.0, 1.0)
+		var alt_factor := clampf(1.0 - (camera.position.y - 400.0) / 3600.0, 0.0, 1.0)
 		var perceptual := clampf(trip * 0.82 + resonance * 0.18, 0.0, 1.0)
 		world_env.environment.volumetric_fog_density = 0.0045 * alt_factor + perceptual * 0.0012
 		world_env.environment.volumetric_fog_albedo = Color(
@@ -176,9 +255,9 @@ func _process(delta: float) -> void:
 			lerpf(0.94, 1.0, perceptual),
 			1.0
 		)
-		world_env.environment.glow_intensity = lerpf(0.42, 0.92, perceptual)
-		world_env.environment.glow_bloom = lerpf(0.12, 0.34, perceptual)
-		world_env.environment.tonemap_exposure = lerpf(1.02, 0.92, perceptual) * (1.0 - supernova_flash * 0.08)
+		world_env.environment.glow_intensity = lerpf(0.55, 1.05, perceptual)
+		world_env.environment.glow_bloom = lerpf(0.18, 0.38, perceptual)
+		world_env.environment.tonemap_exposure = lerpf(1.04, 0.94, perceptual) * (1.0 - supernova_flash * 0.08)
 		sun_light.light_energy = lerpf(2.35, 1.75, perceptual) + boost * 0.18
 
 	sync_server.broadcast_frame({
@@ -187,6 +266,8 @@ func _process(delta: float) -> void:
 		"galaxy_seed": galaxy_seed,
 		"black_hole_energy": black_hole_energy,
 		"supernova_flash": supernova_flash,
+		"cinematic_mode": cinematic_mode,
 		"renderer": "godot_forward_plus",
+		"landmarks_loaded": _landmarks_root.get_child_count() if _landmarks_root else 0,
 		"connected_clients": sync_server.get_connected_count()
 	})

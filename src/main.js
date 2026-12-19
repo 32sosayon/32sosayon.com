@@ -4,6 +4,8 @@ import { CosmicWorld } from "./world.js";
 import { CosmicAudio } from "./audio.js";
 import { GodotBridge } from "./bridge.js";
 import { AdaptivePhotorealController } from "./adaptive.js";
+import { PerfProbe } from "./perfProbe.js";
+import { SpectrumHUD } from "./hudVisualizer.js";
 
 const canvas = document.getElementById("gl-canvas");
 const overlay = document.getElementById("overlay");
@@ -22,12 +24,16 @@ const resonanceBarEl = document.getElementById("resonance-bar");
 const orbsEl = document.getElementById("orbs-val");
 const portalsEl = document.getElementById("portals-val");
 const breakthroughEl = document.getElementById("breakthrough-val");
+const weaponModeEl = document.getElementById("weapon-mode-val");
+const trackClockEl = document.getElementById("track-clock-val");
+const spectrumMountEl = document.getElementById("spectrum-mount");
 const toastEl = document.getElementById("toast");
 
 const presetSelect = document.getElementById("preset-select");
 const intensitySlider = document.getElementById("intensity-slider");
 const qualitySelect = document.getElementById("quality-select");
 const audioBtn = document.getElementById("audio-btn");
+const psyBtn = document.getElementById("psy-btn");
 
 let gl = null;
 let program = null;
@@ -39,12 +45,18 @@ const world = new CosmicWorld();
 const audio = new CosmicAudio();
 const bridge = new GodotBridge("ws://127.0.0.1:8766");
 const adaptive = new AdaptivePhotorealController();
+const perfProbe = new PerfProbe(600);
+const spectrumHud = new SpectrumHUD(16);
+perfProbe.mount(document.body);
+spectrumHud.mount(spectrumMountEl);
 
 let isPlaying = false;
 let contextLost = false;
 let hudVisible = true;
 let renderScale = adaptive.scale;
 let intensity = adaptive.intensity;
+let psyMode = 0.0;
+let psyTarget = 0.0;
 let webFrameIndex = 0;
 let userChangedQuality = false;
 
@@ -167,6 +179,7 @@ function initWebGL() {
     "uGalaxySeed",
     "uBass",
     "uHigh",
+    "uPsyMode",
     "uNoise3D",
     "uEntities",
     "uEntityMeta",
@@ -215,6 +228,7 @@ function uploadWorldUniforms(timeSec, speed) {
   gl.uniform1f(uniforms.uGalaxySeed, world.galaxySeed);
   gl.uniform1f(uniforms.uBass, audio.bass);
   gl.uniform1f(uniforms.uHigh, audio.high);
+  gl.uniform1f(uniforms.uPsyMode, psyMode);
 
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_3D, noiseTex);
@@ -332,6 +346,15 @@ window.addEventListener("keydown", (e) => {
     world.jumpToPhase(3);
   } else if (e.code === "KeyM") {
     toggleAudio();
+  } else if (e.code === "KeyQ") {
+    const name = world.cycleWeapon();
+    if (weaponModeEl) weaponModeEl.textContent = `ARMA: ${name} [Q]`;
+    showToast(`Arma activa: ${name}`);
+  } else if (e.code === "KeyK") {
+    togglePsyMode();
+  } else if (e.code === "KeyT") {
+    const on = perfProbe.toggle();
+    showToast(on ? "Perf Probe ACTIVO (JSON exportable)" : "Perf Probe oculto");
   } else if (e.code === "KeyH") {
     hudVisible = !hudVisible;
     hud.classList.toggle("hidden", !hudVisible);
@@ -482,9 +505,32 @@ async function loadColabProfile() {
   }
 }
 
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = String(s % 60).padStart(2, "0");
+  return `${m}:${r}`;
+}
+
+function togglePsyMode() {
+  psyTarget = psyTarget > 0.5 ? 0.0 : 1.0;
+  if (psyBtn) {
+    psyBtn.textContent = psyTarget > 0.5 ? "Kaleido: ON" : "Kaleido: OFF";
+    psyBtn.classList.toggle("psy-active", psyTarget > 0.5);
+  }
+  showToast(psyTarget > 0.5 ? "Hiper-Kaleido Psicodélico ACTIVADO [K]" : "Hiper-Kaleido desactivado");
+}
+
+if (psyBtn) psyBtn.addEventListener("click", togglePsyMode);
+
 presetSelect.addEventListener("change", () => {
   userChangedQuality = true;
   adaptive.applyPreset(presetSelect.value);
+  psyTarget = presetSelect.value === "psychedelic" ? 1.0 : 0.0;
+  if (psyBtn) {
+    psyBtn.textContent = psyTarget > 0.5 ? "Kaleido: ON" : "Kaleido: OFF";
+    psyBtn.classList.toggle("psy-active", psyTarget > 0.5);
+  }
   syncAdaptiveControls();
   showToast(`Perfil aplicado: ${presetSelect.options[presetSelect.selectedIndex].text}`);
 });
@@ -588,11 +634,18 @@ function frame(now) {
     world._updateCameraBasis();
   }
 
+  const cpuStart = performance.now();
+  psyMode += (psyTarget - psyMode) * Math.min(1, dt * 3.5);
+  let drawMs = 0;
   if (!contextLost) {
     resizeCanvas();
     uploadWorldUniforms(timeSec, speed);
+    const drawStart = performance.now();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    drawMs = performance.now() - drawStart;
   }
+  const cpuMs = performance.now() - cpuStart;
+  perfProbe.record(now, cpuMs, drawMs, phase.name);
 
   hudTick += dt;
   if (isPlaying && hudTick >= 0.08) {
@@ -604,6 +657,12 @@ function frame(now) {
     fpsEl.textContent = currentFps === null ? "--" : String(currentFps);
     const meter = Math.min(1.0, Math.max(world.resonance, audio.bass));
     resonanceBarEl.style.width = `${Math.round(meter * 100)}%`;
+    spectrumHud.draw(audio, timeSec);
+    perfProbe.renderHud();
+    if (trackClockEl) {
+      const prog = audio.getTrackProgress();
+      trackClockEl.textContent = `${formatClock(prog.current)} / ${formatClock(prog.duration)}`;
+    }
     orbsEl.textContent = String(world.orbsCollected);
     portalsEl.textContent = String(world.portalsCleared);
     breakthroughEl.textContent = `${world.breakthroughLevel.toFixed(1)}x`;
