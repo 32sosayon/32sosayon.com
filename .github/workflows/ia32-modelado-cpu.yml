@@ -1,4 +1,4 @@
-name: IA32 Modelado CPU synthetic inference (reviewed candidate)
+name: IA32 Modelado CPU synthetic inference (reviewed candidate metadata exact)
 on:
   push:
     branches: [coordination/live-dev]
