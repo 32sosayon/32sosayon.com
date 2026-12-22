@@ -1,0 +1,21 @@
+name: Unity candidate Csharp syntax gate
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/unity-candidate-syntax.yml'
+permissions:
+  contents: read
+jobs:
+  parse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Parse with Csharp 7.3 in both legacy and new input configurations
+        working-directory: coordination/candidates/unity-syntax-gate-20261222
+        run: |
+          dotnet restore --configfile NuGet.Config
+          dotnet run --no-restore --configuration Release -- ../artist-unity-scenes-20261222/Assets ../unity-modelado-lod-import-20261222/Assets
