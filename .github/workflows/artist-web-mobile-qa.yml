@@ -48,6 +48,8 @@ jobs:
             echo "Ruta FN source pending; only Signal QA runs"
             node "$CANDIDATE/qa/mobile-qa.cjs" signal "$RUNNER_TEMP/artist-mvp/signal"
           fi
+      - name: Complete both games and transfer between them
+        run: NODE_PATH="$RUNNER_TEMP/artist-qa-deps/node_modules" node "$CANDIDATE/qa/crossover-qa.cjs" "$RUNNER_TEMP/artist-mvp/signal" "$RUNNER_TEMP/artist-mvp/fn"
       - name: Preserve report and real canvas screenshots
         if: always()
         uses: actions/upload-artifact@v4
