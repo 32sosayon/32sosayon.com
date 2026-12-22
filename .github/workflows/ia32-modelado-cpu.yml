@@ -1,0 +1,88 @@
+name: IA32 Modelado CPU synthetic inference (reviewed candidate)
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/ia32-modelado-cpu.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ia32-modelado-cpu-one-at-a-time
+  cancel-in-progress: false
+jobs:
+  synthetic-cpu:
+    if: ${{ github.event.repository.private == false && github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_INPUT: "1"
+      CUDA_VISIBLE_DEVICES: ""
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - name: Checkout reviewed source read-only
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Preflight public runner and lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd coordination/candidates/ia32-modelado-onnx-20261222
+          test "$(uname -m)" = x86_64
+          python3.12 -c 'import sys; assert sys.version_info[:2] == (3,12)'
+          test "$(awk '/MemAvailable:/{print $2}' /proc/meminfo)" -ge 6291456
+          test "$(df -Pk "$RUNNER_TEMP" | tail -1 | awk '{print $4}')" -ge 4194304
+          python3.12 stage_models.py --lock MANIFEST_PINNED.json --dest "$RUNNER_TEMP/ia32-models"
+          sudo unshare --net --fork true
+      - name: Fetch hash-pinned official Python wheels only
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd coordination/candidates/ia32-modelado-onnx-20261222
+          python3.12 -m venv "$RUNNER_TEMP/ia32-venv"
+          "$RUNNER_TEMP/ia32-venv/bin/python" -m pip download --index-url https://pypi.org/simple --only-binary=:all: --require-hashes --no-deps --no-cache-dir --dest "$RUNNER_TEMP/ia32-wheels" -r requirements-cpu.lock
+          sudo unshare --net --fork --kill-child runuser -u "$USER" -- "$RUNNER_TEMP/ia32-venv/bin/python" -m pip install --no-index --find-links "$RUNNER_TEMP/ia32-wheels" --only-binary=:all: --require-hashes --no-deps -r "$PWD/requirements-cpu.lock"
+          "$RUNNER_TEMP/ia32-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/ia32-venv/bin/python" -m unittest -v test_adapter.py
+      - name: Fetch only verified two ONNX model weights
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd coordination/candidates/ia32-modelado-onnx-20261222
+          python3.12 stage_models.py --lock MANIFEST_PINNED.json --dest "$RUNNER_TEMP/ia32-models" --download
+          chmod 0555 "$RUNNER_TEMP/ia32-models"
+      - name: Offline CPU-only synthetic inference + independent mesh preview
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd coordination/candidates/ia32-modelado-onnx-20261222
+          py="$RUNNER_TEMP/ia32-venv/bin/python"
+          "$py" make_fixture.py "$RUNNER_TEMP/ia32-input.png"
+          # Net namespace denies external networking; run unprivileged with stripped environment,
+          # no user inputs, secrets, repo credentials, or GPU. Timeout fails closed.
+          sudo unshare --net --fork --kill-child runuser -u "$USER" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1 timeout --signal=TERM --kill-after=10s 240s "$py" "$PWD/adapter.py" --run --offline-container-confirmed --lock "$PWD/MANIFEST_PINNED.json" --models "$RUNNER_TEMP/ia32-models" --input "$RUNNER_TEMP/ia32-input.png" --output "$RUNNER_TEMP/ia32-result" --resolution 64
+          sudo unshare --net --fork --kill-child runuser -u "$USER" -- env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" LANG=C.UTF-8 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 timeout --signal=TERM --kill-after=5s 30s "$py" "$PWD/render_preview.py" "$RUNNER_TEMP/ia32-result"
+          test -s "$RUNNER_TEMP/ia32-result/mesh.glb"
+          test -s "$RUNNER_TEMP/ia32-result/mesh.obj"
+          test -s "$RUNNER_TEMP/ia32-result/preview-4views.png"
+          test -s "$RUNNER_TEMP/ia32-result/result.json"
+      - name: Upload only actual synthetic result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ia32-modelado-synth-real
+          path: |
+            ${{ runner.temp }}/ia32-result/mesh.glb
+            ${{ runner.temp }}/ia32-result/mesh.obj
+            ${{ runner.temp }}/ia32-result/preview-4views.png
+            ${{ runner.temp }}/ia32-result/result.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 6
