@@ -315,7 +315,8 @@
           ],
           "sha256": "2eb4ecb3722c3e7c57ed580f1da6c98bed27823aeb08175943befeaa32faa26d"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "barrio_rojo"
       },
       {
         "id": "iKqxeh79DGM",
@@ -330,7 +331,8 @@
           ],
           "sha256": "b56f3effb33184676182381f8f084e73b50269b52d5b46c1bee7bb2cdb80153f"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       },
       {
         "id": "UJWhZvGrWWs",
@@ -345,7 +347,8 @@
           ],
           "sha256": "295aada3ea9d804daa56fd44b0484082fb5b09e84716919b725ceab7c49a89fe"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "cabina_nocturna"
       },
       {
         "id": "O-vhmHMKsgY",
@@ -360,7 +363,8 @@
           ],
           "sha256": "e29baba3044fac4f4103ddadce300d583a186e89c4538be08979a798b92acbb1"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "galeria_escarlata"
       },
       {
         "id": "JWoAlVIVl_g",
@@ -375,7 +379,8 @@
           ],
           "sha256": "512f48ab865b552a6212ba55ec23444ea3494ea22b203c3565f44ae0bda82774"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "galeria_escarlata"
       },
       {
         "id": "lRsYx3mymGE",
@@ -390,7 +395,8 @@
           ],
           "sha256": "b9f0f346a8a255c4330a138660d620757d0c8b68934e5eaa4c0eb277490ebb43"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "cabina_nocturna"
       },
       {
         "id": "1BlKIydpZ3g",
@@ -405,7 +411,8 @@
           ],
           "sha256": "f55acf80be15854dcd5a1159afd76effa3aadba8d885fd937df2bb48f5afff4d"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "distrito_azul"
       },
       {
         "id": "W-3TfOp4sGk",
@@ -420,7 +427,8 @@
           ],
           "sha256": "7c33fff070ae4c3cd66886d4789305f3732f844ad9e280b10711f63b4e80ce93"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       },
       {
         "id": "DiFFSb80etE",
@@ -435,7 +443,8 @@
           ],
           "sha256": "09163d28c001b2a7f94e8af0f4e5a666e37fc4ae567b3a89706b842e684df972"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "corredor_gris"
       },
       {
         "id": "_JHPaLNV9VY",
@@ -450,7 +459,8 @@
           ],
           "sha256": "d04444d6e3e4cff0a0d4a43cd35d72c7685ffb6f544d06c8bd4dcba42c8cdeb9"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "barrio_rojo"
       },
       {
         "id": "znQZgGILgd0",
@@ -465,7 +475,8 @@
           ],
           "sha256": "4e5ad89060fc242ac7e29c4809d524cff0e847b848459aefe2fb4c6ede6223b8"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "barrio_rojo"
       },
       {
         "id": "h8nSJYuI2e0",
@@ -480,7 +491,8 @@
           ],
           "sha256": "187cc5f6dffb98f4c178a1218819ec24b2efe32b2c9741b0b38d7f138795c0ef"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       },
       {
         "id": "EZvnBQ1mYVM",
@@ -495,7 +507,8 @@
           ],
           "sha256": "bafd76ea8b9ed907566aeaca489d69ea36b91aad844d03080bad552de0792fde"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "barrio_rojo"
       },
       {
         "id": "Z0QO5ZEougg",
@@ -510,7 +523,8 @@
           ],
           "sha256": "e4025f0c9922316af4370e591465191a553bf90f4d0b65882936194b21514204"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "pasaje_lima"
       },
       {
         "id": "RWZuW_2hPlI",
@@ -525,7 +539,8 @@
           ],
           "sha256": "ad7a4f30455cc0373789411c59444a7f35cf4f4844036f5452a1d2bf771bed37"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       },
       {
         "id": "XsdElHlaKCc",
@@ -540,7 +555,8 @@
           ],
           "sha256": "1ff1374a6b1f2dc4e83bb36f22c01a3cdca844d9e3ac6756ff4f1f9315fc0b7a"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       },
       {
         "id": "SHaE9Z3YEf0",
@@ -555,7 +571,8 @@
           ],
           "sha256": "a933e0c50567faae1fdc02e4f3df0ebb728e1c8cc5bc09d42badff599b0baf35"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "avenida_dorada"
       },
       {
         "id": "zKjI-jEQ_aQ",
@@ -570,7 +587,8 @@
           ],
           "sha256": "3e3f0653a88aa0b5bb1a1f1495c932b910d062b4833fe19716bb70e609f57ca4"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "distrito_azul"
       },
       {
         "id": "2ddWT0u0UUo",
@@ -585,7 +603,8 @@
           ],
           "sha256": "36707deba967523a789817179ad9a713cc1dec851892b92d9f81d4bcf022aa16"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "distrito_azul"
       },
       {
         "id": "8A6kyb_rg5o",
@@ -600,7 +619,8 @@
           ],
           "sha256": "fe89165bd4b87cd07a421a462f3041c9414d46e64dc1d1a174812b8cba1d019d"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       },
       {
         "id": "BbrkDuW65qA",
@@ -615,7 +635,8 @@
           ],
           "sha256": "82d84339d2724a7cc2d19da96a159ac8d387fd5e8d79758aee5b129843af635e"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "galeria_escarlata"
       },
       {
         "id": "d2dhVzGSIoU",
@@ -630,7 +651,8 @@
           ],
           "sha256": "d346b49fdaa0bd85054ff01b847c6448bbc746662c84d813fb5ce4cf7de31d9d"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "galeria_escarlata"
       },
       {
         "id": "AG9wpR-H_SA",
@@ -645,7 +667,8 @@
           ],
           "sha256": "61c7998ba2e615620bf164e74eecb9fca5b4795a77de30be881941186865ca95"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "galeria_escarlata"
       },
       {
         "id": "3jyzEPkpFSM",
@@ -660,7 +683,8 @@
           ],
           "sha256": "8e7f6a8e8cf9d3c2b9ba604c8a6b4462b6c4cb7571118bca6c25c65d45fd0c76"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "corredor_gris"
       },
       {
         "id": "siIeTfYEHYo",
@@ -675,7 +699,8 @@
           ],
           "sha256": "d93b968924a10ca35e3b037f6e234dd656f6bfdd62d799c8f049267ca16c9a3e"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "galeria_escarlata"
       },
       {
         "id": "VyDeNUaGnXE",
@@ -690,7 +715,8 @@
           ],
           "sha256": "415ebe21357b68375131ff2f54c85c02348ed55370aa21f1405f132a5fc6161f"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       },
       {
         "id": "R1Muc-F6bxg",
@@ -705,7 +731,8 @@
           ],
           "sha256": "9edfa30ae835015d0840cdf93cd2424cb4f41dd67a624422d113127ef690b216"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "cabina_nocturna"
       },
       {
         "id": "jpADICRFNII",
@@ -720,7 +747,8 @@
           ],
           "sha256": "eae46f431e0592282c4b2ae6b39e59f31bdd6c6c445b88df7d28d2fce8198865"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "distrito_azul"
       },
       {
         "id": "qH4wNnCFbuA",
@@ -735,7 +763,8 @@
           ],
           "sha256": "d1c46364e246d54dfa0ccbe10cd406e0c96ff0df44ffcb8f9f1f246f1d3d5709"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "distrito_azul"
       },
       {
         "id": "ujj5YGZs-kc",
@@ -750,7 +779,8 @@
           ],
           "sha256": "03622d65e34a6a093e0acf4d4c8585c3b9fdf8c5fe005278bb3c10298985ece9"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "avenida_dorada"
       },
       {
         "id": "xf2l8fv8Vic",
@@ -765,7 +795,8 @@
           ],
           "sha256": "2ed081e73d1075b5e8c5f6b052d51fdf33097005d9df139783fdfeb89e62a8d7"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "pasaje_lima"
       },
       {
         "id": "I3pnbGnQuJI",
@@ -780,7 +811,8 @@
           ],
           "sha256": "cf7a851027b22c87dd4df374b2e59e6dd058d3d6c483be8ab6b8772acbc4e31c"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "mirador_cosmico"
       },
       {
         "id": "3qvhAQ1f7wg",
@@ -795,7 +827,8 @@
           ],
           "sha256": "30564d9548b2f01d48b9850f3d3ffe75d4e1864dfde982ad16c13526829a13f7"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "avenida_dorada"
       },
       {
         "id": "lBX_Obw5WUs",
@@ -810,7 +843,8 @@
           ],
           "sha256": "aaba7a11303577de728c74f8608b2ec6459e5d1004dc7d98b9b3ba5a8d76fd3d"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "mirador_cosmico"
       },
       {
         "id": "V3JOlCOJN3Y",
@@ -825,7 +859,8 @@
           ],
           "sha256": "6346b5751ef1bb065c64a03b6859f0ad98014ad48f860aca3dda9098ce930f0c"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "mirador_cosmico"
       },
       {
         "id": "4vJjf-_j_0E",
@@ -840,7 +875,8 @@
           ],
           "sha256": "892bc5cc09855cf7031671c2771c1926a1862bfa788551eb263645675787a19c"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "mirador_cosmico"
       },
       {
         "id": "kGvC3Q3Q7fQ",
@@ -855,7 +891,8 @@
           ],
           "sha256": "238a22e0e6b5b58ad026566dcdf1251323bb1eee9bd80706c53064b8105247b7"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "barrio_rojo"
       },
       {
         "id": "nd0sn4jtGNY",
@@ -870,7 +907,8 @@
           ],
           "sha256": "ca358c2b2ea9763a50aeb852643da325e628f28ff94ebffd4a1d176ecd84ebce"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "galeria_escarlata"
       },
       {
         "id": "gDDx0LgKbms",
@@ -885,9 +923,37 @@
           ],
           "sha256": "dc1dfe7196f1daa5283f429567d0814eeebd3cc42d470348394cb2d16281a1dd"
         },
-        "image_reuse": "reference only; no texture licence confirmed"
+        "image_reuse": "reference only; no texture licence confirmed",
+        "zone": "club_magenta"
       }
     ],
-    "scope": "39 videos public uploads, channel UI confirmed"
+    "scope": "39 videos public uploads, channel UI confirmed",
+    "world": {
+      "title": "Ruta FN: Pulso nocturno",
+      "zones": [
+        "barrio_rojo",
+        "cabina_nocturna",
+        "club_magenta",
+        "galeria_escarlata",
+        "corredor_gris",
+        "distrito_azul",
+        "pasaje_lima",
+        "mirador_cosmico",
+        "avenida_dorada"
+      ],
+      "route": [
+        "barrio_rojo",
+        "cabina_nocturna",
+        "club_magenta",
+        "galeria_escarlata",
+        "corredor_gris",
+        "distrito_azul",
+        "pasaje_lima",
+        "mirador_cosmico",
+        "avenida_dorada",
+        "barrio_rojo"
+      ],
+      "status": "candidate design 39/39 reference thumbnails visually reviewed; Sprite low detail, mood only; no Unity scene execution"
+    }
   }
 }
