@@ -1,0 +1,84 @@
+{
+  "casos": 18,
+  "estado": "APROBADO",
+  "datos": "sinteticos",
+  "total_puntos": 197280,
+  "sector_m": 8,
+  "voxel_m": [
+    0.125,
+    0.25,
+    0.5
+  ],
+  "escenas": [
+    {
+      "escena_sintetica": 1,
+      "original": 32880,
+      "lod": [
+        30915,
+        26198,
+        14955
+      ]
+    },
+    {
+      "escena_sintetica": 2,
+      "original": 32880,
+      "lod": [
+        30965,
+        26213,
+        14970
+      ]
+    },
+    {
+      "escena_sintetica": 3,
+      "original": 32880,
+      "lod": [
+        30949,
+        26144,
+        14865
+      ]
+    },
+    {
+      "escena_sintetica": 4,
+      "original": 32880,
+      "lod": [
+        30986,
+        26286,
+        14938
+      ]
+    },
+    {
+      "escena_sintetica": 5,
+      "original": 32880,
+      "lod": [
+        31038,
+        26250,
+        14887
+      ]
+    },
+    {
+      "escena_sintetica": 6,
+      "original": 32880,
+      "lod": [
+        31029,
+        26179,
+        14991
+      ]
+    }
+  ],
+  "segundos_cpu": 7.66,
+  "cpu_logicas": 2,
+  "hash_conjunto": "f7a2a06cbec3bfac839e58fd3a255b7c200564471f776863115a5a530d882b4c",
+  "render_3d": "no probado",
+  "agregado": {
+    "sums": [
+      185882,
+      157270,
+      89606
+    ],
+    "reduction_pct": [
+      5.8,
+      20.3,
+      54.6
+    ]
+  }
+}
