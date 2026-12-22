@@ -1,0 +1,10 @@
+{
+  "valid": true,
+  "vertices_including_UV_seams": 958,
+  "triangles": 1200,
+  "uv_in_bounds": true,
+  "finite_attributes": true,
+  "normal_and_tangent_unitlike": true,
+  "embedded_png_256": true,
+  "embedded_png_bytes": 75894
+}
