@@ -1,0 +1,45 @@
+--- base.html	2026-12-22 14:05:15.167025796 -0300
++++ index.html	2026-12-22 14:05:15.167025796 -0300
+@@ -81,26 +81,28 @@
+   }
+   const verModelo=document.querySelector('#ver-coleccionable');
+   if(verModelo)verModelo.addEventListener('click',async()=>{
++    if(verModelo.disabled)return;
+     const feedback=document.querySelector('#estado-coleccionable');
++    const host=document.querySelector('.visor3d');
++    let settled=false, timer;
++    function finish(message,retry){
++      if(settled)return false;
++      settled=true;clearTimeout(timer);
++      feedback.textContent=message;verModelo.disabled=!retry;
++      if(retry)host.replaceChildren();
++      return true;
++    }
+     verModelo.disabled=true;feedback.textContent='Cargando el visor…';
++    timer=setTimeout(()=>finish('La carga del coleccionable tardó demasiado. Reintenta o descarga el GLB.',true),12000);
+     try{
+       await import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js');
++      if(settled)return;
+       const v=document.createElement('model-viewer');
+       for(const [k,val] of Object.entries({src:'./Coleccionable-32.glb',alt:'Medalla virtual original de esta portada','camera-controls':'','camera-orbit':'18deg 73deg auto','touch-action':'pan-y','interaction-prompt':'none',reveal:'auto'}))v.setAttribute(k,val);
+-      let settled=false;
+-      v.addEventListener('load',()=>{
+-        if(settled)return;
+-        settled=true;
+-        feedback.textContent='Arrastra para girar la pieza.';
+-      },{once:true});
+-      v.addEventListener('error',()=>{
+-        if(settled)return;
+-        settled=true;
+-        feedback.textContent='El visor no pudo abrir la pieza. Reintenta o descarga el GLB.';
+-        verModelo.disabled=false;
+-      },{once:true});
+-      document.querySelector('.visor3d').replaceChildren(v);
+-    }catch{feedback.textContent='El visor no cargó. El archivo sigue disponible para descargar.';verModelo.disabled=false;}
++      v.addEventListener('load',()=>finish('Arrastra para girar la pieza.',false),{once:true});
++      v.addEventListener('error',()=>finish('El visor no pudo abrir la pieza. Reintenta o descarga el GLB.',true),{once:true});
++      host.replaceChildren(v);
++    }catch{finish('El visor no cargó. Reintenta o descarga el GLB.',true);}
+   });
+   const listen=document.querySelector('#listen-soundcloud');
+   if(listen)listen.addEventListener('click',()=>{
