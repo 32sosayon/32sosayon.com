@@ -1,0 +1,28 @@
+{
+  "rays": 78540,
+  "points": 31966,
+  "misses": 46574,
+  "ray_seconds": 1.522662221000246,
+  "reprojection_pre_quant_checks": 125,
+  "max_error_before_quant_px": 0.0011914702995017778,
+  "quant_xyz_origin": [
+    1.4023903608322144,
+    -7.274762153625488,
+    2.150481700897217
+  ],
+  "quant_xyz_step": [
+    5.9624146458358106e-05,
+    0.00026333589816499085,
+    0.00010094979884941535
+  ],
+  "quant_error_max_m": 0.00014323276819028222,
+  "quant_error_rms_m": 8.323917932149162e-05,
+  "quant_projected_error_max_px": 0.16534515592327118,
+  "quant_projected_error_rms_px": 0.05163727914291176,
+  "record_layout": "uint16 x-pixel, y-pixel, qx,qy,qz; uint8 r,g,b; little endian, zlib stream external calibration JSON",
+  "uncompressed_bytes": 415558,
+  "compressed_bytes": 260452,
+  "compression_ratio": 1.5955262389998925,
+  "sha256": "9dce648545d5d186febe21d24d68adb06a4aed4c37536c23732c591c8de245da",
+  "scope": "Actual 4K-coordinate geometric sampling limited to <=100k rays. Original artwork not copied; 640 RGB upsampled; 4K visual fidelity still pending; no hidden surfaces inferred."
+}
