@@ -19,4 +19,4 @@ jobs:
         run: |
           dotnet restore --configfile NuGet.Config
           dotnet run --no-restore --configuration Release | tee /tmp/lod-checks.txt
-          grep -Fx '15/15 LOD policy checks' /tmp/lod-checks.txt
+          grep -Fx '16/16 LOD policy checks' /tmp/lod-checks.txt
