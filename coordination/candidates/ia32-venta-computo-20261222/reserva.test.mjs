@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {crearTiendaSimulada} from './reserva.mjs';
+const A='orden_001',B='orden_002';
+test('display CLP integer, unit, and max',()=>{const t=crearTiendaSimulada({precioCLP:339,maximoPorReserva:3});assert.deepEqual(t.cotizar(2),{code:200,moneda:'CLP',unidad:'hora de cómputo propio',unidades:2,precioCLP:339,totalCLP:678,maximoPorReserva:3,simulacion:true});for(const n of [0,1.5,4,'2'])assert.equal(t.cotizar(n).code,400);});
+test('zero default capacity, no artificial acceptance',()=>assert.equal(crearTiendaSimulada().solicitar(A,1).error,'sin_capacidad'));
+test('holds before acceptance; cannot overbook',()=>{const t=crearTiendaSimulada({capacidadPropiaVerificada:2});assert.equal(t.solicitar(A,2).code,201);assert.equal(t.solicitar(B,1).error,'sin_capacidad');});
+test('idempotency by request and units',()=>{const t=crearTiendaSimulada({capacidadPropiaVerificada:3});assert.equal(t.solicitar(A,2).code,201);assert.equal(t.solicitar(A,2).code,200);assert.equal(t.solicitar(A,3).error,'conflicto_idempotencia');assert.equal(t.solicitar(B,1).code,201);});
+test('payment is simulated only and not a second hold',()=>{const t=crearTiendaSimulada({capacidadPropiaVerificada:1});t.solicitar(A,1);for(let i=0;i<2;i++)assert.deepEqual([t.simularPago(A).cobradoCLP,t.consultar(A).reserva.estado],[0,'validada_en_simulacion']);assert.equal(t.solicitar(B,1).error,'sin_capacidad');});
+test('cancellation releases once; same id does not reopen',()=>{const t=crearTiendaSimulada({capacidadPropiaVerificada:1});t.solicitar(A,1);assert.equal(t.cancelar(A).reserva.estado,'cancelada');t.cancelar(A);assert.equal(t.solicitar(A,1).reserva.estado,'cancelada');t.solicitar(B,1);assert.equal(t.solicitar('orden_003',1).error,'sin_capacidad');});
+test('expiration releases capacity and rejects late payment',()=>{let now=1;const t=crearTiendaSimulada({capacidadPropiaVerificada:2,vigenciaMs:30,reloj:()=>now});t.solicitar(A,2);now+=30;assert.equal(t.consultar(A).reserva.estado,'expirada');assert.equal(t.simularPago(A).code,409);assert.equal(t.solicitar(B,2).code,201);});
+test('returned objects cannot modify reservation state',()=>{const t=crearTiendaSimulada({capacidadPropiaVerificada:2});const r=t.solicitar(A,2);r.reserva.estado='cancelada';assert.equal(t.consultar(A).reserva.estado,'reservada');});
+test('identifiers, absent order and invalid capacity checked',()=>{const t=crearTiendaSimulada();assert.equal(t.solicitar('correo@algo',1).error,'id_invalido');assert.equal(t.simularPago(A).code,404);assert.throws(()=>crearTiendaSimulada({capacidadPropiaVerificada:-1}));});
