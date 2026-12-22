@@ -52,6 +52,7 @@ new Expected("avenida_dorada",-20,10,"3qvhAQ1f7wg SHaE9Z3YEf0 ujj5YGZs-kc")};
  public void CancelTransfer(){if(ready)bridge.CancelCityTransfer();}
  public bool CommitTransfer(out Point destination){destination=default(Point);if(!ready||!bridge.CommitCityTransfer(out destination))return false;absolute=destination;if(CityTransferred!=null)CityTransferred(bridge.CityId,destination);return true;}
  public bool TryTransfer(bool interacted,out Point destination){destination=default(Point);return BeginTransfer(interacted)&&CommitTransfer(out destination);}
+ public bool TryRequestNearestMission(bool interacted){if(!ready||!interacted)return false;WorldMissionMarker marker;return bridge.TryGetMarkerInCell(absolute,out marker)&&TryRequestMission(marker,true);}
  public bool TryRequestMission(WorldMissionMarker marker,bool interacted){if(!ready||!interacted||marker==null||!marker.isActiveAndEnabled||marker.SharedLandmark||marker.CityId!=bridge.CityId||string.IsNullOrEmpty(marker.MissionId))return false;
   MissionAnchor a;if(!catalog[marker.CityId].TryGetValue(marker.MissionId,out a)||!bridge.IsLoaded(a.Cell))return false;double x=absolute.X-a.Position.X,z=absolute.Z-a.Position.Z;
   if(x*x+z*z>1.35*1.35||MissionRequested==null)return false;MissionRequested(marker.CityId,a.Id);return true;
