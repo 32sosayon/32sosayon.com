@@ -1,0 +1,48 @@
+{
+  "source_sha256": "152580b5960bed5f4d51ef3c316a433f8074b303c9dc33ffc050b4165dbf3605",
+  "source_unchanged": true,
+  "geometry_camera_fingerprint_before": "2da9444025224dd670b4312d19baf927ffe1aa1648c291adb100402c015c7573",
+  "geometry_camera_fingerprint_after": "2da9444025224dd670b4312d19baf927ffe1aa1648c291adb100402c015c7573",
+  "geometry_camera_identical": true,
+  "render_width": 202,
+  "render_height": 360,
+  "samples": 48,
+  "CPU_threads": 1,
+  "render_sha256": "cc8cff68dafc7bade6b0cb2b3278c8062a89d3a49561d5599caf63ba4fd7f249",
+  "limitations": "Procedural cloth and original generic graphic only; not a scan, accurate human likeness, or Unity gameplay.",
+  "roi": {
+    "bounds_xyxy": [
+      0,
+      285,
+      155,
+      360
+    ],
+    "reference_crop_resized_202x360": [
+      176.0,
+      153.0,
+      141.0
+    ],
+    "v3": [
+      170.0,
+      128.0,
+      105.0
+    ],
+    "v4_test": [
+      182.0,
+      165.0,
+      157.0
+    ],
+    "v4b": [
+      179.0,
+      157.0,
+      145.0
+    ],
+    "RGB_euclidean_before": 44.23799133300781,
+    "RGB_euclidean_after": 6.4031243324279785,
+    "reduction_fraction": 0.8552573446604403
+  },
+  "render_time": "00:07.39",
+  "comparison_sha256": "4bf75779b96b98ff4d07e53bf1603c41cd4dc37c9810d0c6c881237d017157f7",
+  "letterbox_sha256": "6d59964994852deed8dd45b3cd971083af38a4df32dabf4ffc0e17316e64cfd2",
+  "metric_limit": "ROI is fixed chest square, display RGB not calibrated reflectance. Reference privately analyzed, no pixels copied into new assets or public comparison. Colors only, not visual similarity or realism proof."
+}
