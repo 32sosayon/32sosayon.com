@@ -19,6 +19,20 @@ jobs:
       - name: Install matching Playwright harness
         working-directory: coordination/candidates/ia32-apk04-web-download-20261222
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Materialize the reviewed APK fixture from the self-contained page
+        working-directory: coordination/candidates/ia32-apk04-web-download-20261222
+        run: |
+          node --input-type=module - <<'JS'
+          import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const html=readFileSync('index.html','utf8');
+          const payload=html.match(/const payload='([A-Za-z0-9+/=]+)'/);
+          if(!payload) throw new Error('missing APK payload');
+          const bytes=Buffer.from(payload[1],'base64');
+          if(bytes.length!==25190 || createHash('sha256').update(bytes).digest('hex')!=='9b09dc5724635af6da308de7e8d42aa8369f3b2db724fe8ef555fc41514be3f3') throw new Error('not the reviewed APK');
+          mkdirSync('../ia32-apk04-delivery',{recursive:true});
+          writeFileSync('../ia32-apk04-delivery/IA32-Android-0.4-debug.apk',bytes);
+          JS
       - name: Verified mobile download, loopback only
         working-directory: coordination/candidates/ia32-apk04-web-download-20261222
         run: node --test download.test.mjs && node smoke.mjs
