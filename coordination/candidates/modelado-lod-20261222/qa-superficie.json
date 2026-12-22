@@ -1,0 +1,54 @@
+{
+  "units": "GLB metres (not physical scale calibrated)",
+  "camera": {
+    "type": "orthographic",
+    "yaw_deg": 40,
+    "pitch_deg": 24,
+    "viewport_px": 400
+  },
+  "method": "Bidirectional nearest sampled surface points; deterministic area-weighted 180000 draws plus all vertices, edge midpoints and face centroids in each mesh. Not exact Hausdorff or rigorous bound.",
+  "original_sha256": "8f58fbd0f295d595422382b222f3bf13dfac816717bdd5a2bbb42a393c019c0c",
+  "results": [
+    {
+      "file": "lod-1200-compact.glb",
+      "sha256": "b11379046940af7514ec4bf85e4a240afde46905bce8819df4f5d4656f61d253",
+      "original_to_lod": {
+        "samples": 204338,
+        "mean_m": 0.002213713139336579,
+        "p95_m": 0.004499637340766695,
+        "p99_m": 0.006396539218799238,
+        "max_m": 0.014645872628930516
+      },
+      "lod_to_original": {
+        "samples": 185402,
+        "mean_m": 0.002157511514249992,
+        "p95_m": 0.004349592674909468,
+        "p99_m": 0.006066374120145534,
+        "max_m": 0.010848295218099099
+      },
+      "bidirectional_sample_max_m": 0.014645872628930516,
+      "bidirectional_sample_p95_m": 0.004499637340766695
+    },
+    {
+      "file": "lod-400-compact.glb",
+      "sha256": "da855f702271bcd47d85b72f6352cc464f560f8a2ed2d261a907862eceaca277",
+      "original_to_lod": {
+        "samples": 204338,
+        "mean_m": 0.004157908369864984,
+        "p95_m": 0.01016410941846038,
+        "p99_m": 0.015346067856805467,
+        "max_m": 0.028320807225022622
+      },
+      "lod_to_original": {
+        "samples": 181802,
+        "mean_m": 0.0039198250607703775,
+        "p95_m": 0.009317002058822067,
+        "p99_m": 0.013446873490055355,
+        "max_m": 0.022097670813372244
+      },
+      "bidirectional_sample_max_m": 0.028320807225022622,
+      "bidirectional_sample_p95_m": 0.01016410941846038
+    }
+  ],
+  "image_sha256": "230242b83c7e56bfbc37551f8ca610c6bbea9a0f703d3725ece85c6079a5fd40"
+}
