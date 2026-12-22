@@ -28,7 +28,7 @@ jobs:
       - name: Checkout immutable reviewed candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 87cde9e69450da60fe890b1d85b6aaacfc301344
+          ref: f97c3eb5e65bbc831bc0c1ee8c84a996ba8d474c
           persist-credentials: false
           fetch-depth: 1
       - name: Verify exact reviewed file blobs
@@ -38,7 +38,9 @@ jobs:
           test "$(git hash-object coordination/candidates/ia32-supabase-20261222/schema.sql)" = "145f3ed1ba4047b0f154ac6c699a031373134cbf"
           test "$(git hash-object coordination/candidates/ia32-supabase-access-20261222/candidate.sql)" = "a91043502db6897eef2d578e753e3b5047835abf"
           test "$(git hash-object coordination/candidates/ia32-supabase-access-20261222/fixture.sql)" = "7bf916fbe64c5d08ef750faee2e4d66d971dfdb3"
-          echo "3 file blobs matched"
+          test "$(git hash-object coordination/candidates/ia32-supabase-access-20261222/fixture-expiry-rate.sql)" = "3ef6a92cb0a06c851e4aa7eea8a44e4fe3367302"
+          test "$(git hash-object coordination/candidates/ia32-supabase-access-20261222/fixture-concurrent.sh)" = "8c24036c8491d412ce83294099a48773d9a338ec"
+          echo "5 file blobs matched"
       - name: PostgreSQL 17 transaction and fixture
         shell: bash
         env:
@@ -55,3 +57,6 @@ jobs:
           pg < coordination/candidates/ia32-supabase-access-20261222/candidate.sql
           pg < coordination/candidates/ia32-supabase-access-20261222/fixture.sql
           echo "PostgreSQL 17 migration and fixture passed"
+          bash coordination/candidates/ia32-supabase-access-20261222/fixture-concurrent.sh
+          pg < coordination/candidates/ia32-supabase-access-20261222/fixture-expiry-rate.sql
+          echo "All PostgreSQL 17 queue checks passed"
