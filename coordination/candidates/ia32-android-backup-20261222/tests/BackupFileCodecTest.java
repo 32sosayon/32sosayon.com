@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class BackupFileCodecTest{
     interface Action{void run()throws Exception;}
     static int pass;
+    static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
     static void check(boolean yes,String msg){if(!yes)throw new AssertionError(msg);}
     static void rejects(Action a)throws Exception{try{a.run();}catch(IOException e){return;}throw new AssertionError("accepted");}
     static void test(String msg,Action a)throws Exception{a.run();pass++;System.out.println("PASS "+msg);}
@@ -19,11 +20,11 @@ final class BackupFileCodecTest{
         test("boundary exactly 128KiB",()->{
             byte[] b=new byte[BackupFileCodec.MAX_BYTES];Arrays.fill(b,(byte)'x');
             check(BackupFileCodec.read(new ByteArrayInputStream(b),()->false).length()==b.length,"bytes");
-            check(BackupFileCodec.encode("x".repeat(b.length)).length==b.length,"encoded");
+            check(BackupFileCodec.encode(repeat('x',b.length)).length==b.length,"encoded");
         });
         test("oversize stream and multibyte reject",()->{
             rejects(()->BackupFileCodec.read(new ByteArrayInputStream(new byte[BackupFileCodec.MAX_BYTES+1]),()->false));
-            rejects(()->BackupFileCodec.encode("漢".repeat(50_000)));
+            rejects(()->BackupFileCodec.encode(repeat('漢',50_000)));
         });
         test("invalid UTF8, lone surrogate, empty reject",()->{
             rejects(()->BackupFileCodec.read(new ByteArrayInputStream(new byte[]{(byte)0xc3,0x28}),()->false));
