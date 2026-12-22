@@ -1,0 +1,24 @@
+name: IA32 web APK download mobile smoke
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/ia32-web-apk-download-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    timeout-minutes: 4
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install matching Playwright harness
+        working-directory: coordination/candidates/ia32-apk04-web-download-20261222
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verified mobile download, loopback only
+        working-directory: coordination/candidates/ia32-apk04-web-download-20261222
+        run: node --test download.test.mjs && node smoke.mjs
