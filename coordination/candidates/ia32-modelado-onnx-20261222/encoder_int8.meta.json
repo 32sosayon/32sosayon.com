@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "name": "triposr-encoder",
+  "task": "image-to-triplane",
+  "inputs": [
+    {
+      "name": "image",
+      "shape": [
+        1,
+        3,
+        512,
+        512
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "triplane",
+      "shape": [
+        1,
+        3,
+        40,
+        64,
+        64
+      ]
+    }
+  ],
+  "preprocess": {
+    "size": 512,
+    "value_range": [
+      0.0,
+      1.0
+    ],
+    "background": 0.5,
+    "foreground_ratio": 0.85
+  },
+  "params": {
+    "radius": 0.87,
+    "density_threshold": 25.0
+  },
+  "validation": {
+    "image": "chair.png",
+    "grid": 64,
+    "fp32": {
+      "triplane_relative_error": 3e-06,
+      "occupancy_mismatch": 0.0
+    },
+    "fp16": {
+      "triplane_relative_error": 0.000974,
+      "occupancy_mismatch": 0.0
+    }
+  },
+  "variants": {
+    "fp32": {
+      "file": "fp32.onnx",
+      "bytes": 1675325386,
+      "sha256": "363bcb6cbe44a144ab478a17f29b01af6378e25d81cdc0e04141b69fdb684008"
+    },
+    "fp16": {
+      "file": "fp16.onnx",
+      "bytes": 838912052,
+      "sha256": "7bb475e29ca6f4c936f60cc7e870b7a88350d109c17eb849cc118bcb98051d52"
+    },
+    "int8": {
+      "file": "int8.onnx",
+      "bytes": 433359857,
+      "sha256": "8a94284bc2c914323e17774a247e47de0dd5b3a6843d026c68b2765c68a67cbd"
+    }
+  },
+  "upstream": {
+    "url": "https://huggingface.co/stabilityai/TripoSR/resolve/5b521936b01fbe1890f6f9baed0254ab6351c04a/model.ckpt",
+    "license": "MIT",
+    "license_url": "https://huggingface.co/stabilityai/TripoSR/blob/5b521936b01fbe1890f6f9baed0254ab6351c04a/README.md"
+  }
+}
