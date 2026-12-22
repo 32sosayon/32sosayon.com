@@ -1,0 +1,13 @@
+{
+  "objects": 31,
+  "triangles": 29916,
+  "cameras": 1,
+  "camera_translation": [
+    0.03999999910593033,
+    -2.890000104904175,
+    0.9700000286102295
+  ],
+  "camera_lens_mm": 41.481475830078125,
+  "camera_exact_vs_original_glb_reimport": true,
+  "renderer": "none"
+}
