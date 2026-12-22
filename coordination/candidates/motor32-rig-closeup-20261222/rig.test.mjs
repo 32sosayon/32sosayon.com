@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {makeChannels,poseSettings,inspectContact,verifyBoneLengths} from './rig.mjs';
+const sides=Object.fromEntries(['L','R'].map(s=>[s,Object.fromEntries(['wrist','finger0','finger1','finger2','ankle','ball','toe'].map(x=>[x,s+'.'+x]))]));
+test('owned left-right mapping and duplicate limb rejection',()=>{const r=makeChannels(sides);assert.equal(r.R.toe,'R.toe');assert.equal(r.L.wrist,'L.wrist');assert.throws(()=>makeChannels({...sides,R:{...sides.R,toe:'L.toe'}}));});
+test('close-up 20Hz max and hysteresis; distant rig does not evaluate',()=>{const a=poseSettings({distance:1,projectedPx:120});assert.equal(a.maxPoseHz,20);const v={distance:2.2,projectedPx:84};assert.equal(poseSettings({...v,previous:a.mode}).mode,'close');assert.equal(poseSettings(v).mode,'far');assert.equal(poseSettings({distance:3,projectedPx:120,previous:a.mode}).maxPoseHz,0);});
+test('reduced-motion bypasses procedural updates',()=>assert.equal(poseSettings({distance:1,projectedPx:120,reducedMotion:true}).maxPoseHz,0));
+test('sampled sole or palm proximity categorizes without changing pose',()=>{const p=[[0,.02,0],[.1,-.009,.1]];const copy=structuredClone(p);assert.equal(inspectContact(p,0).state,'penetrating');assert.equal(inspectContact([[0,.05,0]],0).state,'gap');assert.equal(inspectContact([[0,.003,0]],0).state,'near');assert.deepEqual(p,copy);});
+test('rig flex preserves bone lengths; stretch fails',()=>{const n=[[0,0,0],[.1,0,0],[.2,0,0]];assert.equal(verifyBoneLengths(n,[[0,0,0],[0,.1,0],[.1,.1,0]]),true);assert.equal(verifyBoneLengths(n,[[0,0,0],[0,.2,0],[.1,.2,0]]),false);});
+test('invalid and oversized samples rejected',()=>{assert.throws(()=>inspectContact([[0,NaN,0]],0));assert.throws(()=>inspectContact(Array(33).fill([0,0,0]),0));assert.throws(()=>poseSettings({distance:-1,projectedPx:1}));});
