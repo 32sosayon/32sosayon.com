@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
           persist-credentials: false
-      - name: Validate measured-budget hysteresis, triangle-first and no blind resolution cut
+      - name: Validate measured-budget hysteresis, triangle-first and sustained GPU requirement, no blind resolution cut
         working-directory: coordination/candidates/artist-frame-governor-20261222
         run: |
           dotnet restore --configfile NuGet.Config
