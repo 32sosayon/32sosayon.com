@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IA32 Offline</title>
+<style>body{font:1rem system-ui,sans-serif;background:#111b29;color:#e8f6ff;margin:1rem}section{margin-top:1.2rem}select{font:inherit;min-height:44px}p,li{line-height:1.55}</style>
+<script type="module" src="ui.mjs"></script></head>
+<body><main><h1>IA32 Offline</h1>
+<p>Base sin motor de inferencia. No se envían datos ni se descargan modelos.</p>
+<label>Capacidad <select id="mode"><option value="text">Texto</option><option value="vision">Visión</option></select></label>
+<section aria-labelledby="memory-heading"><h2 id="memory-heading">Memoria</h2><p id="memory">Esperando datos de Android.</p></section>
+<section aria-labelledby="state-heading"><h2 id="state-heading">Estado</h2><p id="state" role="status"></p><ul id="models"></ul></section>
+</main></body></html>
