@@ -4,7 +4,7 @@ using System.Linq;
 namespace Motor32.Lod {
  public sealed class LodLevel {public readonly int Triangles;public readonly double ErrorMetres;public LodLevel(int tris,double error){Triangles=tris;ErrorMetres=error;}}
  public sealed class LodSample {public string Id;public double Distance,Radius,FocalPixels,NearClip=.10;public bool InFrustum=true;public int Previous=-2,Retiring=-1;public LodLevel[] Levels;}
- public sealed class LodSettings {public double PixelError=1.25,TinyEnter=2,TinyExit=3,NearMetres=8,NearPixels=180,Hysteresis=.15;public bool ProtectNearOriginal=false;}
+ public sealed class LodSettings {public double PixelError=1.25,TinyEnter=2,TinyExit=3,NearMetres=8,NearPixels=180,Hysteresis=.15;public bool ProtectNearOriginal=false;public bool ReserveFades=true;}
  public sealed class LodDecision {public string Id,Reason="";public int Desired=-1,Selected=-1,FadeFrom=-1,Triangles,FadeTriangles;public bool Near,BudgetForced;public double Edge,CoveragePixels,ErrorPixels;}
  public sealed class LodResult {public LodDecision[] Decisions;public string[] NearBudgetCulled,NearBudgetDegraded;public long SelectedTriangles,FadeTriangles;public long TotalTriangles{get{return SelectedTriangles+FadeTriangles;}}}
  public static class LodPolicy32 {
@@ -26,7 +26,7 @@ namespace Motor32.Lod {
    foreach(var x in order){var q=d[x.Id];for(int i=q.Desired;i<x.Levels.Length;i++){int t=x.Levels[i].Triangles;if(t>remaining||Double.IsPositiveInfinity(x.Levels[i].ErrorMetres))continue;q.Selected=i;q.Triangles=t;q.ErrorPixels=Px(x,i,q.Edge);remaining-=t;result.SelectedTriangles+=t;break;}
     q.BudgetForced=q.Selected!=q.Desired;q.Reason=q.Selected<0?"budget-cull":q.BudgetForced?"budget-degraded":"quality";
    }
-   foreach(var x in order){var q=d[x.Id];if(q.Selected<0)continue;int old=x.Previous==q.Selected?x.Retiring:x.Previous;if(old<0||old==q.Selected||Double.IsPositiveInfinity(x.Levels[old].ErrorMetres))continue;int t=x.Levels[old].Triangles;if(t<=remaining){q.FadeFrom=old;q.FadeTriangles=t;remaining-=t;result.FadeTriangles+=t;}}
+   if(s.ReserveFades)foreach(var x in order){var q=d[x.Id];if(q.Selected<0)continue;int old=x.Previous==q.Selected?x.Retiring:x.Previous;if(old<0||old==q.Selected||Double.IsPositiveInfinity(x.Levels[old].ErrorMetres))continue;int t=x.Levels[old].Triangles;if(t<=remaining){q.FadeFrom=old;q.FadeTriangles=t;remaining-=t;result.FadeTriangles+=t;}}
    result.Decisions=d.Values.OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
    result.NearBudgetCulled=result.Decisions.Where(q=>q.Near&&q.BudgetForced&&q.Selected<0).Select(q=>q.Id).ToArray();
    result.NearBudgetDegraded=result.Decisions.Where(q=>q.Near&&q.BudgetForced&&q.Selected>=0).Select(q=>q.Id).ToArray();return result;
