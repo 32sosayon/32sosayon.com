@@ -1,0 +1,25 @@
+name: Artist distinct Csharp logic
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - 'coordination/candidates/artist-game-cores-20261222/**'
+      - '.github/workflows/artist-game-cores.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Compile and exercise both isolated gameplay cores
+        working-directory: coordination/candidates/artist-game-cores-20261222
+        shell: bash
+        run: |
+          dotnet --list-sdks
+          dotnet restore --configfile NuGet.Config
+          dotnet run --no-restore --configuration Release | tee /tmp/artist-checks.txt
+          grep -Fx "19/19 checks" /tmp/artist-checks.txt
