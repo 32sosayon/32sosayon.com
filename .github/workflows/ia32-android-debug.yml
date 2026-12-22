@@ -1,0 +1,117 @@
+name: IA32 Android debug APK
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/ia32-android-debug.yml'
+      - 'coordination/candidates/ia32-android-base-20261222/app/src/main/AndroidManifest.xml'
+      - 'coordination/candidates/ia32-android-base-20261222/app/src/main/java/com/sosayon/ia32/MainActivity.java'
+      - 'coordination/candidates/ia32-android-base-20261222/app/src/main/assets/index.html'
+      - 'coordination/candidates/ia32-android-base-20261222/app/src/main/assets/selector.mjs'
+      - 'coordination/candidates/ia32-android-base-20261222/app/src/main/assets/ui.mjs'
+      - 'coordination/candidates/ia32-android-base-20261222/tests/selector.test.mjs'
+      - 'coordination/candidates/ia32-android-base-20261222/tests/ui.test.mjs'
+
+permissions:
+  contents: read
+concurrency:
+  group: ia32-android-debug-candidate
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Select reviewed files only
+        shell: bash
+        run: |
+          python3 -IB - <<'PY'
+          import hashlib, os, stat
+          from pathlib import Path
+          from xml.etree import ElementTree
+          root = Path.cwd() / 'coordination/candidates/ia32-android-base-20261222'
+          dest = Path(os.environ['RUNNER_TEMP']) / 'ia32-apk-source'
+          dest.mkdir(exist_ok=False)
+          files = {
+              'app/src/main/AndroidManifest.xml': '38221f5e64442dbcfa3097393c0b78ba48e80fb4f1ea98d0771dcee33af58236',
+              'app/src/main/java/com/sosayon/ia32/MainActivity.java': 'a62aca61628835476f35334c90c9d88a475f57df79333c07bea357cf016762e6',
+              'app/src/main/assets/index.html': '86b17b60f4c87e81c85c07087ddf455a8d64c1568dc514fe5bc5d4ef823f0ac2',
+              'app/src/main/assets/selector.mjs': '5dc4c286cb81c3ba4a01f737303f286a61343cb36a4bf32d4eeff3799a21f488',
+              'app/src/main/assets/ui.mjs': 'b10660291312f6590db4622766550bc04aab9d9d81db220a6f9b5856b85f30f1',
+              'tests/selector.test.mjs': 'cf96b671092ccc5a084cb8bb8278f6dc8ca838a9a7fc2ef54f9bf622317c941b',
+              'tests/ui.test.mjs': '510809adc187f5e27362e64316ea3d9432f8c9a42a3c5b3bbc331d8accb5fe89',
+          }
+          for name, expected in files.items():
+              source = root / name
+              if source.resolve() != source or not stat.S_ISREG(source.lstat().st_mode):
+                  raise SystemExit(f'Invalid source file: {name}')
+              raw = source.read_bytes()
+              if hashlib.sha256(raw).hexdigest() != expected:
+                  raise SystemExit(f'Unreviewed source: {name}')
+              target = dest / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(raw)
+          # Reproduce Gradle's package injection; don't change tracked sources.
+          manifest = dest / 'app/src/main/AndroidManifest.xml'
+          tree = ElementTree.parse(manifest)
+          if tree.getroot().findall('uses-permission') or 'package' in tree.getroot().attrib:
+              raise SystemExit('Unexpected manifest')
+          ElementTree.register_namespace('android', 'http://schemas.android.com/apk/res/android')
+          tree.getroot().set('package', 'com.sosayon.ia32')
+          tree.write(manifest, encoding='utf-8', xml_declaration=True)
+          PY
+      - name: Offline selector tests
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ia32-apk-source"
+          node --test tests/selector.test.mjs tests/ui.test.mjs
+      - name: Build and inspect debug APK with the image SDK
+        shell: bash
+        run: |
+          : "${ANDROID_HOME:?Android SDK required}"
+          : "${JAVA_HOME_17_X64:?Image JDK 17 required}"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          src="$RUNNER_TEMP/ia32-apk-source/app/src/main"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          platform="$ANDROID_HOME/platforms/android-35/android.jar"
+          test -f "$platform"
+          for tool in aapt2 d8 zipalign apksigner; do test -x "$bt/$tool"; done
+          out="$RUNNER_TEMP/ia32-apk-out"
+          obj="$RUNNER_TEMP/ia32-apk-obj"
+          mkdir -p "$out" "$obj/classes" "$obj/dex"
+          "$JAVA_HOME/bin/javac" --release 8 -classpath "$platform" -d "$obj/classes"             "$src/java/com/sosayon/ia32/MainActivity.java"
+          "$JAVA_HOME/bin/jar" cf "$obj/classes.jar" -C "$obj/classes" .
+          "$bt/d8" --debug --min-api 28 --lib "$platform" --output "$obj/dex" "$obj/classes.jar"
+          "$bt/aapt2" link -o "$obj/unsigned.apk" -I "$platform"             --manifest "$src/AndroidManifest.xml" -A "$src/assets" --min-sdk-version 28             --target-sdk-version 35 --version-code 1 --version-name 0.1-candidato --debug-mode
+          ( cd "$obj/dex"; zip -q -j "$obj/unsigned.apk" classes.dex )
+          "$bt/zipalign" -f 4 "$obj/unsigned.apk" "$obj/aligned.apk"
+          "$JAVA_HOME/bin/keytool" -genkeypair -noprompt -storetype PKCS12             -keystore "$obj/ephemeral-debug.p12" -storepass android -keypass android             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=IA32 Debug CI"
+          "$bt/apksigner" sign --ks "$obj/ephemeral-debug.p12" --ks-key-alias androiddebugkey             --ks-pass pass:android --key-pass pass:android --out "$out/ia32-debug.apk" "$obj/aligned.apk"
+          "$bt/apksigner" verify --verbose "$out/ia32-debug.apk"
+          "$bt/zipalign" -c 4 "$out/ia32-debug.apk"
+          "$bt/aapt2" dump badging "$out/ia32-debug.apk" > "$obj/badging.txt"
+          grep -Fq "package: name='com.sosayon.ia32'" "$obj/badging.txt"
+          grep -Fq "sdkVersion:'28'" "$obj/badging.txt"
+          grep -Fq "targetSdkVersion:'35'" "$obj/badging.txt"
+          "$bt/aapt2" dump permissions "$out/ia32-debug.apk" > "$obj/permissions.txt"
+          if grep -q 'uses-permission' "$obj/permissions.txt"; then exit 1; fi
+          unzip -Z1 "$out/ia32-debug.apk" > "$obj/apk-files.txt"
+          for expected in classes.dex assets/index.html assets/ui.mjs assets/selector.mjs; do
+            grep -qxF "$expected" "$obj/apk-files.txt"
+          done
+          ( cd "$out"; sha256sum ia32-debug.apk > ia32-debug.apk.sha256 )
+      - name: Retain unsigned-for-production test artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ia32-android-debug
+          path: |
+            ${{ runner.temp }}/ia32-apk-out/ia32-debug.apk
+            ${{ runner.temp }}/ia32-apk-out/ia32-debug.apk.sha256
+          retention-days: 3
+          if-no-files-found: error
