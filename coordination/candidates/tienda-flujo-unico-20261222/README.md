@@ -1,0 +1,6 @@
+# Tienda 32 · orden única offline
+`python3 -B -m unittest -v` con Node instalado. Ninguna entrada HTTP o de página, ninguna cuenta, clave, red, cobro, contrato fiscal, crédito o entrega. El comprobante es interno y sintético; el stock propio se inicia en cero. La BDD existente conserva la identificación única de la compra, el intento y el pago.
+
+Reutiliza los módulos hermanos ya revisados: `ia32-venta-computo-20261222/{reserva,mercado-pago-sandbox}.mjs`, `ia32-tienda-ledger-20261222/ledger.py` y el clasificador normalizado de `tienda-pasarelas-respaldo-20261222/conciliacion32.py`. No vende ni promete computación gratuita de otros. Para transportar a la rama, preservar esta resolución de archivos o actualizar imports a las rutas verificadas y volver a ejecutar las suites.
+
+Los estados no definitivos no emiten recibo; discrepancias, reembolsos y reversión requieren revisión. El bloqueo de revisión se guarda en SQLite y un trigger bloquea comprobantes nuevos incluso ante concurrencia. Un comprobante anterior permanece como auditoría, pero la vista muestra revisión requerida; no hay reversa ni desempate automático. Antes de servidor real hay que autenticar pasarela y operador e implementar recepción idempotente por backend. La prueba simulada nunca otorga horas.
