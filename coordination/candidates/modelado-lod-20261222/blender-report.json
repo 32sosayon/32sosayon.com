@@ -1,0 +1,59 @@
+[
+  {
+    "target": 1200,
+    "original": 5408,
+    "result": 1200,
+    "color_before": [
+      [
+        "Color",
+        "CORNER",
+        "BYTE_COLOR"
+      ]
+    ],
+    "color_after": [
+      [
+        "Color",
+        "CORNER",
+        "BYTE_COLOR"
+      ]
+    ]
+  },
+  {
+    "target": 400,
+    "original": 5408,
+    "result": 400,
+    "color_before": [
+      [
+        "Color",
+        "CORNER",
+        "BYTE_COLOR"
+      ]
+    ],
+    "color_after": [
+      [
+        "Color",
+        "CORNER",
+        "BYTE_COLOR"
+      ]
+    ]
+  },
+  {
+    "target": 120,
+    "original": 5408,
+    "result": 120,
+    "color_before": [
+      [
+        "Color",
+        "CORNER",
+        "BYTE_COLOR"
+      ]
+    ],
+    "color_after": [
+      [
+        "Color",
+        "CORNER",
+        "BYTE_COLOR"
+      ]
+    ]
+  }
+]
