@@ -1,0 +1,264 @@
+{
+  "format": "MLS1",
+  "limits": {
+    "vertices": 64,
+    "triangles": 126
+  },
+  "models": [
+    {
+      "name": "original",
+      "source_sha256": "8f58fbd0f295d595422382b222f3bf13dfac816717bdd5a2bbb42a393c019c0c",
+      "triangles": 5408,
+      "vertices": 2706,
+      "clusters": 61,
+      "max_vertices": 64,
+      "max_triangles": 114,
+      "repeated_vertex_references": 943,
+      "source_face_coverage": 1,
+      "duplicates": 0,
+      "color_preservation": "exact shared vertex lookup",
+      "sidecar_bytes": 36916,
+      "sidecar_sha256": "54f49a747d23fa7c00f88489edab4ec6f51483971a600c60b55687729f169ff8",
+      "frustum": [
+        {
+          "view": "centered-wide",
+          "culled_clusters": 0,
+          "culled_triangles": 0,
+          "kept_triangles": 5408,
+          "camera": [
+            0.22102251648902893,
+            0.32691259384155275,
+            2.983114984631538
+          ],
+          "look": [
+            0.22102251648902893,
+            0.013617277145385742,
+            0.0590253621339798
+          ],
+          "vertical_fov_deg": 55
+        },
+        {
+          "view": "front-tight",
+          "culled_clusters": 32,
+          "culled_triangles": 2775,
+          "kept_triangles": 2633,
+          "camera": [
+            0.22102251648902893,
+            0.12849222660064696,
+            1.3122066289186478
+          ],
+          "look": [
+            0.5134314787387848,
+            0.11804904937744141,
+            0.0590253621339798
+          ],
+          "vertical_fov_deg": 24
+        },
+        {
+          "view": "side-tight",
+          "culled_clusters": 11,
+          "culled_triangles": 1090,
+          "kept_triangles": 4318,
+          "camera": [
+            1.683067327737808,
+            0.13893540382385253,
+            0.0590253621339798
+          ],
+          "look": [
+            0.22102251648902893,
+            0.11804904937744141,
+            0.3514343243837357
+          ],
+          "vertical_fov_deg": 26
+        },
+        {
+          "view": "outside-view",
+          "culled_clusters": 61,
+          "culled_triangles": 5408,
+          "kept_triangles": 0,
+          "camera": [
+            0.22102251648902893,
+            0.013617277145385742,
+            2.147660806775093
+          ],
+          "look": [
+            0.22102251648902893,
+            2.102252721786499,
+            0.0590253621339798
+          ],
+          "vertical_fov_deg": 22
+        }
+      ]
+    },
+    {
+      "name": "lod1200",
+      "source_sha256": "b11379046940af7514ec4bf85e4a240afde46905bce8819df4f5d4656f61d253",
+      "triangles": 1200,
+      "vertices": 602,
+      "clusters": 14,
+      "max_vertices": 64,
+      "max_triangles": 116,
+      "repeated_vertex_references": 190,
+      "source_face_coverage": 1,
+      "duplicates": 0,
+      "color_preservation": "exact shared vertex lookup",
+      "sidecar_bytes": 8188,
+      "sidecar_sha256": "d96a95476615e2198606761888f0dba6bc762b63322387f9315ae2f76d541670",
+      "frustum": [
+        {
+          "view": "centered-wide",
+          "culled_clusters": 0,
+          "culled_triangles": 0,
+          "kept_triangles": 1200,
+          "camera": [
+            0.22159765660762787,
+            0.32623356580734253,
+            2.9928489476442337
+          ],
+          "look": [
+            0.22159765660762787,
+            0.01191970705986023,
+            0.05925293266773224
+          ],
+          "vertical_fov_deg": 55
+        },
+        {
+          "view": "front-tight",
+          "culled_clusters": 4,
+          "culled_triangles": 240,
+          "kept_triangles": 960,
+          "camera": [
+            0.22159765660762787,
+            0.12716812193393706,
+            1.3165083676576614
+          ],
+          "look": [
+            0.514957258105278,
+            0.116690993309021,
+            0.05925293266773224
+          ],
+          "vertical_fov_deg": 24
+        },
+        {
+          "view": "side-tight",
+          "culled_clusters": 1,
+          "culled_triangles": 116,
+          "kept_triangles": 1084,
+          "camera": [
+            1.6883956640958786,
+            0.13764525055885315,
+            0.05925293266773224
+          ],
+          "look": [
+            0.22159765660762787,
+            0.116690993309021,
+            0.3526125341653824
+          ],
+          "vertical_fov_deg": 26
+        },
+        {
+          "view": "outside-view",
+          "culled_clusters": 14,
+          "culled_triangles": 1200,
+          "kept_triangles": 0,
+          "camera": [
+            0.22159765660762787,
+            0.01191970705986023,
+            2.1546786576509476
+          ],
+          "look": [
+            0.22159765660762787,
+            2.1073454320430756,
+            0.05925293266773224
+          ],
+          "vertical_fov_deg": 22
+        }
+      ]
+    },
+    {
+      "name": "lod400",
+      "source_sha256": "da855f702271bcd47d85b72f6352cc464f560f8a2ed2d261a907862eceaca277",
+      "triangles": 400,
+      "vertices": 202,
+      "clusters": 4,
+      "max_vertices": 64,
+      "max_triangles": 109,
+      "repeated_vertex_references": 39,
+      "source_face_coverage": 1,
+      "duplicates": 0,
+      "color_preservation": "exact shared vertex lookup",
+      "sidecar_bytes": 2666,
+      "sidecar_sha256": "099ba9cd9cc59a6fcd6450058695bd335604e1fcb4085032b1ccc91f5a1f08f4",
+      "frustum": [
+        {
+          "view": "centered-wide",
+          "culled_clusters": 0,
+          "culled_triangles": 0,
+          "kept_triangles": 400,
+          "camera": [
+            0.22491154447197914,
+            0.32434252500534055,
+            2.977080380916595
+          ],
+          "look": [
+            0.22491154447197914,
+            0.01130017638206482,
+            0.05535179376602173
+          ],
+          "vertical_fov_deg": 55
+        },
+        {
+          "view": "front-tight",
+          "culled_clusters": 0,
+          "culled_triangles": 0,
+          "kept_triangles": 400,
+          "camera": [
+            0.22491154447197914,
+            0.12608237087726593,
+            1.3075211882591247
+          ],
+          "look": [
+            0.5170844031870365,
+            0.11564762592315675,
+            0.05535179376602173
+          ],
+          "vertical_fov_deg": 24
+        },
+        {
+          "view": "side-tight",
+          "culled_clusters": 0,
+          "culled_triangles": 0,
+          "kept_triangles": 400,
+          "camera": [
+            1.6857758380472658,
+            0.13651711583137513,
+            0.05535179376602173
+          ],
+          "look": [
+            0.22491154447197914,
+            0.11564762592315675,
+            0.3475246524810791
+          ],
+          "vertical_fov_deg": 26
+        },
+        {
+          "view": "outside-view",
+          "culled_clusters": 4,
+          "culled_triangles": 400,
+          "kept_triangles": 0,
+          "camera": [
+            0.22491154447197914,
+            0.01130017638206482,
+            2.14230078458786
+          ],
+          "look": [
+            0.22491154447197914,
+            2.098249167203903,
+            0.05535179376602173
+          ],
+          "vertical_fov_deg": 22
+        }
+      ]
+    }
+  ]
+}
