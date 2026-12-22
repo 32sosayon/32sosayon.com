@@ -1,0 +1,14 @@
+{
+  "triangles": 5908,
+  "normal_mapped_materials_have_tangent": true,
+  "files": {
+    "signal27-calle-noche-triangulated.glb": {
+      "bytes": 1363936,
+      "sha256": "e949098103b879f8624894ff308ea54c77c915d124257a132c2d2cfc0345b098"
+    },
+    "signal27-calle-noche.fbx": {
+      "bytes": 876220,
+      "sha256": "1bae7bb92421de37fd893edb57e6d7ea7952c3d6deba17bf51d6a5bb3c4fb181"
+    }
+  }
+}
