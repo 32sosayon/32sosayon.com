@@ -1,0 +1,230 @@
+{
+  "27gunssosa": [
+    {
+      "id": "rrcv00mMTlc",
+      "zone": "calle_inicio"
+    },
+    {
+      "id": "KAoPNMaJowE",
+      "zone": "galeria"
+    },
+    {
+      "id": "b88Md27c_Zg",
+      "zone": "galeria"
+    },
+    {
+      "id": "cAyEMwBxXKE",
+      "zone": "estacion"
+    },
+    {
+      "id": "V6EoCOzdzpQ",
+      "zone": "entrada_show"
+    },
+    {
+      "id": "XzELbjPYtyo",
+      "zone": "galeria"
+    },
+    {
+      "id": "6mInL0mc1wU",
+      "zone": "taller"
+    },
+    {
+      "id": "Ojhx0FXB4tE",
+      "zone": "taller"
+    },
+    {
+      "id": "gz2aaO_aH34",
+      "zone": "entrada_show"
+    },
+    {
+      "id": "7hjmKHeyMnM",
+      "zone": "taller"
+    },
+    {
+      "id": "T3paWqQocfg",
+      "zone": "galeria"
+    },
+    {
+      "id": "b-7_zJf8slw",
+      "zone": "galeria"
+    },
+    {
+      "id": "a64HCsF4-V0",
+      "zone": "estacion"
+    },
+    {
+      "id": "W7GKwV4sj5w",
+      "zone": "taller"
+    },
+    {
+      "id": "OjTW5J1Z4y4",
+      "zone": "galeria"
+    },
+    {
+      "id": "oOiogyXzDAo",
+      "zone": "entrada_show"
+    },
+    {
+      "id": "iDgqrrilGio",
+      "zone": "entrada_show"
+    }
+  ],
+  "lafnn509": [
+    {
+      "id": "6rE374t4N7A",
+      "zone": "barrio_rojo"
+    },
+    {
+      "id": "iKqxeh79DGM",
+      "zone": "club_magenta"
+    },
+    {
+      "id": "UJWhZvGrWWs",
+      "zone": "cabina_nocturna"
+    },
+    {
+      "id": "O-vhmHMKsgY",
+      "zone": "galeria_escarlata"
+    },
+    {
+      "id": "JWoAlVIVl_g",
+      "zone": "galeria_escarlata"
+    },
+    {
+      "id": "lRsYx3mymGE",
+      "zone": "cabina_nocturna"
+    },
+    {
+      "id": "1BlKIydpZ3g",
+      "zone": "distrito_azul"
+    },
+    {
+      "id": "W-3TfOp4sGk",
+      "zone": "club_magenta"
+    },
+    {
+      "id": "DiFFSb80etE",
+      "zone": "corredor_gris"
+    },
+    {
+      "id": "_JHPaLNV9VY",
+      "zone": "barrio_rojo"
+    },
+    {
+      "id": "znQZgGILgd0",
+      "zone": "barrio_rojo"
+    },
+    {
+      "id": "h8nSJYuI2e0",
+      "zone": "club_magenta"
+    },
+    {
+      "id": "EZvnBQ1mYVM",
+      "zone": "barrio_rojo"
+    },
+    {
+      "id": "Z0QO5ZEougg",
+      "zone": "pasaje_lima"
+    },
+    {
+      "id": "RWZuW_2hPlI",
+      "zone": "club_magenta"
+    },
+    {
+      "id": "XsdElHlaKCc",
+      "zone": "club_magenta"
+    },
+    {
+      "id": "SHaE9Z3YEf0",
+      "zone": "avenida_dorada"
+    },
+    {
+      "id": "zKjI-jEQ_aQ",
+      "zone": "distrito_azul"
+    },
+    {
+      "id": "2ddWT0u0UUo",
+      "zone": "distrito_azul"
+    },
+    {
+      "id": "8A6kyb_rg5o",
+      "zone": "club_magenta"
+    },
+    {
+      "id": "BbrkDuW65qA",
+      "zone": "galeria_escarlata"
+    },
+    {
+      "id": "d2dhVzGSIoU",
+      "zone": "galeria_escarlata"
+    },
+    {
+      "id": "AG9wpR-H_SA",
+      "zone": "galeria_escarlata"
+    },
+    {
+      "id": "3jyzEPkpFSM",
+      "zone": "corredor_gris"
+    },
+    {
+      "id": "siIeTfYEHYo",
+      "zone": "galeria_escarlata"
+    },
+    {
+      "id": "VyDeNUaGnXE",
+      "zone": "club_magenta"
+    },
+    {
+      "id": "R1Muc-F6bxg",
+      "zone": "cabina_nocturna"
+    },
+    {
+      "id": "jpADICRFNII",
+      "zone": "distrito_azul"
+    },
+    {
+      "id": "qH4wNnCFbuA",
+      "zone": "distrito_azul"
+    },
+    {
+      "id": "ujj5YGZs-kc",
+      "zone": "avenida_dorada"
+    },
+    {
+      "id": "xf2l8fv8Vic",
+      "zone": "pasaje_lima"
+    },
+    {
+      "id": "I3pnbGnQuJI",
+      "zone": "mirador_cosmico"
+    },
+    {
+      "id": "3qvhAQ1f7wg",
+      "zone": "avenida_dorada"
+    },
+    {
+      "id": "lBX_Obw5WUs",
+      "zone": "mirador_cosmico"
+    },
+    {
+      "id": "V3JOlCOJN3Y",
+      "zone": "mirador_cosmico"
+    },
+    {
+      "id": "4vJjf-_j_0E",
+      "zone": "mirador_cosmico"
+    },
+    {
+      "id": "kGvC3Q3Q7fQ",
+      "zone": "barrio_rojo"
+    },
+    {
+      "id": "nd0sn4jtGNY",
+      "zone": "galeria_escarlata"
+    },
+    {
+      "id": "gDDx0LgKbms",
+      "zone": "club_magenta"
+    }
+  ]
+}
