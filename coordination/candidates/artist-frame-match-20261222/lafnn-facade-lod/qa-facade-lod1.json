@@ -1,0 +1,162 @@
+{
+  "source_sha256": "67582e5b2981c43bfcdd07321f7c6fd22482a13e95353e2d5f53b5bf6e814bca",
+  "output_sha256": "8041da0c3db3e8041fa2ceb4b9e0f2054c4cfeaf11fc67ce7e1f027c6ca3111d",
+  "original_bytes": 2137604,
+  "output_bytes": 2123300,
+  "source_triangles": 29916,
+  "lod_triangles": 29324,
+  "removed_triangles": 592,
+  "far_facades": [
+    {
+      "name": "Residence compact.002",
+      "material": 13,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    },
+    {
+      "name": "Residence compact.003",
+      "material": 14,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    },
+    {
+      "name": "Residence compact.004",
+      "material": 14,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    },
+    {
+      "name": "Residence compact.005",
+      "material": 9,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    },
+    {
+      "name": "Residence compact.006",
+      "material": 9,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    },
+    {
+      "name": "Residence compact.007",
+      "material": 13,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    },
+    {
+      "name": "Residence compact.008",
+      "material": 13,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    },
+    {
+      "name": "Residence compact.009",
+      "material": 14,
+      "source_triangles": 188,
+      "lod_triangles": 114,
+      "preserved_seam_edges": 34,
+      "main_triangles_exact": 12,
+      "unchanged_triangles": 31,
+      "max_sampled_old_to_lod_m": 0.004024864013029015,
+      "max_sampled_lod_to_old_m": 0.0038793645243367304
+    }
+  ],
+  "unchanged_meshes": 28,
+  "mirror_only_unchanged_triangles": 1708,
+  "mirror_and_vehicle_unchanged_triangles": 2272,
+  "direct_camera_mask": {
+    "original_pixels": 0,
+    "lod_pixels": 0,
+    "difference_pixels": 0,
+    "iou": null
+  },
+  "planar_mirror_mask": {
+    "original_pixels": 114062,
+    "lod_pixels": 113904,
+    "difference_pixels": 216,
+    "iou": 0.9981067744169129
+  },
+  "mirror_plane_scene_m": 0.10700000077486038,
+  "orthographic_masks": [
+    {
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "original_pixels": 306513,
+      "lod_pixels": 306513,
+      "difference_pixels": 0,
+      "iou": 1.0
+    },
+    {
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "original_pixels": 153559,
+      "lod_pixels": 153559,
+      "difference_pixels": 0,
+      "iou": 1.0
+    },
+    {
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "original_pixels": 194915,
+      "lod_pixels": 194909,
+      "difference_pixels": 6,
+      "iou": 0.9999692173511531
+    },
+    {
+      "direction": [
+        1,
+        1,
+        1
+      ],
+      "original_pixels": 273466,
+      "lod_pixels": 273126,
+      "difference_pixels": 484,
+      "iou": 0.9982305931899773
+    }
+  ],
+  "limitations": "Binary geometric projection only (no shading, occlusion, actual Unity, PBR, or image fidelity proof); original preserved. Error is sampled surface distance, not continuous Hausdorff."
+}
