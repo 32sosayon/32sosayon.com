@@ -1,0 +1,169 @@
+name: IA32 Android UI offline debug APK
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/ia32-android-ui-debug.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: ia32-android-ui-debug-candidate
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Select reviewed files only
+        shell: bash
+        run: |
+          python3 -IB - <<'PY'
+          import hashlib, os, stat
+          from pathlib import Path
+          from xml.etree import ElementTree
+          root = Path.cwd() / 'coordination/candidates/ia32-android-base-20261222'
+          dest = Path(os.environ['RUNNER_TEMP']) / 'ia32-apk-source'
+          dest.mkdir(exist_ok=False)
+          files = {
+              'app/src/main/AndroidManifest.xml': '38221f5e64442dbcfa3097393c0b78ba48e80fb4f1ea98d0771dcee33af58236',
+              'app/src/main/java/com/sosayon/ia32/MainActivity.java': 'a62aca61628835476f35334c90c9d88a475f57df79333c07bea357cf016762e6',
+              'app/src/main/assets/index.html': '86b17b60f4c87e81c85c07087ddf455a8d64c1568dc514fe5bc5d4ef823f0ac2',
+              'app/src/main/assets/selector.mjs': '5dc4c286cb81c3ba4a01f737303f286a61343cb36a4bf32d4eeff3799a21f488',
+              'app/src/main/assets/ui.mjs': 'b10660291312f6590db4622766550bc04aab9d9d81db220a6f9b5856b85f30f1',
+              'tests/selector.test.mjs': 'cf96b671092ccc5a084cb8bb8278f6dc8ca838a9a7fc2ef54f9bf622317c941b',
+              'tests/ui.test.mjs': '510809adc187f5e27362e64316ea3d9432f8c9a42a3c5b3bbc331d8accb5fe89',
+          }
+          for name, expected in files.items():
+              source = root / name
+              if source.resolve() != source or not stat.S_ISREG(source.lstat().st_mode):
+                  raise SystemExit(f'Invalid source file: {name}')
+              raw = source.read_bytes()
+              if hashlib.sha256(raw).hexdigest() != expected:
+                  raise SystemExit(f'Unreviewed source: {name}')
+              target = dest / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(raw)
+          patch_root = root.with_name('ia32-android-ui-20261222')
+          patch_files = {
+              'app/src/main/java/com/sosayon/ia32/MainActivity.java': '88df9e16a4d609e0abce8fc16ddcf38bd46b207ba2ab68cebefe9c6cff913c3d',
+              'app/src/main/assets/index.html': 'a89ee9810ac67d93ba3deeaddba116398bf3b42ec8108cd3836270dca7163c3e',
+              'app/src/main/assets/ui.mjs': 'c35f1de13254bd0df842cf018c4607d9cc3b0c448bccef2b334aff006b51d01b',
+              'tests/local.test.mjs': '53325d6b363dc9a2fe9a28c4c8c04e6e7d26a08362552adf0f2f2c78193608e6',
+          }
+          for name, expected in patch_files.items():
+              source = patch_root / name
+              if source.resolve() != source or not stat.S_ISREG(source.lstat().st_mode):
+                  raise SystemExit(f'Invalid patch file: {name}')
+              raw = source.read_bytes()
+              if hashlib.sha256(raw).hexdigest() != expected:
+                  raise SystemExit(f'Unreviewed patch: {name}')
+              (dest / name).write_bytes(raw)
+          # Reproduce Gradle's package injection; don't change tracked sources.
+          manifest = dest / 'app/src/main/AndroidManifest.xml'
+          tree = ElementTree.parse(manifest)
+          manifest_root = tree.getroot()
+          if (manifest_root.findall('uses-permission') or manifest_root.findall('uses-sdk')
+                  or 'package' in manifest_root.attrib):
+              raise SystemExit('Unexpected manifest')
+          android_ns = 'http://schemas.android.com/apk/res/android'
+          ElementTree.register_namespace('android', android_ns)
+          manifest_root.set('package', 'com.sosayon.ia32')
+          manifest_root.insert(0, ElementTree.Element('uses-sdk', {
+              '{'+android_ns+'}minSdkVersion': '28',
+              '{'+android_ns+'}targetSdkVersion': '35',
+          }))
+          tree.write(manifest, encoding='utf-8', xml_declaration=True)
+          PY
+      - name: Offline selector, UI and local workspace tests
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ia32-apk-source"
+          node --test tests/selector.test.mjs tests/ui.test.mjs tests/local.test.mjs | tee "$RUNNER_TEMP/ia32-node-tests.txt"
+          grep -Fx '# tests 26' "$RUNNER_TEMP/ia32-node-tests.txt"
+          grep -Fx '# pass 26' "$RUNNER_TEMP/ia32-node-tests.txt"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/ia32-node-tests.txt"
+      - name: Build and inspect debug APK with the image SDK
+        shell: bash
+        run: |
+          : "${ANDROID_HOME:?Android SDK required}"
+          : "${JAVA_HOME_17_X64:?Image JDK 17 required}"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          src="$RUNNER_TEMP/ia32-apk-source/app/src/main"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          platform="$ANDROID_HOME/platforms/android-35/android.jar"
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$analyzer" ]; then
+            printf 'No está el APK Analyzer preinstalado; no se publicará un APK sin verificar.\n' >&2
+            exit 1
+          fi
+          test -f "$platform"
+          for tool in aapt2 d8 zipalign apksigner; do test -x "$bt/$tool"; done
+          out="$RUNNER_TEMP/ia32-apk-out"
+          obj="$RUNNER_TEMP/ia32-apk-obj"
+          mkdir -p "$out" "$obj/classes" "$obj/dex"
+          "$JAVA_HOME/bin/javac" --release 8 -classpath "$platform" -d "$obj/classes"             "$src/java/com/sosayon/ia32/MainActivity.java"
+          "$JAVA_HOME/bin/jar" cf "$obj/classes.jar" -C "$obj/classes" .
+          "$bt/d8" --debug --min-api 28 --lib "$platform" --output "$obj/dex" "$obj/classes.jar"
+          "$bt/aapt2" link -o "$obj/unsigned.apk" -I "$platform"             --manifest "$src/AndroidManifest.xml" -A "$src/assets" --min-sdk-version 28             --target-sdk-version 35 --version-code 2 --version-name 0.2-candidato --debug-mode
+          ( cd "$obj/dex"; zip -q -j "$obj/unsigned.apk" classes.dex )
+          "$bt/zipalign" -f 4 "$obj/unsigned.apk" "$obj/aligned.apk"
+          "$JAVA_HOME/bin/keytool" -genkeypair -noprompt -storetype PKCS12             -keystore "$obj/ephemeral-debug.p12" -storepass android -keypass android             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=IA32 Debug CI"
+          "$bt/apksigner" sign --ks "$obj/ephemeral-debug.p12" --ks-key-alias androiddebugkey             --ks-pass pass:android --key-pass pass:android --out "$out/ia32-debug.apk" "$obj/aligned.apk"
+          phase='firma'
+          trap 'status=$?; printf "Verificación APK fallida: fase=%s código=%s\n" "$phase" "$status" >&2' ERR
+          printf 'Verificando firma\n'
+          "$bt/apksigner" verify --verbose "$out/ia32-debug.apk"
+          phase='alineación'
+          printf 'Verificando alineación ZIP\n'
+          "$bt/zipalign" -c -v 4 "$out/ia32-debug.apk"
+          phase='lectura badging'
+          "$bt/aapt2" dump badging "$out/ia32-debug.apk" > "$obj/badging.txt"
+          printf 'Metadatos filtrados (paquete y SDK):\n'
+          sed -nE "/^(package: name=|sdkVersion:|minSdkVersion:|targetSdkVersion:)/p" "$obj/badging.txt" | LC_ALL=C tr -cd '\11\12\15\40-\176' | cut -c1-220
+          phase='paquete'
+          grep -Fq "package: name='com.sosayon.ia32'" "$obj/badging.txt"
+          # APK Analyzer reads the compiled manifest; badging is diagnostic only.
+          phase='APK Analyzer: minSdk'
+          min_sdk=$("$analyzer" manifest min-sdk "$out/ia32-debug.apk")
+          phase='APK Analyzer: targetSdk'
+          target_sdk=$("$analyzer" manifest target-sdk "$out/ia32-debug.apk")
+          printf 'Manifiesto compilado: minSdk=%q targetSdk=%q\n' "$min_sdk" "$target_sdk"
+          phase='minSdk exacto 28'
+          test "$min_sdk" = 28
+          phase='targetSdk exacto 35'
+          test "$target_sdk" = 35
+          phase='lectura permisos'
+          "$bt/aapt2" dump permissions "$out/ia32-debug.apk" > "$obj/permissions.txt"
+          printf 'Permisos filtrados:\n'
+          sed -nE "/^(package:|uses-permission)/p" "$obj/permissions.txt" | LC_ALL=C tr -cd '\11\12\15\40-\176' | cut -c1-180
+          phase='cero permisos'
+          if grep -q 'uses-permission' "$obj/permissions.txt"; then
+            printf 'APK rechazado: declara permisos.\n' >&2
+            exit 1
+          fi
+          phase='listado APK'
+          unzip -Z1 "$out/ia32-debug.apk" > "$obj/apk-files.txt"
+          printf 'Entradas relevantes del APK:\n'
+          sed -nE "/^(AndroidManifest\.xml|classes[0-9]*\.dex|assets\/[A-Za-z0-9_.-]+)$/p" "$obj/apk-files.txt"
+          for expected in classes.dex assets/index.html assets/ui.mjs assets/selector.mjs; do
+            phase="entrada $expected"
+            grep -qxF "$expected" "$obj/apk-files.txt"
+          done
+          phase='checksum'
+          ( cd "$out"; sha256sum ia32-debug.apk > ia32-debug.apk.sha256 )
+      - name: Retain unsigned-for-production test artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ia32-android-ui-offline-debug
+          path: |
+            ${{ runner.temp }}/ia32-apk-out/ia32-debug.apk
+            ${{ runner.temp }}/ia32-apk-out/ia32-debug.apk.sha256
+          retention-days: 3
+          if-no-files-found: error
