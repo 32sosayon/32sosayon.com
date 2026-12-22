@@ -2,10 +2,11 @@
 const refPattern=/^[a-z0-9]{20}$/;
 export function validateDsn(dsn,projectRef,role) {
   if(typeof dsn!=="string"||!refPattern.test(projectRef)||!["ia32_edge_operator","ia32_edge_worker"].includes(role))throw new Error("IA32 DB config invalid");
-  let u;try{u=new URL(dsn);}catch{throw new Error("IA32 DB config invalid");}
+  if(!/^postgresql:\/\/[a-z0-9._-]+:[^@/?#\\\s]+@[a-z0-9.-]+:\d+\/postgres$/.test(dsn))throw new Error("IA32 DB config invalid");
+  let u;try{u=new URL(dsn);decodeURIComponent(u.password);}catch{throw new Error("IA32 DB config invalid");}
   let username;try{username=decodeURIComponent(u.username);}catch{throw new Error("IA32 DB config invalid");}
   const direct=u.hostname==="db."+projectRef+".supabase.co"&&u.port==="5432"&&username===role;
-  const pooler=u.hostname.endsWith(".pooler.supabase.com")&&u.port==="6543"&&username===role+"."+projectRef;
+  const pooler=/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(u.hostname)&&u.port==="6543"&&username===role+"."+projectRef;
   if(u.protocol!=="postgresql:"||(!direct&&!pooler)||!u.password||u.pathname!=="/postgres"||u.search||u.hash)throw new Error("IA32 DB config invalid");
   return dsn;
 }
@@ -46,7 +47,7 @@ export function createAdapters(config,connect,authClient) {
  const ref=new URL(config.url).hostname.split(".")[0];
  validateDsn(config.operatorDsn,ref,"ia32_edge_operator");validateDsn(config.workerDsn,ref,"ia32_edge_worker");
  // No admin URL/secret fallback. Serialized client usage avoids transaction-pooler pipelining.
- const settings=()=>({max:1,prepare:false,ssl:{rejectUnauthorized:true},connect_timeout:5,idle_timeout:20});
+ const settings=()=>({max:1,prepare:false,ssl:{rejectUnauthorized:true},connect_timeout:5,idle_timeout:20,debug:false});
  const opSql=connect(config.operatorDsn,settings()), workerSql=connect(config.workerDsn,settings());
  if(opSql===workerSql||typeof opSql?.unsafe!=="function"||typeof workerSql?.unsafe!=="function")throw new Error("IA32 role adapter invalid");
  const op=oneAtATime(opSql), worker=oneAtATime(workerSql);
