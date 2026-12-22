@@ -35,7 +35,7 @@ namespace Motor32.Performance {
    int floor=(int)Math.Min(c.MaxTriangles,Math.Max(c.MinTriangles,f.NearPreferredTriangles));
    if(slow>=c.SlowConfirm){
     if(f.TriangleBudget>floor){d.TriangleBudget=Math.Max(floor,Math.Min(f.TriangleBudget-1,(int)Math.Floor(f.TriangleBudget*(1-c.TriangleDown))));return Change(d,BudgetAction32.LowerTriangles,"sustained-slow-triangles-first");}
-    bool gpuMeasured=gd.Length>=c.MinSamples&&gd.Length>=window.Count*.8&&d.GpuP90Ms.Value>high;
+    bool gpuMeasured=gd.Length>=c.MinSamples&&gd.Length>=window.Count*.8&&d.GpuP90Ms.Value>high&&gd.Count(v=>v>high)>=Math.Ceiling(gd.Length*.75);
     if(gpuMeasured&&d.Resolution>c.MinResolution+1e-8){d.Resolution=Math.Max(c.MinResolution,d.Resolution-c.ResolutionDown);return Change(d,BudgetAction32.LowerResolution,"sustained-gpu-at-triangle-floor");}
     d.Reason=gpuMeasured?"gpu-at-minimum":"cpu-or-unknown-gpu-at-triangle-floor";return d;
    }
