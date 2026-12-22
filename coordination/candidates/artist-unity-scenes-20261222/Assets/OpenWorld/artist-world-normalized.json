@@ -1,0 +1,182 @@
+{
+  "cities": [
+    {
+      "cityId": "27gunssosa",
+      "districts": [
+        {
+          "name": "calle_inicio",
+          "style": "calle_inicio",
+          "x": -14,
+          "z": -10,
+          "ids": [
+            "rrcv00mMTlc"
+          ]
+        },
+        {
+          "name": "estacion",
+          "style": "estacion",
+          "x": -4,
+          "z": -12,
+          "ids": [
+            "a64HCsF4-V0",
+            "cAyEMwBxXKE"
+          ]
+        },
+        {
+          "name": "galeria",
+          "style": "galeria",
+          "x": 8,
+          "z": -8,
+          "ids": [
+            "KAoPNMaJowE",
+            "OjTW5J1Z4y4",
+            "T3paWqQocfg",
+            "XzELbjPYtyo",
+            "b-7_zJf8slw",
+            "b88Md27c_Zg"
+          ]
+        },
+        {
+          "name": "taller",
+          "style": "taller",
+          "x": 2,
+          "z": 10,
+          "ids": [
+            "6mInL0mc1wU",
+            "7hjmKHeyMnM",
+            "Ojhx0FXB4tE",
+            "W7GKwV4sj5w"
+          ]
+        },
+        {
+          "name": "entrada_show",
+          "style": "entrada_show",
+          "x": 15,
+          "z": 10,
+          "ids": [
+            "V6EoCOzdzpQ",
+            "gz2aaO_aH34",
+            "iDgqrrilGio",
+            "oOiogyXzDAo"
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "lafnn509",
+      "districts": [
+        {
+          "name": "barrio_rojo",
+          "style": "barrio_rojo",
+          "x": -18,
+          "z": -18,
+          "ids": [
+            "6rE374t4N7A",
+            "EZvnBQ1mYVM",
+            "_JHPaLNV9VY",
+            "kGvC3Q3Q7fQ",
+            "znQZgGILgd0"
+          ]
+        },
+        {
+          "name": "cabina_nocturna",
+          "style": "cabina_nocturna",
+          "x": -8,
+          "z": -18,
+          "ids": [
+            "R1Muc-F6bxg",
+            "UJWhZvGrWWs",
+            "lRsYx3mymGE"
+          ]
+        },
+        {
+          "name": "club_magenta",
+          "style": "club_magenta",
+          "x": 4,
+          "z": -18,
+          "ids": [
+            "8A6kyb_rg5o",
+            "RWZuW_2hPlI",
+            "VyDeNUaGnXE",
+            "W-3TfOp4sGk",
+            "XsdElHlaKCc",
+            "gDDx0LgKbms",
+            "h8nSJYuI2e0",
+            "iKqxeh79DGM"
+          ]
+        },
+        {
+          "name": "galeria_escarlata",
+          "style": "galeria_escarlata",
+          "x": 16,
+          "z": -18,
+          "ids": [
+            "AG9wpR-H_SA",
+            "BbrkDuW65qA",
+            "JWoAlVIVl_g",
+            "O-vhmHMKsgY",
+            "d2dhVzGSIoU",
+            "nd0sn4jtGNY",
+            "siIeTfYEHYo"
+          ]
+        },
+        {
+          "name": "corredor_gris",
+          "style": "corredor_gris",
+          "x": 18,
+          "z": -4,
+          "ids": [
+            "3jyzEPkpFSM",
+            "DiFFSb80etE"
+          ]
+        },
+        {
+          "name": "distrito_azul",
+          "style": "distrito_azul",
+          "x": 18,
+          "z": 10,
+          "ids": [
+            "1BlKIydpZ3g",
+            "2ddWT0u0UUo",
+            "jpADICRFNII",
+            "qH4wNnCFbuA",
+            "zKjI-jEQ_aQ"
+          ]
+        },
+        {
+          "name": "pasaje_lima",
+          "style": "pasaje_lima",
+          "x": 6,
+          "z": 18,
+          "ids": [
+            "Z0QO5ZEougg",
+            "xf2l8fv8Vic"
+          ]
+        },
+        {
+          "name": "mirador_cosmico",
+          "style": "mirador_cosmico",
+          "x": -8,
+          "z": 18,
+          "ids": [
+            "4vJjf-_j_0E",
+            "I3pnbGnQuJI",
+            "V3JOlCOJN3Y",
+            "lBX_Obw5WUs"
+          ]
+        },
+        {
+          "name": "avenida_dorada",
+          "style": "avenida_dorada",
+          "x": -20,
+          "z": 10,
+          "ids": [
+            "3qvhAQ1f7wg",
+            "SHaE9Z3YEf0",
+            "ujj5YGZs-kc"
+          ]
+        }
+      ]
+    }
+  ]
+}
