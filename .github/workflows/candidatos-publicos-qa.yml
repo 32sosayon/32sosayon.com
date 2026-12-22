@@ -1,0 +1,73 @@
+name: QA de candidatos públicos
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/candidatos-publicos-qa.yml'
+      - 'coordination/candidates/27gunssosa-retry-3d-20261222/base.html'
+      - 'coordination/candidates/27gunssosa-retry-3d-20261222/index.html'
+      - 'coordination/candidates/27gunssosa-retry-3d-20261222/retry-3d.test.mjs'
+      - 'coordination/candidates/lafnn509-audio-20261222/index.html'
+      - 'coordination/candidates/lafnn509-audio-20261222/test-audio-lafnn509.mjs'
+      - 'coordination/candidates/ia32-android-selector-20261222/selector.mjs'
+      - 'coordination/candidates/ia32-android-selector-20261222/selector.test.mjs'
+      - 'coordination/candidates/artistas-qa-20261222/pruebas.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-candidatos-publicos
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Verify reviewed bytes and stage only isolated inputs
+        shell: bash
+        run: |
+          python3 -IB - <<'PY'
+          import hashlib, os, stat
+          from pathlib import Path
+
+          root = Path.cwd()
+          staging = Path(os.environ["RUNNER_TEMP"]) / "public-qa-reviewed"
+          staging.mkdir()
+          files = {
+              "coordination/candidates/27gunssosa-retry-3d-20261222/base.html": "0d9dd0113ceaef94e0a9d61a6dc12f6e6dd5bd07199661775308dcf6c89b6792",
+              "coordination/candidates/27gunssosa-retry-3d-20261222/index.html": "a0baf2e28310010a0d66596bd13973f601a735e52133b96e406881076d13fec0",
+              "coordination/candidates/27gunssosa-retry-3d-20261222/retry-3d.test.mjs": "db389aa6eadadc6a22503348b5d6f4908f204fd4c160ba10fb6f87ffe016d688",
+              "coordination/candidates/lafnn509-audio-20261222/index.html": "ea20aa8dea5e0fc629d951ea279dd8976dcf5cb85bff36d37ad0778fadb1b9e6",
+              "coordination/candidates/lafnn509-audio-20261222/test-audio-lafnn509.mjs": "194047cad9b03c5d4305872e5a286a0e3cdf7b6c2c4109cad15bb7bf07e7cee0",
+              "coordination/candidates/ia32-android-selector-20261222/selector.mjs": "5dc4c286cb81c3ba4a01f737303f286a61343cb36a4bf32d4eeff3799a21f488",
+              "coordination/candidates/ia32-android-selector-20261222/selector.test.mjs": "df45fdd1545ea153fb8cc86f2392491028200d1bcc7dcec81fed10c70f4adf7e",
+              "coordination/candidates/artistas-qa-20261222/pruebas.mjs": "7e51e02ead8d4bb880bfbc277d79813f8415d2a04e725ba71bdd53969b41d891",
+          }
+          for name, expected in files.items():
+              source = root / name
+              if source.resolve() != source or not stat.S_ISREG(source.lstat().st_mode):
+                  raise SystemExit(f"Candidate is not a regular file: {name}")
+              raw = source.read_bytes()
+              if hashlib.sha256(raw).hexdigest() != expected:
+                  raise SystemExit(f"Candidate requires a new review: {name}")
+              out = staging / Path(name).relative_to("coordination/candidates")
+              out.parent.mkdir(parents=True, exist_ok=True)
+              out.write_bytes(raw)
+          PY
+      - name: Exercise four offline regression suites
+        shell: bash
+        run: |
+          unset NODE_OPTIONS NODE_PATH
+          cd "$RUNNER_TEMP/public-qa-reviewed"
+          node --test 27gunssosa-retry-3d-20261222/retry-3d.test.mjs
+          node --test lafnn509-audio-20261222/test-audio-lafnn509.mjs
+          node --test ia32-android-selector-20261222/selector.test.mjs
+          node artistas-qa-20261222/pruebas.mjs 27gunssosa-retry-3d-20261222/index.html lafnn509-audio-20261222/index.html
