@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IA32 Offline</title>
+<style>body{font:1rem system-ui,sans-serif;background:#111b29;color:#e8f6ff;margin:1rem}section{margin-top:1.2rem}select{font:inherit;min-height:44px} button,textarea{font:inherit;margin:.4rem 0;min-height:44px} textarea{display:block;box-sizing:border-box;width:100%} li{overflow-wrap:anywhere;white-space:pre-wrap} button{cursor:pointer}p,li{line-height:1.55}</style>
+<script type="module" src="ui.mjs"></script></head>
+<body><main><h1>IA32 Offline</h1>
+<p>Base sin motor de inferencia. No se envían datos ni se descargan modelos.</p>
+<label>Capacidad <select id="mode"><option value="text">Texto</option><option value="vision">Visión</option></select></label>
+<section aria-labelledby="memory-heading"><h2 id="memory-heading">Memoria</h2><p id="memory">Esperando datos de Android.</p></section>
+<section aria-labelledby="state-heading"><h2 id="state-heading">Estado</h2><p id="state" role="status"></p><ul id="models"></ul></section>
+<section aria-labelledby="chat-heading">
+<h2 id="chat-heading">Chat privado · demostración</h2>
+<p>Solo notas y confirmaciones locales. No hay respuesta de IA.</p>
+<form id="chat-form"><label for="chat-text">Mensaje</label><textarea id="chat-text" maxlength="600" rows="2" required></textarea>
+<button type="submit">Anotar en el chat</button></form><ol id="chat-history"></ol></section>
+<section aria-labelledby="tasks-heading">
+<h2 id="tasks-heading">Encargos locales</h2>
+<p>Solo borradores. No se envían, ejecutan ni programan.</p>
+<form id="task-form"><label for="task-text">Encargo</label><textarea id="task-text" maxlength="600" rows="2" required></textarea>
+<button type="submit">Agregar borrador</button></form><ul id="task-list"></ul></section>
+<section aria-labelledby="privacy-heading">
+<h2 id="privacy-heading">Datos en este teléfono</h2>
+<label><input id="persist" type="checkbox"> Recordar mensajes y borradores al cerrar</label>
+<p>Al activar, se guardan solo en el almacenamiento privado de la app. No se sincronizan ni se cifran aparte.</p>
+<button id="clear-local" type="button">Borrar mensajes y encargos…</button><div id="confirm-clear" hidden>
+<p>¿Borrar todos los mensajes y borradores de IA32?</p>
+<button id="clear-yes" type="button">Sí, borrar</button>
+<button id="clear-no" type="button">Cancelar</button>
+</div><p id="local-status" role="status"></p>
+</section></main></body></html>
