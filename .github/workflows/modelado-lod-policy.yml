@@ -1,0 +1,22 @@
+name: Modelado triangle budget
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/modelado-lod-policy.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Check adaptive distance, hysteresis, budgets and real sampled LOD measurements
+        working-directory: coordination/candidates/modelado-lod-policy-20261222
+        run: |
+          dotnet restore --configfile NuGet.Config
+          dotnet run --no-restore --configuration Release | tee /tmp/lod-checks.txt
+          grep -Fx '15/15 LOD policy checks' /tmp/lod-checks.txt
