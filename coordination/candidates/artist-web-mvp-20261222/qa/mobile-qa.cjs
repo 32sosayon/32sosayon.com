@@ -247,15 +247,18 @@ async function fnMission(page,spec){
  let route;
  try {
   route=await page.evaluate(()=>{
-   let previous=0,sequence=[];
-   for(let i=0;i<120;i++){
-    window.RutaFN.stepForTest(1);
+   let previous=0,sequence=[],seconds=0;
+   while(seconds<120){
+    const dt=previous===3?.25:1;
+    window.RutaFN.stepForTest(dt);seconds+=dt;
     const s=window.RutaFN.state();
     if(s.checkpoints<previous||s.checkpoints>previous+1)throw Error('checkpoint skipped/regressed');
     if(s.checkpoints>previous){previous=s.checkpoints;sequence.push(previous)}
-    if(s.checkpoints===3||s.phase==='won'||s.phase==='error')return {sequence,state:s,seconds:i+1};
+    // Third checkpoint is z=32, finish is z>=40. Drive to braking point (~38),
+    // not brake immediately at checkpoint 3 and stop short of authored finish.
+    if((s.checkpoints===3&&s.pos.z>=37.8)||s.phase==='won'||s.phase==='error')return {sequence,state:s,seconds};
    }
-   return {sequence,state:window.RutaFN.state(),seconds:120};
+   return {sequence,state:window.RutaFN.state(),seconds};
   });
  } finally {await page.keyboard.up('w')}
  assert.deepEqual(route.sequence,[1,2,3],'route did not collect all checkpoints in order');
