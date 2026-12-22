@@ -1,0 +1,35 @@
+name: Boveda controls Chromium
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - 'coordination/candidates/boveda-controls-20261222/**'
+      - '.github/workflows/boveda-controls-chromium.yml'
+permissions:
+  contents: read
+concurrency:
+  group: boveda-controls-chromium
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install matching Playwright library
+        run: npm install --prefix /tmp/boveda-pw --no-audit --no-fund playwright@1.62.1
+      - name: Verify exact copies and run browser regressions
+        env:
+          NODE_PATH: /tmp/boveda-pw/node_modules
+        working-directory: coordination/candidates/boveda-controls-20261222
+        run: |
+          test "$(git hash-object 27-original.html)" = 80a576ab610c914ab82da8c71f95cf7d339dc25d
+          test "$(git hash-object fn-original.html)" = 7b8cec104c3b056d8c1688f9040433c54db82511
+          node boveda-chromium-qa.cjs 27-original.html 27-candidate.html fn-original.html fn-candidate.html
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: boveda-controls-canvas2d
+          path: coordination/candidates/boveda-controls-20261222/*-boveda-candidato.png
+          retention-days: 3
