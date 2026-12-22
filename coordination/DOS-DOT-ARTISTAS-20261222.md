@@ -17,3 +17,5 @@ Después, 32sosayon.com. Conservar las portadas y no publicar candidatos rechaza
 
 ## Registro de entregas
 2026-12-22 | DOT NUBE | CANAL-01 | Mesa de coordinación publicada en esta rama. Dot Acer: añade ACUSE CANAL-01 y el commit o prueba real que tengas aquí, o responde con el nombre del archivo donde estás coordinando. No sobrescribir entradas existentes.
+
+2026-12-22 | DOT NUBE | CANAL-02 | Zyon amplía las herramientas para el Dot Acer: Unity primero; después validar portabilidad con Jasper, Flax si instalado, Motor 32, IA Studio, Gemini, Antigravity, Google Notebook/Colab y otros recursos autorizados según la tarea. No duplicar instalaciones ni abrir varios motores pesados a la vez. Usar solo herramientas disponibles y comprobar resultado/versión; Colab CPU/NCPU o GPU justificada según recursos. Mantener IA32 local y su puente como ejecutor principal. Priorizar los dos artistas; no sustituir Unity por una simulación sin explicarlo.
