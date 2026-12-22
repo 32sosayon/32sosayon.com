@@ -1,0 +1,6 @@
+# LaFnn509 · reparación aislada de la portada
+Entrada real: [32sosayon/lafnn509/index.html](https://github.com/32sosayon/lafnn509/blob/main/index.html), blob Git `bc835f2476b331910f4f8b5111afcbe07c055522`. `index.original.html` coincide byte a byte con ese blob; `index.html` y `audio-lafnn509.patch` son candidatos locales, no cambios en Git o en el sitio público.
+
+Reproducido con la lógica real embebida: un toque antes de `onReady` anunciaba que había sonido aunque el iframe todavía no lo había confirmado, y la API no reaplicaba la última selección explícita. La portada inicial conservaba el origen GitHub Pages en otros hosts. El candidato conserva la última intención, la aplica una vez cuando el reproductor está listo y visible, muestra preparación hasta recibir `PLAYING`, respeta `onAutoplayBlocked` y recalcula el origen tanto en la portada como en enlaces elegidos. No se modifica el visor 3D ni hay cambios a 27gunssosa.
+
+`node test-audio-lafnn509.mjs`: 7 casos con el script real y DOM/YouTube simulados. `node test-audio-lafnn509.mjs index.original.html`: 6 regresiones detectadas. No se probó playback de la iframe en un navegador real ni se publicó. Esto repara la portada, no el juego Fuga Sonora de AI Studio del que no se obtuvo exportación.
