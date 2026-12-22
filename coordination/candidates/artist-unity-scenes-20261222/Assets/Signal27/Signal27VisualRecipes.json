@@ -1,0 +1,276 @@
+{
+  "items": [
+    {
+      "id": "rrcv00mMTlc",
+      "zone": "calle_inicio",
+      "recipe": "wire_street",
+      "body": "#0A090D",
+      "albedo": "#B89F80",
+      "accent": "#3D3C39",
+      "parts": [
+        "pole",
+        "cable",
+        "hood_volume"
+      ],
+      "sourceSha256": "33bc24abec2ee039c43b1a9e16b223b71dacce80880510789e238f473b323c8c",
+      "vertical": true,
+      "evidence": "imagen vertical, noche, cables aéreos, sudadera clara y jockey; figura genérica, sin recrear rostro ni emoji comercial"
+    },
+    {
+      "id": "KAoPNMaJowE",
+      "zone": "galeria",
+      "recipe": "rose_display",
+      "body": "#19030C",
+      "albedo": "#A15C70",
+      "accent": "#591635",
+      "parts": [
+        "plinth",
+        "rounded_prop",
+        "backlight"
+      ],
+      "sourceSha256": "3954cc57ee344f450c7b14c683c37f3eefcc3ed4671c55eb04a1b3d892b1988d",
+      "vertical": false,
+      "evidence": "magenta y utilería rosa"
+    },
+    {
+      "id": "b88Md27c_Zg",
+      "zone": "galeria",
+      "recipe": "chrome_violet",
+      "body": "#0F0417",
+      "albedo": "#443740",
+      "accent": "#83777C",
+      "parts": [
+        "metal_baffle",
+        "ribbed_frame",
+        "backlight"
+      ],
+      "sourceSha256": "c9824da7658ade33e912ac782005398c554b2855d7c35bc1d637ef57f7007c65",
+      "vertical": false,
+      "evidence": "negro, violeta y grafismo cromado"
+    },
+    {
+      "id": "cAyEMwBxXKE",
+      "zone": "estacion",
+      "recipe": "fuel_canopy",
+      "body": "#050D0B",
+      "albedo": "#0B2723",
+      "accent": "#63977A",
+      "parts": [
+        "column",
+        "canopy",
+        "light_strip"
+      ],
+      "sourceSha256": "55030b7e7174159dfe31d319e0d2497f2bc0115af5199bc944808c0dfcf4f564",
+      "vertical": false,
+      "evidence": "marquesina nocturna, luz verde y ámbar, espacio de espera y servicio"
+    },
+    {
+      "id": "V6EoCOzdzpQ",
+      "zone": "entrada_show",
+      "recipe": "brass_entry",
+      "body": "#160F0A",
+      "albedo": "#402F1D",
+      "accent": "#B79762",
+      "parts": [
+        "portal",
+        "brass_panels",
+        "spot_slot"
+      ],
+      "sourceSha256": "a6ef455dfef5d41665979ad6fde5d7efe0e663f15c3e6596c97bf2a580062636",
+      "vertical": false,
+      "evidence": "collage dorado"
+    },
+    {
+      "id": "XzELbjPYtyo",
+      "zone": "galeria",
+      "recipe": "red_margin",
+      "body": "#140308",
+      "albedo": "#583C3D",
+      "accent": "#0B0006",
+      "parts": [
+        "scrim",
+        "offset_sign",
+        "backlight"
+      ],
+      "sourceSha256": "39efe0e1b78c851d8a9beb5d2e93a68b4fd1bbe70ec22619e51065d54d2e861c",
+      "vertical": false,
+      "evidence": "rojo oscuro y composición borrosa"
+    },
+    {
+      "id": "6mInL0mc1wU",
+      "zone": "taller",
+      "recipe": "warm_workbench",
+      "body": "#2C2925",
+      "albedo": "#786658",
+      "accent": "#ABA78C",
+      "parts": [
+        "bench",
+        "storage",
+        "hood_volume"
+      ],
+      "sourceSha256": "160bf68e67603eeef455088e3e1a44a345719fbc8675bb44bb02a7e2fb9eb396",
+      "vertical": false,
+      "evidence": "interior cálido y figura de ropa azul genérica"
+    },
+    {
+      "id": "Ojhx0FXB4tE",
+      "zone": "taller",
+      "recipe": "blue_lockers",
+      "body": "#213860",
+      "albedo": "#E3DBC9",
+      "accent": "#898791",
+      "parts": [
+        "tall_frame",
+        "locker",
+        "vertical_strip"
+      ],
+      "sourceSha256": "ab3d7b702f966864512e0dbff522590344007fbfed4e37c0d3c2a57967dcc16e",
+      "vertical": false,
+      "evidence": "azul sobre fondo claro"
+    },
+    {
+      "id": "gz2aaO_aH34",
+      "zone": "entrada_show",
+      "recipe": "violet_threshold",
+      "body": "#261D39",
+      "albedo": "#715E96",
+      "accent": "#A08CC6",
+      "parts": [
+        "portal",
+        "stacked_rail",
+        "light_strip"
+      ],
+      "sourceSha256": "91a6cddf30517abb849a1324e70e8a5fcf6b59e8c4e589ab8906500d81ff63af",
+      "vertical": false,
+      "evidence": "estructura iluminada, violeta oscuro"
+    },
+    {
+      "id": "7hjmKHeyMnM",
+      "zone": "taller",
+      "recipe": "cream_coatrack",
+      "body": "#222320",
+      "albedo": "#DEDCD1",
+      "accent": "#A29F94",
+      "parts": [
+        "coat_rack",
+        "metal_loop",
+        "wall_panel"
+      ],
+      "sourceSha256": "e1624c000e5466694053b143cdbd31753f743b4da0aedba13fe1e3f99f4022c3",
+      "vertical": false,
+      "evidence": "fondo crema, vestuario oscuro, metal del collar; utilería sin rostro"
+    },
+    {
+      "id": "T3paWqQocfg",
+      "zone": "galeria",
+      "recipe": "black_showcase",
+      "body": "#080F0E",
+      "albedo": "#695852",
+      "accent": "#1A1E1B",
+      "parts": [
+        "recess",
+        "plinth",
+        "red_slot"
+      ],
+      "sourceSha256": "4d91b7ce8620a7edd537fd5b2b6c71b7359bfc4110ac1c6b7bba3fe08800eca5",
+      "vertical": false,
+      "evidence": "negro con acentos rojos y escaparate contrastado"
+    },
+    {
+      "id": "b-7_zJf8slw",
+      "zone": "galeria",
+      "recipe": "abstract_collage",
+      "body": "#3E2625",
+      "albedo": "#745752",
+      "accent": "#CE9B7E",
+      "parts": [
+        "offset_tiles",
+        "red_slot",
+        "case"
+      ],
+      "sourceSha256": "ecf6de073ef2143704ab1a3775aca3dcbf41ae3f3cc222b93af33855951a72d4",
+      "vertical": false,
+      "evidence": "collage de muñeco y marcas rojas, cartel abstracto original"
+    },
+    {
+      "id": "a64HCsF4-V0",
+      "zone": "estacion",
+      "recipe": "silver_vehicle",
+      "body": "#483435",
+      "albedo": "#9F767A",
+      "accent": "#590407",
+      "parts": [
+        "unbranded_chassis",
+        "wheel",
+        "red_slot"
+      ],
+      "sourceSha256": "a3cbcbb616180310c3f0a5bf63d8b794192c19e10b0e616b07c324432893c29f",
+      "vertical": false,
+      "evidence": "vehículo plateado y fondo rojo"
+    },
+    {
+      "id": "W7GKwV4sj5w",
+      "zone": "taller",
+      "recipe": "oblique_corner",
+      "body": "#1D1D19",
+      "albedo": "#A7A08F",
+      "accent": "#6E6C61",
+      "parts": [
+        "angled_wall",
+        "narrow_frame",
+        "coat_rack"
+      ],
+      "sourceSha256": "6285cb386a89391d29fe1d3862fe61cf2fc62e98efbbec36b6a21540adde1506",
+      "vertical": true,
+      "evidence": "encuadre vertical, rincón con pared azul gris y ángulo oblicuo"
+    },
+    {
+      "id": "OjTW5J1Z4y4",
+      "zone": "galeria",
+      "recipe": "magenta_rhythm",
+      "body": "#050003",
+      "albedo": "#A56984",
+      "accent": "#BF0D6B",
+      "parts": [
+        "drum_machine",
+        "panels",
+        "light_strip"
+      ],
+      "sourceSha256": "f08719f7fbacfa4838c6b0f597ce38f35aba94f9c6ec85e276e0e3f998293d00",
+      "vertical": false,
+      "evidence": "magenta plano, trazo cómic; adaptar grafismo a objetos de música, no escena violenta"
+    },
+    {
+      "id": "oOiogyXzDAo",
+      "zone": "entrada_show",
+      "recipe": "reflective_lobby",
+      "body": "#766959",
+      "albedo": "#C7BCAA",
+      "accent": "#ACA392",
+      "parts": [
+        "portal",
+        "polished_tile",
+        "vertical_strip"
+      ],
+      "sourceSha256": "61f2237ad55973f2d6529ef160f10f4129bf2945b60483de36562bb4193544a5",
+      "vertical": false,
+      "evidence": "interior estrecho claro, reflejo, luces verticales verdes y rojas"
+    },
+    {
+      "id": "iDgqrrilGio",
+      "zone": "entrada_show",
+      "recipe": "tight_violet",
+      "body": "#080709",
+      "albedo": "#4B423E",
+      "accent": "#776575",
+      "parts": [
+        "tight_frame",
+        "ribbed_frame",
+        "backlight"
+      ],
+      "sourceSha256": "cc1ac362bf220ae4d8456f1f063563992266279c001b6566cfe283f08f75a85a",
+      "vertical": true,
+      "evidence": "encuadre cerrado vertical, negro y grafismo violeta"
+    }
+  ]
+}
