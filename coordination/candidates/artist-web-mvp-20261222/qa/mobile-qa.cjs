@@ -178,8 +178,12 @@ async function inputQA(page,context,spec){
  await page.keyboard.down('w');
  await waitState(page,spec,spec.pressed,'keyboard before blur');
  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
- await waitState(page,spec,s=>spec.clear(s),'blur handler clears held input');
+ const blurred=await waitState(page,spec,s=>spec.clear(s),'blur handler clears held input');
  await page.keyboard.up('w');
+ // Both real vertical slices intentionally pause on blur, not just release keys.
+ assert(spec.paused(blurred),'blur must protect gameplay by pausing');
+ await page.locator('#pause').click();
+ await waitState(page,spec,s=>!spec.paused(s)&&spec.clear(s),'explicit resume after blur');
  await page.keyboard.down('w');
  await waitState(page,spec,spec.pressed,'keyboard before pause');
  await page.locator('#pause').click();
