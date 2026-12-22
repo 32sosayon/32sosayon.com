@@ -6,9 +6,13 @@ import assert from 'node:assert/strict';
 const source=await readFile(new URL('./index.html',import.meta.url),'utf8');
 const corrupt=source.replace(/(const payload=')([A-Za-z0-9+/])/,(_,p,v)=>p+(v==='A'?'B':'A'));
 assert.notEqual(source,corrupt);
+// Only the synthetic damaged test document receives a matching CSP pin, so the internal APK integrity gate can execute.
+const damagedScript=corrupt.match(/<script>([\s\S]*?)<\/script>/)[1];
+const pin=createHash('sha256').update(damagedScript).digest('base64');
+const damaged=corrupt.replace(/script-src 'sha256-[^']+'/,`script-src 'sha256-${pin}'`);
 const server=createServer((req,res)=>{
  if(req.url==='/favicon.ico'){res.writeHead(204);res.end();return;}
- if(req.url==='/'||req.url==='/damaged'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(req.url==='/'?source:corrupt);return}
+ if(req.url==='/'||req.url==='/damaged'||req.url==='/csp-blocked'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(req.url==='/'?source:req.url==='/damaged'?damaged:corrupt);return}
  res.writeHead(404);res.end();
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -33,6 +37,9 @@ try{
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.goto(origin+'/damaged');
  await page.waitForFunction(()=>document.querySelector('#download-status').textContent.includes('No se pudo verificar'));
+ assert.equal(await page.locator('#download-apk').getAttribute('href'),null);
+ assert.equal(await page.locator('#download-apk').getAttribute('aria-disabled'),'true');
+ await page.goto(origin+'/csp-blocked');
  assert.equal(await page.locator('#download-apk').getAttribute('href'),null);
  assert.equal(await page.locator('#download-apk').getAttribute('aria-disabled'),'true');
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
