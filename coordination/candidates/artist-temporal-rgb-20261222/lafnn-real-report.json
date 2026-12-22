@@ -1,0 +1,15 @@
+{
+  "admitted": 5065,
+  "depth_reject": 16196,
+  "color_reject": 12931,
+  "changed_pixels": 4978,
+  "preserved_mirror_pixels": 3525,
+  "preserved_invalid_pixels": 12111,
+  "input_resolution": [
+    320,
+    180
+  ],
+  "source_calibrated": true,
+  "source_hashes_verified": true,
+  "scope": "real Blender frames, RGB filter only; no denoised reference for claimed quality"
+}
