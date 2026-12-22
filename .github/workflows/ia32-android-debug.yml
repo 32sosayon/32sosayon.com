@@ -59,10 +59,17 @@ jobs:
           # Reproduce Gradle's package injection; don't change tracked sources.
           manifest = dest / 'app/src/main/AndroidManifest.xml'
           tree = ElementTree.parse(manifest)
-          if tree.getroot().findall('uses-permission') or 'package' in tree.getroot().attrib:
+          manifest_root = tree.getroot()
+          if (manifest_root.findall('uses-permission') or manifest_root.findall('uses-sdk')
+                  or 'package' in manifest_root.attrib):
               raise SystemExit('Unexpected manifest')
-          ElementTree.register_namespace('android', 'http://schemas.android.com/apk/res/android')
-          tree.getroot().set('package', 'com.sosayon.ia32')
+          android_ns = 'http://schemas.android.com/apk/res/android'
+          ElementTree.register_namespace('android', android_ns)
+          manifest_root.set('package', 'com.sosayon.ia32')
+          manifest_root.insert(0, ElementTree.Element('uses-sdk', {
+              '{'+android_ns+'}minSdkVersion': '28',
+              '{'+android_ns+'}targetSdkVersion': '35',
+          }))
           tree.write(manifest, encoding='utf-8', xml_declaration=True)
           PY
       - name: Offline selector tests
