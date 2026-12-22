@@ -1,0 +1,7 @@
+{
+  "overlap_pixels": 19221,
+  "mae_rgb_hi_vs_low_without": 0.032525903551160855,
+  "mae_rgb_hi_vs_low_baked": 0.0264992027714785,
+  "mae_low_changed_by_bake": 0.017947349933504785,
+  "note": "Single fixed-angle CPU Cycles 8 samples no denoise; not proof all-angle or Unity visual quality."
+}
