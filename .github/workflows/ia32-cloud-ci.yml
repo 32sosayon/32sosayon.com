@@ -1,0 +1,101 @@
+name: IA32 candidate tests
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/ia32-cloud-ci.yml'
+      - 'coordination/candidates/ia32-api-20261222/api_adapters32.py'
+      - 'coordination/candidates/ia32-api-20261222/api_free_router32.py'
+      - 'coordination/candidates/ia32-api-20261222/api_integracion32.py'
+      - 'coordination/candidates/ia32-api-20261222/test_api_adapters32.py'
+      - 'coordination/candidates/ia32-api-20261222/test_api_free_router32.py'
+      - 'coordination/candidates/ia32-api-20261222/test_api_integracion32.py'
+      - 'coordination/candidates/ia32-cloud-20261222/cloud_ia32.py'
+      - 'coordination/candidates/ia32-cloud-20261222/test_cloud_ia32.py'
+      - 'coordination/candidates/ia32-colmena-20261222/colmena100.py'
+      - 'coordination/candidates/ia32-colmena-20261222/test_colmena100.py'
+      - 'coordination/candidates/ia32-cloudflare-20261222/worker.mjs'
+      - 'coordination/candidates/ia32-cloudflare-20261222/worker.test.mjs'
+      - 'coordination/candidates/ia32-cloudflare-20261222/schema.sql'
+      - 'coordination/candidates/ia32-workers-ai-20261222/worker.mjs'
+      - 'coordination/candidates/ia32-workers-ai-20261222/test_worker.mjs'
+      - 'coordination/candidates/ia32-workers-ai-20261222/wrangler.jsonc'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ia32-candidate-live-dev
+  cancel-in-progress: true
+
+jobs:
+  ia32:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@v6.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Stage only matching reviewed candidate bytes
+        shell: bash
+        run: |
+          python -IB - <<'PY'
+          import hashlib, os, stat
+          from pathlib import Path
+          root=Path.cwd()
+          stage=Path(os.environ['RUNNER_TEMP'])/'ia32-reviewed'
+          stage.mkdir(exist_ok=False)
+          files={
+              'ia32-api-20261222/api_adapters32.py': '4e1364e7deaa40b3d99e21c13373bf4c770dc808b11420eab5c520089f9faf2f',
+              'ia32-api-20261222/api_free_router32.py': '65b2ef74d80fda47bacda8799f70a9f0ce68e00242f877d42d7c89eba68e993d',
+              'ia32-api-20261222/api_integracion32.py': '9c13dd3405b363077478b5b52e90653043d599d649fbd370c5e1195ebe7a1c4a',
+              'ia32-api-20261222/test_api_adapters32.py': 'e9e16624dd464da0b78c46e0ac90ac5c345c8fc304d7c045d8fecffdaae32e8b',
+              'ia32-api-20261222/test_api_free_router32.py': '41fb3ea6358f722575fad2dfe1f142c510208f15c444d1ab7853e60508fbf08e',
+              'ia32-api-20261222/test_api_integracion32.py': 'e7eaa98170990d337b027f844a1b77659b40c1f81c3952fe607ef2dda94e4212',
+              'ia32-cloud-20261222/cloud_ia32.py': '5bac2cff2498c45bf6eab34a8b4289917368d0092c38b3cfa604612fd997677e',
+              'ia32-cloud-20261222/test_cloud_ia32.py': '8b5b5dbf13ef642456822192d4765949c102ccae6592b78caa0bff48a14468b8',
+              'ia32-colmena-20261222/colmena100.py': '9401a113649a8aa28a44e9123222cf36c4255137be173fd54afa2df7fce47329',
+              'ia32-colmena-20261222/test_colmena100.py': '9b6654c7b8ef8099a445c68d6e5f1fcbd898a178a818f4fc0315950789b7de8c',
+              'ia32-cloudflare-20261222/worker.mjs': '85ad4cddd4be7940d99af69e0869df50f962779af37c26e4d93c9d5ec9e7ba64',
+              'ia32-cloudflare-20261222/worker.test.mjs': '3ecde55092426cd95af26d9c6ad908eec58d5941ca392e50955f1a2fc3828d35',
+              'ia32-cloudflare-20261222/schema.sql': 'f435585609ca14d217a24e602599f159b27810c77c50d2ea0e0602872db2b242',
+              'ia32-workers-ai-20261222/worker.mjs': 'b06b17e6db862013f28c1b992f9016a9d703246430c6e815b390770cee21d165',
+              'ia32-workers-ai-20261222/test_worker.mjs': 'd2312b93aca2c4b7eab3acaab32cc7d0be255f3d3ba8580ddb73591f29067c34',
+              'ia32-workers-ai-20261222/wrangler.jsonc': 'b38830831ec2945dfa15457802ca457896a53942d5847750c4f6dd53c5af1337',
+          }
+          for name, expected in files.items():
+              source=root/'coordination'/'candidates'/name
+              if source.resolve()!=source or not stat.S_ISREG(source.lstat().st_mode):
+                  raise SystemExit(f'Not a regular candidate file: {name}')
+              raw=source.read_bytes()
+              if hashlib.sha256(raw).hexdigest()!=expected:
+                  raise SystemExit(f'Unreviewed bytes: {name}')
+              target=stage/name
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(raw)
+          PY
+      - name: IA32 Python suites
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ia32-reviewed/ia32-api-20261222"
+          python -EBs -m unittest -q test_api_adapters32 test_api_free_router32 test_api_integracion32
+          cd "$RUNNER_TEMP/ia32-reviewed/ia32-cloud-20261222"
+          python -EBs -m unittest -q test_cloud_ia32
+          cd "$RUNNER_TEMP/ia32-reviewed/ia32-colmena-20261222"
+          python -EBs -m unittest -q test_colmena100
+      - name: IA32 Node suites
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ia32-reviewed/ia32-cloudflare-20261222"
+          node --test worker.test.mjs
+          cd "$RUNNER_TEMP/ia32-reviewed/ia32-workers-ai-20261222"
+          node --test test_worker.mjs
