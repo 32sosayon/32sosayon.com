@@ -36,3 +36,5 @@ jobs:
       - name: Verified mobile download, loopback only
         working-directory: coordination/candidates/ia32-apk04-web-download-20261222
         run: node --test download.test.mjs && node smoke.mjs
+
+# Integrity-gate and CSP rejection tests use distinct fixtures.
