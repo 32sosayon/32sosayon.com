@@ -1,0 +1,22 @@
+name: Artist frame budget governor
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/artist-frame-budget-governor.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Validate measured-budget hysteresis, triangle-first and no blind resolution cut
+        working-directory: coordination/candidates/artist-frame-governor-20261222
+        run: |
+          dotnet restore --configfile NuGet.Config
+          dotnet run --no-restore --configuration Release | tee /tmp/governor-checks.txt
+          grep -Fx '10/10 Governor checks' /tmp/governor-checks.txt
