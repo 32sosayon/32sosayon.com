@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'com.sosayon.ia32'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.sosayon.ia32'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '0.1-candidato'
+    }
+}
