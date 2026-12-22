@@ -1,0 +1,57 @@
+name: IA32 queue Postgres 17 disposable fixture
+on:
+  push:
+    branches: ['coordination/live-dev']
+    paths: ['.github/workflows/ia32-supabase-queue-fixture.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ia32-supabase-queue-fixture
+  cancel-in-progress: false
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-fixture-only
+          POSTGRES_DB: fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fixture"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - name: Checkout immutable reviewed candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 87cde9e69450da60fe890b1d85b6aaacfc301344
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify exact reviewed file blobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object coordination/candidates/ia32-supabase-20261222/schema.sql)" = "145f3ed1ba4047b0f154ac6c699a031373134cbf"
+          test "$(git hash-object coordination/candidates/ia32-supabase-access-20261222/candidate.sql)" = "a91043502db6897eef2d578e753e3b5047835abf"
+          test "$(git hash-object coordination/candidates/ia32-supabase-access-20261222/fixture.sql)" = "7bf916fbe64c5d08ef750faee2e4d66d971dfdb3"
+          echo "3 file blobs matched"
+      - name: PostgreSQL 17 transaction and fixture
+        shell: bash
+        env:
+          CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          cid="$CONTAINER_ID"
+          test -n "$cid"
+          pg() { docker exec -i "$cid" psql --no-psqlrc -v ON_ERROR_STOP=1 -U postgres -d fixture "$@"; }
+          pg --command "SELECT current_setting('server_version') AS version"
+          pg -Atc "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999;" | grep -Fx t
+          pg -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
+          pg < coordination/candidates/ia32-supabase-20261222/schema.sql
+          pg < coordination/candidates/ia32-supabase-access-20261222/candidate.sql
+          pg < coordination/candidates/ia32-supabase-access-20261222/fixture.sql
+          echo "PostgreSQL 17 migration and fixture passed"
