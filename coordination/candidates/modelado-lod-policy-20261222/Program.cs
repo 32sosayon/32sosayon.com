@@ -20,8 +20,8 @@ public static class Program {
  var tie=LodPolicy32.Select(new[]{S("z",101),S("a",101)},400);Check(tie.Decisions[0].Id=="a"&&tie.Decisions[0].Selected==2&&tie.Decisions[1].Selected==-1,"stable ID tie independent order");
  var fade=LodPolicy32.Select(new[]{S("a",15,prev:2)},1600);var ongoing=LodPolicy32.Select(new[]{S("a",15,prev:1,retiring:2)},1600);var snap=One(S("a",15,prev:2),1200);Check(fade.TotalTriangles==1600&&fade.Decisions[0].FadeFrom==2&&ongoing.TotalTriangles==1600&&ongoing.Decisions[0].FadeFrom==2&&snap.FadeFrom==-1,"fade reserved across frames/snap");
  var bad=S("a",10);bad.Levels[2]=new LodLevel(400,-.1);var unknown=S("u",101);unknown.Levels[1]=new LodLevel(1200,Double.PositiveInfinity);unknown.Levels[2]=new LodLevel(400,Double.PositiveInfinity);Check(Throws(()=>One(bad))&&Throws(()=>LodPolicy32.Select(new[]{S("x",2),S("x",4)},100))&&One(unknown).Selected==0&&One(unknown,1200).Selected==-1,"invalid and unknown-error fallback");
- var actual=S("modelado",10,LodPolicy32.Focal(720,60));actual.Levels=new[]{new LodLevel(5408,0),new LodLevel(1200,0.014646*1.25),new LodLevel(400,0.028321*1.25)};Check(One(actual).Selected==1,"real sampled candidate + safety factor, medium distance");
+ var actual=S("modelado",11,LodPolicy32.Focal(720,60));actual.Levels=new[]{new LodLevel(5408,0),new LodLevel(1200,0.014646*1.25),new LodLevel(400,0.028321*1.25)};Check(One(actual).Selected==1,"real sampled candidate + safety factor, medium distance");
  actual.Distance=20;Check(One(actual).Selected==2,"real sampled candidate farther");
  actual.Distance=3;Check(One(actual).Selected==0,"real sampled candidate near high coverage");
- Console.WriteLine(n+"/"+n+" LOD policy checks");}
+ Check(LodPolicy32.Select(new[]{S("a",15,prev:2)},1600,new LodSettings{ReserveFades=false}).Decisions[0].FadeFrom==-1,"no dual rendering in hard-budget runtime");Console.WriteLine(n+"/"+n+" LOD policy checks");}
 }
