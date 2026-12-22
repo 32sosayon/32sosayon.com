@@ -1,0 +1,68 @@
+name: IA32 Edge isolated Deno check
+'on':
+  push:
+    branches: ['coordination/live-dev']
+    paths: ['.github/workflows/ia32-edge-deno-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ia32-edge-deno-check
+  cancel-in-progress: false
+jobs:
+  isolated-check:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Checkout exact reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 09b0a6d0e32787a79873e70bd67843575bbfa560
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify exact reviewed source blobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd coordination/candidates/ia32-edge-http-20261222
+          test "$(git hash-object edge-handler.mjs)" = d68a3f336be7df31659292b6b222feb72c33c8e7
+          test "$(git hash-object edge-handler.test.mjs)" = 30a91beb0fb66e8ecc4a26de2a919360e2491662
+          test "$(git hash-object edge-adapters.mjs)" = ea2ce32a5b80b4521e8165c204580e484b54046e
+          test "$(git hash-object edge-adapters.test.mjs)" = 3b54940f057d00c142cf8cf5c115ff50b4e98fd9
+          test "$(git hash-object index.ts)" = 31ec76317900e7fa396e4a72472fac519ab78df3
+          echo '5 reviewed source blobs matched'
+      - name: Forty-two offline HTTP and adapter mocks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd coordination/candidates/ia32-edge-http-20261222
+          node --version
+          cat edge-handler.mjs edge-handler.test.mjs | env -i PATH="$PATH" HOME="$RUNNER_TEMP" node --test-reporter=tap --input-type=module | tee "$RUNNER_TEMP/ia32-handler.log"
+          grep -Fx '# tests 34' "$RUNNER_TEMP/ia32-handler.log"
+          grep -Fx '# pass 34' "$RUNNER_TEMP/ia32-handler.log"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/ia32-handler.log"
+          cat edge-adapters.mjs edge-adapters.test.mjs | env -i PATH="$PATH" HOME="$RUNNER_TEMP" node --test-reporter=tap --input-type=module | tee "$RUNNER_TEMP/ia32-adapters.log"
+          grep -Fx '# tests 8' "$RUNNER_TEMP/ia32-adapters.log"
+          grep -Fx '# pass 8' "$RUNNER_TEMP/ia32-adapters.log"
+          grep -Fx '# fail 0' "$RUNNER_TEMP/ia32-adapters.log"
+      - name: Setup pinned Deno on disposable runner
+        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
+        with:
+          deno-version: '2.9.8'
+          cache: false
+      - name: Deno type check and generate lock candidate for review
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd coordination/candidates/ia32-edge-http-20261222
+          deno --version
+          lock="$RUNNER_TEMP/ia32-deno.lock"
+          clean_deno() { env -i PATH="$PATH" HOME="$RUNNER_TEMP" DENO_DIR="$RUNNER_TEMP/ia32-deno-cache" DENO_NO_PROMPT=1 CI=true NPM_CONFIG_REGISTRY=https://registry.npmjs.org deno "$@"; }
+          clean_deno check --no-config --node-modules-dir=none --lock="$lock" --frozen=false index.ts
+          test -s "$lock"
+          sha256sum "$lock"
+          echo 'LOCK_CANDIDATE_BEGIN'
+          cat "$lock"
+          echo 'LOCK_CANDIDATE_END'
+          clean_deno check --no-config --node-modules-dir=none --lock="$lock" --frozen --cached-only index.ts
+          echo 'Deno type check passed; lock candidate still requires review'
