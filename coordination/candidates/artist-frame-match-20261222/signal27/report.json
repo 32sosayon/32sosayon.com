@@ -1,0 +1,29 @@
+{
+  "portrait_render": "actual Blender Cycles CPU 202x360 16 samples 1 thread",
+  "full_canvas": "compose actual rendered portrait into 640x360 black letterbox matching original visible area height, no original pixels reused",
+  "reference": "rrcv00mMTlc exact visible framing reference; authored approximate, no identity/face/logo",
+  "camera_relative_fixture": "fictional clothing shapes, nonidentifying graphic; not scanned person",
+  "notes": "Scene source intact. This is a composition study, not Unity, not final gameplay asset.",
+  "reference_crop_stats": {
+    "upper_third_dark_fraction": 0.9993975903614458,
+    "whole_dark_fraction": 0.5000286861732645,
+    "yellow_fraction": 0.07119908204245554,
+    "lower_third_median_rgb": [
+      160,
+      133,
+      118
+    ]
+  },
+  "authored_render_stats": {
+    "upper_third_dark_fraction": 1.0,
+    "whole_dark_fraction": 0.5989959839357429,
+    "yellow_fraction": 0.04165232358003442,
+    "lower_third_median_rgb": [
+      205,
+      196,
+      188
+    ]
+  },
+  "full_canvas_sha256": "9e9bc8dc9b21fe6fc562bf4c6022556cda087e0f3ce2a8df8aad5881fd6dd12c",
+  "visual_review": "Sky, cable diagonal, crop and pale fictional hoodie match main compositional motifs; cap/torso stylized and not photoreal; graphical face original and lighter than reference. No unknown surfaces inferred."
+}
