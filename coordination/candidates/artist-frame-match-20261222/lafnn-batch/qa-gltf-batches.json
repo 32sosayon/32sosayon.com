@@ -1,0 +1,251 @@
+{
+  "source_sha256": "265b6a637e7a6c34edcc3be79fd12bed48bc52d51761867bd666b6fcfdbdb7b4",
+  "optimized_sha256": "67582e5b2981c43bfcdd07321f7c6fd22482a13e95353e2d5f53b5bf6e814bca",
+  "source_bytes": 2133900,
+  "optimized_bytes": 2137604,
+  "source_mesh_objects": 245,
+  "static_source_nodes": 237,
+  "new_mesh_objects": 31,
+  "static_groups": 23,
+  "dynamic_meshes": 8,
+  "triangles": 29916,
+  "static_triangles": 27644,
+  "dynamic_triangles": 2272,
+  "preserved_nonmesh_nodes": 11,
+  "max_world_position_rounding_m": 9.5367431640625e-07,
+  "max_world_normal_component_rounding": 2.976788049391388e-08,
+  "uv_exact": true,
+  "material_definitions_exact": true,
+  "groups": [
+    {
+      "name": "Static_00_distant_mat0",
+      "sector": "distant",
+      "source_meshes": 24,
+      "triangles": 4512,
+      "material": 0,
+      "max_position_rounding_m": 9.387731552124023e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_01_distant_mat4",
+      "sector": "distant",
+      "source_meshes": 4,
+      "triangles": 464,
+      "material": 4,
+      "max_position_rounding_m": 9.164214134216309e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_02_distant_mat8",
+      "sector": "distant",
+      "source_meshes": 3,
+      "triangles": 36,
+      "material": 8,
+      "max_position_rounding_m": 6.854534149169922e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_03_distant_mat9",
+      "sector": "distant",
+      "source_meshes": 2,
+      "triangles": 376,
+      "material": 9,
+      "max_position_rounding_m": 9.5367431640625e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_04_distant_mat10",
+      "sector": "distant",
+      "source_meshes": 56,
+      "triangles": 2080,
+      "material": 10,
+      "max_position_rounding_m": 9.5367431640625e-07,
+      "max_normal_component_rounding": 2.976788049391388e-08,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_05_distant_mat11",
+      "sector": "distant",
+      "source_meshes": 3,
+      "triangles": 564,
+      "material": 11,
+      "max_position_rounding_m": 4.76837158203125e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_06_distant_mat12",
+      "sector": "distant",
+      "source_meshes": 29,
+      "triangles": 5452,
+      "material": 12,
+      "max_position_rounding_m": 8.493661880493164e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_07_distant_mat13",
+      "sector": "distant",
+      "source_meshes": 3,
+      "triangles": 564,
+      "material": 13,
+      "max_position_rounding_m": 9.5367431640625e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_08_distant_mat14",
+      "sector": "distant",
+      "source_meshes": 3,
+      "triangles": 564,
+      "material": 14,
+      "max_position_rounding_m": 7.152557373046875e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_09_distant_mat15",
+      "sector": "distant",
+      "source_meshes": 2,
+      "triangles": 376,
+      "material": 15,
+      "max_position_rounding_m": 9.387731552124023e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_10_near_mat0",
+      "sector": "near",
+      "source_meshes": 18,
+      "triangles": 3384,
+      "material": 0,
+      "max_position_rounding_m": 4.023313522338867e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_11_near_mat4",
+      "sector": "near",
+      "source_meshes": 6,
+      "triangles": 696,
+      "material": 4,
+      "max_position_rounding_m": 2.3469328880310059e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_12_near_mat5",
+      "sector": "near",
+      "source_meshes": 1,
+      "triangles": 12,
+      "material": 5,
+      "max_position_rounding_m": 1.4901161193847656e-08,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_13_near_mat6",
+      "sector": "near",
+      "source_meshes": 2,
+      "triangles": 376,
+      "material": 6,
+      "max_position_rounding_m": 1.1920928955078125e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_14_near_mat7",
+      "sector": "near",
+      "source_meshes": 2,
+      "triangles": 376,
+      "material": 7,
+      "max_position_rounding_m": 1.043081283569336e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_15_near_mat8",
+      "sector": "near",
+      "source_meshes": 4,
+      "triangles": 48,
+      "material": 8,
+      "max_position_rounding_m": 2.682209014892578e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_16_near_mat9",
+      "sector": "near",
+      "source_meshes": 3,
+      "triangles": 564,
+      "material": 9,
+      "max_position_rounding_m": 3.5762786865234375e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_17_near_mat10",
+      "sector": "near",
+      "source_meshes": 42,
+      "triangles": 1560,
+      "material": 10,
+      "max_position_rounding_m": 3.5762786865234375e-07,
+      "max_normal_component_rounding": 2.976788049391388e-08,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_18_near_mat11",
+      "sector": "near",
+      "source_meshes": 6,
+      "triangles": 1128,
+      "material": 11,
+      "max_position_rounding_m": 1.9371509552001953e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_19_near_mat12",
+      "sector": "near",
+      "source_meshes": 18,
+      "triangles": 3384,
+      "material": 12,
+      "max_position_rounding_m": 4.76837158203125e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_20_near_mat13",
+      "sector": "near",
+      "source_meshes": 2,
+      "triangles": 376,
+      "material": 13,
+      "max_position_rounding_m": 2.384185791015625e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_21_near_mat14",
+      "sector": "near",
+      "source_meshes": 1,
+      "triangles": 188,
+      "material": 14,
+      "max_position_rounding_m": 3.5762786865234375e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    },
+    {
+      "name": "Static_22_near_mat15",
+      "sector": "near",
+      "source_meshes": 3,
+      "triangles": 564,
+      "material": 15,
+      "max_position_rounding_m": 1.6391277313232422e-07,
+      "max_normal_component_rounding": 0.0,
+      "uv_exact": true
+    }
+  ]
+}
