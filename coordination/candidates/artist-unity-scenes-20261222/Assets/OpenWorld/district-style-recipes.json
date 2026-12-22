@@ -1,0 +1,257 @@
+{
+  "styles": [
+    {
+      "city": "27gunssosa",
+      "districtStyle": "calle_inicio",
+      "minFloors": 2,
+      "maxFloors": 3,
+      "floorHeight": 3.1,
+      "windowSpacing": 2.5,
+      "facadeHex": "#3D3C39",
+      "windowHex": "#B89F80",
+      "roofHex": "#3D3C39",
+      "visualCue": "street cable at night",
+      "referenceIds": [
+        "rrcv00mMTlc"
+      ]
+    },
+    {
+      "city": "27gunssosa",
+      "districtStyle": "estacion",
+      "minFloors": 1,
+      "maxFloors": 2,
+      "floorHeight": 3.3,
+      "windowSpacing": 2.8,
+      "facadeHex": "#0B2723",
+      "windowHex": "#63977A",
+      "roofHex": "#0B2723",
+      "visualCue": "canopy amber and green",
+      "referenceIds": [
+        "cAyEMwBxXKE",
+        "a64HCsF4-V0"
+      ]
+    },
+    {
+      "city": "27gunssosa",
+      "districtStyle": "galeria",
+      "minFloors": 2,
+      "maxFloors": 4,
+      "floorHeight": 3,
+      "windowSpacing": 2.2,
+      "facadeHex": "#A15C70",
+      "windowHex": "#BF0D6B",
+      "roofHex": "#BF0D6B",
+      "visualCue": "magenta violet red gallery facades",
+      "referenceIds": [
+        "KAoPNMaJowE",
+        "b88Md27c_Zg",
+        "XzELbjPYtyo",
+        "T3paWqQocfg",
+        "b-7_zJf8slw",
+        "OjTW5J1Z4y4"
+      ]
+    },
+    {
+      "city": "27gunssosa",
+      "districtStyle": "taller",
+      "minFloors": 1,
+      "maxFloors": 2,
+      "floorHeight": 3.1,
+      "windowSpacing": 2.4,
+      "facadeHex": "#222320",
+      "windowHex": "#213860",
+      "roofHex": "#222320",
+      "visualCue": "warm cream and blue workshop",
+      "referenceIds": [
+        "6mInL0mc1wU",
+        "Ojhx0FXB4tE",
+        "7hjmKHeyMnM",
+        "W7GKwV4sj5w"
+      ]
+    },
+    {
+      "city": "27gunssosa",
+      "districtStyle": "entrada_show",
+      "minFloors": 2,
+      "maxFloors": 4,
+      "floorHeight": 3.3,
+      "windowSpacing": 2.5,
+      "facadeHex": "#4B423E",
+      "windowHex": "#B79762",
+      "roofHex": "#4B423E",
+      "visualCue": "violet and amber entry",
+      "referenceIds": [
+        "V6EoCOzdzpQ",
+        "gz2aaO_aH34",
+        "oOiogyXzDAo",
+        "iDgqrrilGio"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "barrio_rojo",
+      "minFloors": 2,
+      "maxFloors": 3,
+      "floorHeight": 3,
+      "windowSpacing": 2.5,
+      "facadeHex": "#68171B",
+      "windowHex": "#6E0F11",
+      "roofHex": "#68171B",
+      "visualCue": "red residential street and warm streetlights",
+      "referenceIds": [
+        "6rE374t4N7A",
+        "_JHPaLNV9VY",
+        "znQZgGILgd0",
+        "EZvnBQ1mYVM",
+        "kGvC3Q3Q7fQ"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "cabina_nocturna",
+      "minFloors": 1,
+      "maxFloors": 2,
+      "floorHeight": 3.1,
+      "windowSpacing": 2.5,
+      "facadeHex": "#2B1D21",
+      "windowHex": "#6C3156",
+      "roofHex": "#2B1D21",
+      "visualCue": "dark garage and red-blue car light",
+      "referenceIds": [
+        "UJWhZvGrWWs",
+        "lRsYx3mymGE",
+        "R1Muc-F6bxg"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "club_magenta",
+      "minFloors": 2,
+      "maxFloors": 4,
+      "floorHeight": 3.2,
+      "windowSpacing": 2.5,
+      "facadeHex": "#794F4A",
+      "windowHex": "#D5347C",
+      "roofHex": "#794F4A",
+      "visualCue": "magenta club and metallic reflections",
+      "referenceIds": [
+        "iKqxeh79DGM",
+        "W-3TfOp4sGk",
+        "h8nSJYuI2e0",
+        "RWZuW_2hPlI",
+        "XsdElHlaKCc",
+        "8A6kyb_rg5o",
+        "VyDeNUaGnXE",
+        "gDDx0LgKbms"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "galeria_escarlata",
+      "minFloors": 2,
+      "maxFloors": 4,
+      "floorHeight": 3,
+      "windowSpacing": 2.5,
+      "facadeHex": "#9A1C1C",
+      "windowHex": "#C51513",
+      "roofHex": "#9A1C1C",
+      "visualCue": "scarlet gallery and triangular light",
+      "referenceIds": [
+        "O-vhmHMKsgY",
+        "JWoAlVIVl_g",
+        "BbrkDuW65qA",
+        "d2dhVzGSIoU",
+        "AG9wpR-H_SA",
+        "siIeTfYEHYo",
+        "nd0sn4jtGNY"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "corredor_gris",
+      "minFloors": 2,
+      "maxFloors": 3,
+      "floorHeight": 3,
+      "windowSpacing": 2.5,
+      "facadeHex": "#1B2022",
+      "windowHex": "#1B2022",
+      "roofHex": "#1B2022",
+      "visualCue": "monochrome corridor",
+      "referenceIds": [
+        "DiFFSb80etE",
+        "3jyzEPkpFSM"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "distrito_azul",
+      "minFloors": 5,
+      "maxFloors": 8,
+      "floorHeight": 3.3,
+      "windowSpacing": 2.6,
+      "facadeHex": "#5B76AC",
+      "windowHex": "#335CA5",
+      "roofHex": "#0E1122",
+      "visualCue": "blue skyline",
+      "referenceIds": [
+        "1BlKIydpZ3g",
+        "zKjI-jEQ_aQ",
+        "2ddWT0u0UUo",
+        "jpADICRFNII",
+        "qH4wNnCFbuA"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "pasaje_lima",
+      "minFloors": 1,
+      "maxFloors": 3,
+      "floorHeight": 3,
+      "windowSpacing": 2.3,
+      "facadeHex": "#2F3E0F",
+      "windowHex": "#6CAE26",
+      "roofHex": "#0B1D05",
+      "visualCue": "lime-violet portal",
+      "referenceIds": [
+        "Z0QO5ZEougg",
+        "xf2l8fv8Vic"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "mirador_cosmico",
+      "minFloors": 1,
+      "maxFloors": 2,
+      "floorHeight": 3.5,
+      "windowSpacing": 2.8,
+      "facadeHex": "#1B539D",
+      "windowHex": "#1B539D",
+      "roofHex": "#0F1737",
+      "visualCue": "blue moon plaza",
+      "referenceIds": [
+        "I3pnbGnQuJI",
+        "lBX_Obw5WUs",
+        "V3JOlCOJN3Y",
+        "4vJjf-_j_0E"
+      ]
+    },
+    {
+      "city": "lafnn509",
+      "districtStyle": "avenida_dorada",
+      "minFloors": 3,
+      "maxFloors": 5,
+      "floorHeight": 3.3,
+      "windowSpacing": 2.6,
+      "facadeHex": "#1F1812",
+      "windowHex": "#AD862E",
+      "roofHex": "#1F1812",
+      "visualCue": "golden monumental corridor",
+      "referenceIds": [
+        "SHaE9Z3YEf0",
+        "ujj5YGZs-kc",
+        "3qvhAQ1f7wg"
+      ]
+    }
+  ],
+  "note": "Measured image colors select representative swatches; color from lighting is not physical albedo. Authored height and windows are proposals inspired by cues, not measured architecture."
+}
