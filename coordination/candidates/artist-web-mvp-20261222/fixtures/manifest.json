@@ -1,0 +1,71 @@
+{
+  "schema": "artist-web-qa-fixtures.v1",
+  "entries": [
+    {
+      "dest": "signal/tile.glb",
+      "bytes": 1598316,
+      "sha256": "f2f0c042a91deac9ed083fbe98c98d09c76beb652d4a8a8f515ec770578d2cca",
+      "gzip_bytes": 916012,
+      "gzip_sha256": "1231a4523aec460bce6459c790334fdd8a0a73ec889ef62b63a1805d7d7dfa33",
+      "parts": [
+        "asset00-000.b64",
+        "asset00-001.b64",
+        "asset00-002.b64",
+        "asset00-003.b64",
+        "asset00-004.b64",
+        "asset00-005.b64",
+        "asset00-006.b64"
+      ]
+    },
+    {
+      "dest": "signal/manifest.json",
+      "bytes": 55347,
+      "sha256": "fb94e8377d4461619f13b88f01bb687dff5e310430661d353da8676debdd9426",
+      "gzip_bytes": 3869,
+      "gzip_sha256": "35ce60c3d379206c9819f22b60085c0ab73e39893119a7c605bcebe497b58e49",
+      "parts": [
+        "asset01-000.b64"
+      ]
+    },
+    {
+      "dest": "fn/route.glb",
+      "bytes": 405572,
+      "sha256": "8f0e1709d2ba0ca055373c54911643c613dabf171376934c2ffc94c01ff88a8f",
+      "gzip_bytes": 135448,
+      "gzip_sha256": "53bed2aed76c5173902794adf91f6ed8de91f148dac6d0ddad32d4f361502253",
+      "parts": [
+        "asset02-000.b64"
+      ]
+    },
+    {
+      "dest": "fn/car.glb",
+      "bytes": 24952,
+      "sha256": "0e7eb854eeb85f2402e67711f4dea71142983c4ae1870f463ac148277f1077eb",
+      "gzip_bytes": 4491,
+      "gzip_sha256": "eb7d9f1fdc83c375461e9e02c8bdf279b9856ea4fa39793ae92ccc31e0605eae",
+      "parts": [
+        "asset03-000.b64"
+      ]
+    },
+    {
+      "dest": "fn/mirror.glb",
+      "bytes": 99128,
+      "sha256": "28e5e52511369b81c1ad4ccda0a4e3e4b9e06bc74f830d92c508ef96fb90322e",
+      "gzip_bytes": 22889,
+      "gzip_sha256": "0ee5c79626502ea9c0609ebeecdc67a714f2dbf271771a339f07b6ce9abe8c62",
+      "parts": [
+        "asset04-000.b64"
+      ]
+    },
+    {
+      "dest": "fn/collision.json",
+      "bytes": 37815,
+      "sha256": "a88119db1a3ebc83c735032cc4d52059c97c688b6ff43a94b4be831cfb54b84f",
+      "gzip_bytes": 3974,
+      "gzip_sha256": "9cd12f50c35b54e782a4a131d9db932328c61333241e1dbe642c5b686a71a15b",
+      "parts": [
+        "asset05-000.b64"
+      ]
+    }
+  ]
+}
