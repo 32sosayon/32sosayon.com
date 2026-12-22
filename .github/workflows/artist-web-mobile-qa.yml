@@ -1,0 +1,58 @@
+name: Artist WebGL2 mobile QA
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - 'coordination/candidates/artist-web-mvp-20261222/**'
+      - '.github/workflows/artist-web-mobile-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: artist-web-mobile-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CANDIDATE: coordination/candidates/artist-web-mvp-20261222
+      IA32_SWIFTSHADER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Materialize exact candidate assets into runner temporary directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$CANDIDATE/signal/index.html"
+          test -f "$CANDIDATE/fn/index.template.html"
+          mkdir -p "$RUNNER_TEMP/artist-mvp/signal" "$RUNNER_TEMP/artist-mvp/fn"
+          cp -R "$CANDIDATE/signal/." "$RUNNER_TEMP/artist-mvp/signal/"
+          cp -R "$CANDIDATE/fn/." "$RUNNER_TEMP/artist-mvp/fn/"
+          python3 "$CANDIDATE/qa/decode_fixtures.py" "$CANDIDATE/fixtures/manifest.json" "$RUNNER_TEMP/artist-mvp"
+          if test -f "$CANDIDATE/fn/game.js"; then python3 "$CANDIDATE/qa/build_fn.py" "$RUNNER_TEMP/artist-mvp/fn"; fi
+      - name: Install pinned Playwright and matching Chromium only on disposable runner
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/artist-qa-deps"
+          npm install --prefix "$RUNNER_TEMP/artist-qa-deps" --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/artist-qa-deps/node_modules/.bin/playwright" install chromium
+      - name: Harness helper tests
+        run: node --test "$CANDIDATE/qa/harness.test.cjs"
+      - name: Actual WebGL2 and mobile controls (software GL; not hardware FPS)
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/artist-qa-deps/node_modules"
+          if test -f "$RUNNER_TEMP/artist-mvp/fn/index.html"; then
+            node "$CANDIDATE/qa/mobile-qa.cjs" "$RUNNER_TEMP/artist-mvp/signal" "$RUNNER_TEMP/artist-mvp/fn"
+          else
+            echo "Ruta FN source pending; only Signal QA runs"
+            node "$CANDIDATE/qa/mobile-qa.cjs" signal "$RUNNER_TEMP/artist-mvp/signal"
+          fi
+      - name: Preserve report and real canvas screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artist-web-mobile-qa
+          path: coordination/candidates/artist-web-mvp-20261222/qa/artifacts/
+          if-no-files-found: warn
+          retention-days: 3
