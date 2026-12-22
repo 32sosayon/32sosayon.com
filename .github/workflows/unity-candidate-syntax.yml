@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
           persist-credentials: false
-      - name: Parse with Csharp 7.3 in both legacy and new input configurations
+      - name: Parse with pinned .NET8 Roslyn, Csharp 7.3 in both legacy and new input configurations
         working-directory: coordination/candidates/unity-syntax-gate-20261222
         run: |
           dotnet restore --configfile NuGet.Config
