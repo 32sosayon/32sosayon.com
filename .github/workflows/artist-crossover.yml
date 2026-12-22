@@ -1,0 +1,24 @@
+name: Artist crossover logic
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - 'coordination/candidates/artist-crossover-20261222/**'
+      - '.github/workflows/artist-crossover.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Validate four crossover mini-missions against both real cores
+        working-directory: coordination/candidates/artist-crossover-20261222
+        shell: bash
+        run: |
+          dotnet restore --configfile NuGet.Config
+          dotnet run --no-restore --configuration Release | tee /tmp/crossover-checks.txt
+          grep -Fx '16 crossover checks' /tmp/crossover-checks.txt
