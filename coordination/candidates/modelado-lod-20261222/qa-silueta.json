@@ -1,0 +1,189 @@
+{
+  "source": {
+    "file": "mesh.glb",
+    "sha256": "8f58fbd0f295d595422382b222f3bf13dfac816717bdd5a2bbb42a393c019c0c",
+    "bytes": 131016,
+    "triangles": 5408,
+    "vertices": 2706,
+    "color_channels": 3,
+    "bbox": [
+      [
+        -0.09362047910690308,
+        -0.5085415840148926,
+        -0.4156518876552582
+      ],
+      [
+        0.5356655120849609,
+        0.5357761383056641,
+        0.5337026119232178
+      ]
+    ]
+  },
+  "lods": [
+    {
+      "file": "lod-1200-compact.glb",
+      "sha256": "b11379046940af7514ec4bf85e4a240afde46905bce8819df4f5d4656f61d253",
+      "bytes": 22644,
+      "triangles": 1200,
+      "vertices": 602,
+      "color_channels": 3,
+      "bbox": [
+        [
+          -0.09411296248435974,
+          -0.5119367241859436,
+          -0.4151967465877533
+        ],
+        [
+          0.5373082756996155,
+          0.5357761383056641,
+          0.5337026119232178
+        ]
+      ],
+      "target": 1200,
+      "blender_intermediate_bytes": 138036,
+      "views": [
+        {
+          "view": "Frente",
+          "iou": 0.9876039667306462,
+          "coverage": 0.9916485987312295,
+          "area_ratio": 0.995743997430338
+        },
+        {
+          "view": "Perfil",
+          "iou": 0.9814207009729223,
+          "coverage": 0.9897742049887693,
+          "area_ratio": 0.998285849391181
+        },
+        {
+          "view": "Tres cuartos",
+          "iou": 0.9831694848604011,
+          "coverage": 0.9891596771641082,
+          "area_ratio": 0.9952524133565438
+        },
+        {
+          "view": "Contrapicado",
+          "iou": 0.9669027845627748,
+          "coverage": 0.9774074074074074,
+          "area_ratio": 0.9882716049382716
+        }
+      ],
+      "bbox_extent_relative_error": [
+        0.0033930791541934013,
+        0.0032510035671293736,
+        0.0004794216074515134
+      ],
+      "accepted_silhouette": true,
+      "recommended": true
+    },
+    {
+      "file": "lod-400-compact.glb",
+      "sha256": "da855f702271bcd47d85b72f6352cc464f560f8a2ed2d261a907862eceaca277",
+      "bytes": 8244,
+      "triangles": 400,
+      "vertices": 202,
+      "color_channels": 3,
+      "bbox": [
+        [
+          -0.09188418835401535,
+          -0.5104370713233948,
+          -0.41056138277053833
+        ],
+        [
+          0.5417072772979736,
+          0.5330374240875244,
+          0.5212649703025818
+        ]
+      ],
+      "target": 400,
+      "blender_intermediate_bytes": 46832,
+      "views": [
+        {
+          "view": "Frente",
+          "iou": 0.971102418775445,
+          "coverage": 0.9768730426403276,
+          "area_ratio": 0.982815385850799
+        },
+        {
+          "view": "Perfil",
+          "iou": 0.9558909218039856,
+          "coverage": 0.9696772668164085,
+          "area_ratio": 0.9840997753871616
+        },
+        {
+          "view": "Tres cuartos",
+          "iou": 0.9687868543124459,
+          "coverage": 0.9749960436777971,
+          "area_ratio": 0.981405285646463
+        },
+        {
+          "view": "Contrapicado",
+          "iou": 0.9418066715364013,
+          "coverage": 0.9550617283950618,
+          "area_ratio": 0.9691358024691358
+        }
+      ],
+      "bbox_extent_relative_error": [
+        0.006841852329671383,
+        0.0008074999786913395,
+        0.0184632558375597
+      ],
+      "accepted_silhouette": true,
+      "recommended": true
+    },
+    {
+      "file": "lod-120-compact.glb",
+      "sha256": "8bbd2604af815c47b8b1f7aa8fb3350663028d1dd9aabe98acf22e9ca29e6246",
+      "bytes": 3192,
+      "triangles": 120,
+      "vertices": 62,
+      "color_channels": 3,
+      "bbox": [
+        [
+          -0.09045181423425674,
+          -0.511011004447937,
+          -0.387063592672348
+        ],
+        [
+          0.5347302556037903,
+          0.5301072001457214,
+          0.5142500400543213
+        ]
+      ],
+      "target": 120,
+      "blender_intermediate_bytes": 14900,
+      "views": [
+        {
+          "view": "Frente",
+          "iou": 0.9396681749622926,
+          "coverage": 0.9505340078695896,
+          "area_ratio": 0.9620974865494258
+        },
+        {
+          "view": "Perfil",
+          "iou": 0.8946086956521739,
+          "coverage": 0.9121645584584466,
+          "area_ratio": 0.9317886274973401
+        },
+        {
+          "view": "Tres cuartos",
+          "iou": 0.9156588660279567,
+          "coverage": 0.9226143377116632,
+          "area_ratio": 0.9302104763411932
+        },
+        {
+          "view": "Contrapicado",
+          "iou": 0.8732666103943084,
+          "coverage": 0.894074074074074,
+          "area_ratio": 0.9179012345679012
+        }
+      ],
+      "bbox_extent_relative_error": [
+        0.006521516479551792,
+        0.0030637967865914106,
+        0.0506037175655365
+      ],
+      "accepted_silhouette": false,
+      "recommended": false
+    }
+  ]
+}
