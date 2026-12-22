@@ -1,0 +1,18 @@
+{
+  "input_high_triangles": 5408,
+  "output_low_triangles": 1200,
+  "bake": "Cycles CPU tangent, selected-to-active",
+  "texture_size": [
+    256,
+    256
+  ],
+  "uv_covered_pixels": 27476,
+  "black_pixels": 0,
+  "nonneutral_pixels": 24728,
+  "unitlike_pixels": 27476,
+  "input_color": "original vertex colors kept, no new albedo/PBR maps",
+  "glb_bytes": 142288,
+  "normal_map_bytes": 75894,
+  "glb_sha256": "483b1ffa1fb6f0836fcc39c045b921585246a46ba3626a42a1830a3cbc8b2a87",
+  "limitations": "Not Unity-tested; normal map restores shading only, not silhouettes or physical properties. Different neutral Lit material replaces input unlit for geometric normal response."
+}
