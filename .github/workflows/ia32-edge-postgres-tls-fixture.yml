@@ -1,0 +1,81 @@
+name: IA32 Edge Postgres isolated TLS fixture
+'on':
+  push:
+    branches: ['coordination/live-dev']
+    paths: ['.github/workflows/ia32-edge-postgres-tls-fixture.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ia32-edge-postgres-tls-fixture
+  cancel-in-progress: false
+jobs:
+  tls-fixture:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 802e40f46f92a836d5ee1827a1ff863996a4b7a5
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
+        with:
+          deno-version: '2.9.8'
+          cache: false
+      - name: Verify exact reviewed inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=coordination/candidates/ia32-edge-http-20261222
+          test "$(git hash-object "$src/deno.lock.candidate")" = c9b969160110527a59e09c6ace8423cecf2855af
+          test "$(sha256sum "$src/deno.lock.candidate" | cut -d' ' -f1)" = 3de00686c98c6438ddb18be915182e41d5b7b9b29ea641c44933403e2f1009ad
+          test "$(git hash-object "$src/edge-adapters.mjs")" = ea2ce32a5b80b4521e8165c204580e484b54046e
+          test "$(git hash-object coordination/candidates/ia32-supabase-20261222/schema.sql)" = 145f3ed1ba4047b0f154ac6c699a031373134cbf
+          test "$(git hash-object coordination/candidates/ia32-supabase-access-20261222/candidate.sql)" = a91043502db6897eef2d578e753e3b5047835abf
+          test "$(git hash-object "$src/fixture-postgres-tls.ts")" = c86b3267b5f52bcf3fd1ca2d9eae67680a86480b
+      - name: Disposable PostgreSQL with ephemeral TLS CA and verified driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/coordination/candidates/ia32-edge-http-20261222"
+          tlsdir="$(mktemp -d "$RUNNER_TEMP/ia32-tls.XXXXXX")"
+          cid=''
+          trap 'if [ -n "$cid" ]; then docker rm -f "$cid" >/dev/null || true; fi; rm -rf "$tlsdir"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=IA32 disposable test CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout "$tlsdir/ca.key" -out "$tlsdir/ca.crt" >/dev/null 2>&1
+          openssl req -newkey rsa:2048 -nodes -subj '/CN=ia32-good.test' -keyout "$tlsdir/server.key" -out "$tlsdir/server.csr" >/dev/null 2>&1
+          printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' 'subjectAltName=DNS:ia32-good.test' > "$tlsdir/server.ext"
+          openssl x509 -req -in "$tlsdir/server.csr" -CA "$tlsdir/ca.crt" -CAkey "$tlsdir/ca.key" -CAcreateserial -days 1 -sha256 -extfile "$tlsdir/server.ext" -out "$tlsdir/server.crt" >/dev/null 2>&1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=IA32 unrelated test CA' -addext 'basicConstraints=critical,CA:TRUE' -keyout "$tlsdir/bad-ca.key" -out "$tlsdir/bad-ca.crt" >/dev/null 2>&1
+          printf '127.0.0.1 ia32-good.test ia32-wrong.test\n' | sudo tee -a /etc/hosts >/dev/null
+          cid="$(docker run -d -p 127.0.0.1:54329:5432 -e POSTGRES_PASSWORD=fixture-admin-local -e POSTGRES_DB=fixture postgres:17.12)"
+          ready() { for _ in $(seq 1 40); do if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres -d fixture >/dev/null 2>&1; then return 0; fi; sleep 1; done; return 1; }
+          ready
+          pg() { docker exec -i -u postgres "$cid" psql --no-psqlrc -v ON_ERROR_STOP=1 -U postgres -d fixture "$@"; }
+          docker cp "$tlsdir/server.crt" "$cid:/tmp/ia32-server.crt"
+          docker cp "$tlsdir/server.key" "$cid:/tmp/ia32-server.key"
+          docker exec -u root "$cid" chown postgres:postgres /tmp/ia32-server.key /tmp/ia32-server.crt
+          docker exec -u root "$cid" chmod 600 /tmp/ia32-server.key
+          pg -c "ALTER SYSTEM SET ssl_cert_file='/tmp/ia32-server.crt'"
+          pg -c "ALTER SYSTEM SET ssl_key_file='/tmp/ia32-server.key'"
+          pg -c "ALTER SYSTEM SET ssl='on'"
+          docker exec -i -u postgres "$cid" sh -ceu 'cat > "$PGDATA/pg_hba.conf"' <<'HBA'
+          local all all trust
+          hostssl fixture all 0.0.0.0/0 scram-sha-256
+          hostnossl all all 0.0.0.0/0 reject
+          hostssl fixture all ::/0 scram-sha-256
+          hostnossl all all ::/0 reject
+          HBA
+          docker restart "$cid" >/dev/null
+          ready
+          pg -Atc "SHOW ssl" | grep -Fx on
+          pg -Atc "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -Fx t
+          pg -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;'
+          pg < "$GITHUB_WORKSPACE/coordination/candidates/ia32-supabase-20261222/schema.sql"
+          pg < "$GITHUB_WORKSPACE/coordination/candidates/ia32-supabase-access-20261222/candidate.sql"
+          pg -c "ALTER ROLE ia32_edge_operator LOGIN PASSWORD 'fixture-operator-local'; ALTER ROLE ia32_edge_worker LOGIN PASSWORD 'fixture-worker-local'"
+          lock="$src/deno.lock.candidate"
+          clean_deno() { env -i PATH="$PATH" HOME="$RUNNER_TEMP" DENO_DIR="$RUNNER_TEMP/ia32-tls-deno-cache" DENO_NO_PROMPT=1 CI=true NPM_CONFIG_REGISTRY=https://registry.npmjs.org IA32_TLS_FIXTURE_DIR="$tlsdir" deno "$@"; }
+          clean_deno check --no-config --node-modules-dir=none --lock="$lock" --frozen "$src/fixture-postgres-tls.ts"
+          clean_deno run --no-config --node-modules-dir=none --lock="$lock" --frozen --cached-only --allow-env --allow-read="$tlsdir" --allow-net=ia32-good.test:54329,ia32-wrong.test:54329 "$src/fixture-postgres-tls.ts"
+          echo 'TLS fixture complete; no cloud auth or deploy'
