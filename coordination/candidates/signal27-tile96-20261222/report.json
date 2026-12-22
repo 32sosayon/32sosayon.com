@@ -1,0 +1,63 @@
+{
+  "catalog_observed": [
+    {
+      "id": "rrcv00mMTlc",
+      "title": "LO K SIENTE",
+      "zone": "calle_inicio",
+      "visual_reference": "imagen vertical, noche, cables a\u00e9reos, sudadera clara y jockey; figura gen\u00e9rica, sin recrear rostro ni emoji comercial",
+      "verified_image": {
+        "size": [
+          480,
+          360
+        ],
+        "sha256": "33bc24abec2ee039c43b1a9e16b223b71dacce80880510789e238f473b323c8c"
+      }
+    }
+  ],
+  "inferred_not_observed": "facades, pavement, night streetlight, backplots, generic home layout and supports; original authored environment, not specific real street or literal thumbnail scene.",
+  "tile_m": [
+    96,
+    96
+  ],
+  "triangles": 6820,
+  "exported_triangles": 6820,
+  "meshes_before_batching": 473,
+  "export_meshes": 14,
+  "materials": 14,
+  "textures": 6,
+  "camera_height_above_walk_surface_m": 1.7,
+  "path_total_m": 92,
+  "path_proxy_checks": {
+    "waypoints": 47,
+    "samples": 921,
+    "minimum_clearance_m": 0.6399999999999998,
+    "radius_m": 0.35,
+    "solid_proxies": 36,
+    "ground_proxies": 4,
+    "continuous_aligned_path": true
+  },
+  "exports": {
+    "signal27-tile96.blend": {
+      "bytes": 2031512,
+      "sha256": "58d3d9e9479a53fb71fba70950c4cf5b6037594076131274023ae5710fb43d10"
+    },
+    "signal27-tile96.glb": {
+      "bytes": 1591772,
+      "sha256": "b71ef731f37090a06f9fe5e66b1c67e509ba071cdb7a21139d21276385ae7443"
+    },
+    "signal27-tile96.fbx": {
+      "bytes": 880124,
+      "sha256": "b950652fabfa266ca04cbc0f0d1840e97f28ffd19cee41fa363d65c0112edbac"
+    },
+    "walk-camera.png": {
+      "bytes": 386057,
+      "sha256": "2d440af3097185a47a190388f9f407cf378c2dd93423c49370dcb303870216a0"
+    },
+    "collision-path.json": {
+      "bytes": 29432,
+      "sha256": "fd1ab07a395d702fb0e31dcbf2b8f6e00f4625fc477ad5e46dcbec88c33a1f6a"
+    }
+  },
+  "render": "Blender Cycles CPU 640x360, 16 samples, 1 thread",
+  "limits": "Proxy/path validated against authored geometry analytically; not Unity collision, real navigation, gameplay, or fotorrealism. No adjacent grid integration tested."
+}
