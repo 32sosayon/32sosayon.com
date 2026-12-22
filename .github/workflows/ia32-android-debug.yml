@@ -93,18 +93,41 @@ jobs:
           "$bt/zipalign" -f 4 "$obj/unsigned.apk" "$obj/aligned.apk"
           "$JAVA_HOME/bin/keytool" -genkeypair -noprompt -storetype PKCS12             -keystore "$obj/ephemeral-debug.p12" -storepass android -keypass android             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=IA32 Debug CI"
           "$bt/apksigner" sign --ks "$obj/ephemeral-debug.p12" --ks-key-alias androiddebugkey             --ks-pass pass:android --key-pass pass:android --out "$out/ia32-debug.apk" "$obj/aligned.apk"
+          phase='firma'
+          trap 'status=$?; printf "Verificación APK fallida: fase=%s código=%s\n" "$phase" "$status" >&2' ERR
+          printf 'Verificando firma\n'
           "$bt/apksigner" verify --verbose "$out/ia32-debug.apk"
-          "$bt/zipalign" -c 4 "$out/ia32-debug.apk"
+          phase='alineación'
+          printf 'Verificando alineación ZIP\n'
+          "$bt/zipalign" -c -v 4 "$out/ia32-debug.apk"
+          phase='lectura badging'
           "$bt/aapt2" dump badging "$out/ia32-debug.apk" > "$obj/badging.txt"
+          printf 'Metadatos filtrados (paquete y SDK):\n'
+          sed -nE "/^(package: name=|sdkVersion:|targetSdkVersion:)/p" "$obj/badging.txt" | LC_ALL=C tr -cd '\11\12\15\40-\176' | cut -c1-220
+          phase='paquete'
           grep -Fq "package: name='com.sosayon.ia32'" "$obj/badging.txt"
+          phase='minSdk 28'
           grep -Fq "sdkVersion:'28'" "$obj/badging.txt"
+          phase='targetSdk 35'
           grep -Fq "targetSdkVersion:'35'" "$obj/badging.txt"
+          phase='lectura permisos'
           "$bt/aapt2" dump permissions "$out/ia32-debug.apk" > "$obj/permissions.txt"
-          if grep -q 'uses-permission' "$obj/permissions.txt"; then exit 1; fi
+          printf 'Permisos filtrados:\n'
+          sed -nE "/^(package:|uses-permission)/p" "$obj/permissions.txt" | LC_ALL=C tr -cd '\11\12\15\40-\176' | cut -c1-180
+          phase='cero permisos'
+          if grep -q 'uses-permission' "$obj/permissions.txt"; then
+            printf 'APK rechazado: declara permisos.\n' >&2
+            exit 1
+          fi
+          phase='listado APK'
           unzip -Z1 "$out/ia32-debug.apk" > "$obj/apk-files.txt"
+          printf 'Entradas relevantes del APK:\n'
+          sed -nE "/^(AndroidManifest\.xml|classes[0-9]*\.dex|assets\/[A-Za-z0-9_.-]+)$/p" "$obj/apk-files.txt"
           for expected in classes.dex assets/index.html assets/ui.mjs assets/selector.mjs; do
+            phase="entrada $expected"
             grep -qxF "$expected" "$obj/apk-files.txt"
           done
+          phase='checksum'
           ( cd "$out"; sha256sum ia32-debug.apk > ia32-debug.apk.sha256 )
       - name: Retain unsigned-for-production test artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
