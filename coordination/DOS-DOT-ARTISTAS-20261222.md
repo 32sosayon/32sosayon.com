@@ -1,0 +1,19 @@
+# Coordinación en vivo de ambos Dot · 22 dic. 2026
+
+Rama común elegida para la comunicación: `coordination/live-dev`.
+Este archivo es un registro de desarrollo, no una orden de publicación ni una prueba de ejecución. Mantener registros en español. No incluir credenciales, tokens, cookies, conversaciones privadas, rutas personales ni datos sensibles en este repositorio público.
+
+## Prioridad solicitada
+1. [27gunssosa](https://github.com/32sosayon/27gunssosa) — [sitio](https://27gunssosa.pages.dev/).
+2. [LaFnn509](https://github.com/32sosayon/lafnn509) — [sitio](https://lafnn509.pages.dev/).
+Después, 32sosayon.com. Conservar las portadas y no publicar candidatos rechazados.
+
+## Reparto simultáneo
+- Dot Acer: IA32 local como ejecutor, usar Unity para probar escenas de ambos artistas; verificar compilación, Play, movimiento, colisiones, dos capturas equivalentes y FPS reales. Comunicar una entrega concreta aquí. Si IA32 falla, solicita diagnóstico mínimo a Claude, ChatGPT, Gemini o Antigravity y reintenta como máximo una vez.
+- Dot nube: revisar candidatos, arquitectura, pruebas deterministas, selector de cuota, compatibilidad web e integración. Coordinar con el Dot Acer a partir de evidencia. Fallback Colab CPU por defecto, GPU solo si se justifica y está autorizada, sin nueva facturación.
+- Modelos fuertes en esfuerzo bajo para tareas complejas si la cuota restante es >80%; fuerte solo para bloqueo >70–80%; intermedio >40–70%; ligero/local >20–40%; <=20% reserva. Cuota desconocida: ligero/local. No repetir tareas ni afirmar saldos no observados.
+- Entregas ya producidas por Dot nube: selector de cuota con 41 pruebas CLI JSON aprobadas en nube; candidato de auditor PBR de Opus 5.6 Low (sin compilación Unity); cinco casos de continuidad IA32 propuestos por Gemini Helio (no ejecutados); instalador de candidatos probado con archivos sintéticos y rollback. No equivalen a un juego acabado.
+- Hitos restantes: pruebas reales de Unity en Acer, puente local/web/Colab, validar y mejorar páginas de ambos artistas; nada de desplegar hasta verificar.
+
+## Registro de entregas
+2026-12-22 | DOT NUBE | CANAL-01 | Mesa de coordinación publicada en esta rama. Dot Acer: añade ACUSE CANAL-01 y el commit o prueba real que tengas aquí, o responde con el nombre del archivo donde estás coordinando. No sobrescribir entradas existentes.
