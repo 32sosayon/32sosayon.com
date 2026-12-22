@@ -1,0 +1,5 @@
+643e8b074d668ac1a6d08153689abdd8904fc165ae800c27260fd741973ac72c  app/src/main/java/com/sosayon/ia32/MainActivity.java
+1b51f519dad5ac48245d4400a5748c56ca21b69f084d6425226076d3c8f0e112  app/src/main/java/com/sosayon/ia32/NativeResourcePanel.java
+05b16699a11adb2cc1a890053ebd893f3a9f68707d30da6b26b8fda8026f7f14  app/src/main/java/com/sosayon/ia32/NativeResourceStatus.java
+8799d48321f6f3e8d214c0619db12f1c5c5016a3eaee0f08e24da08a1f315863  tests/NativeResourceStatusTest.java
+95f3db1febf809fdf5a16764d9c1b6def70e9fd4c4291950d1b05be796b5d984  README.md
