@@ -1,0 +1,22 @@
+name: Artist open world streaming
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths:
+      - '.github/workflows/artist-openworld-grid.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+      - name: Check authored district mapping, continuous roads and memory bounds
+        working-directory: coordination/candidates/artist-openworld-grid-20261222
+        run: |
+          dotnet restore --configfile NuGet.Config
+          dotnet run --no-restore --configuration Release -- ../artist-game-cores-20261222/catalog-world-art.json | tee /tmp/grid-checks.txt
+          grep -Fx '19 checks passed' /tmp/grid-checks.txt
