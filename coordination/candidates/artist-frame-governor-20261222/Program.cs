@@ -12,7 +12,7 @@ public static class Program{
   g=G();f=F();Many(g,f,20,30,28);var spike=Step(g,f,150,25);Check(spike.Action==BudgetAction32.Hold&&Holds(Many(g,f,40,30,28)),"one frame spike no panic");
   g=G();f=F();var down=Many(g,f,15,45,45);Check(down.Count(x=>x.Action==BudgetAction32.LowerTriangles)==1&&f.TriangleBudget==8500&&Near(f.Resolution,1),"sustained triangles first");
   g=G();f=F(1000,1);down=Many(g,f,15,20,50);Check(down.Count(x=>x.Action==BudgetAction32.LowerResolution)==1&&Near(f.Resolution,.9)&&f.TriangleBudget==1000,"GPU measured slow at minimum triangles");
-  g=G();f=F(1000,1);Check(Holds(Many(g,f,60,50,20))&&Near(f.Resolution,1),"CPU-only slow no blind resolution cut");
+  g=G();f=F(1000,1);bool cpuOnly=Holds(Many(g,f,60,50,20))&&Near(f.Resolution,1);g=G();f=F(1000,1);bool rare=true;for(int i=0;i<60;i++)rare&=Step(g,f,50,i%10==0?80:20).Action==BudgetAction32.Hold;Check(cpuOnly&&rare&&Near(f.Resolution,1),"CPU-only and rare GPU spikes no blind resolution cut");
   g=G();f=F(5000,.8);f.ForcedTotal=f.NearForced=1;var up=Many(g,f,19,15,15);bool triangles=up.Count(x=>x.Action==BudgetAction32.RaiseTriangles)==1&&f.TriangleBudget==5250&&Near(f.Resolution,.8);f.ForcedTotal=f.NearForced=0;var recovery=Many(g,f,19,15,15);Check(triangles&&recovery.Count(x=>x.Action==BudgetAction32.RaiseResolution)==1&&Near(f.Resolution,.85),"slow measured recovery prioritize near");
   g=G();f=F(5000,.8);f.ForcedTotal=1;Check(Holds(Many(g,f,60,null,null))&&Holds(Many(g,f,60,10,null))&&f.TriangleBudget==5000&&Near(f.Resolution,.8),"unknown and partial fast never raise");
   g=G();f=F();bool steady=true;for(int i=0;i<120;i++)steady&=Step(g,f,i%2==0?34:26,29).Action==BudgetAction32.Hold;Check(steady&&f.TriangleBudget==10000,"no oscillation around target");
