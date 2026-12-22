@@ -1,0 +1,23 @@
+--- base.html	2026-12-22 12:58:28.630431403 -0300
++++ index.html	2026-12-22 12:58:28.641131494 -0300
+@@ -87,8 +87,18 @@
+       await import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js');
+       const v=document.createElement('model-viewer');
+       for(const [k,val] of Object.entries({src:'./Coleccionable-32.glb',alt:'Medalla virtual original de esta portada','camera-controls':'','camera-orbit':'18deg 73deg auto','touch-action':'pan-y','interaction-prompt':'none',reveal:'auto'}))v.setAttribute(k,val);
+-      v.addEventListener('load',()=>feedback.textContent='Arrastra para girar la pieza.',{once:true});
+-      v.addEventListener('error',()=>feedback.textContent='El visor no pudo abrir la pieza. Puedes descargar el GLB.',{once:true});
++      let settled=false;
++      v.addEventListener('load',()=>{
++        if(settled)return;
++        settled=true;
++        feedback.textContent='Arrastra para girar la pieza.';
++      },{once:true});
++      v.addEventListener('error',()=>{
++        if(settled)return;
++        settled=true;
++        feedback.textContent='El visor no pudo abrir la pieza. Reintenta o descarga el GLB.';
++        verModelo.disabled=false;
++      },{once:true});
+       document.querySelector('.visor3d').replaceChildren(v);
+     }catch{feedback.textContent='El visor no cargó. El archivo sigue disponible para descargar.';verModelo.disabled=false;}
+   });
