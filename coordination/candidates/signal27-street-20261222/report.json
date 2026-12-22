@@ -1,0 +1,13 @@
+{
+  "reference": "27gunssosa LO K SIENTE public thumbnail rrcv00mMTlc: black night, overhead wires, warm neutral colors; street set invented (not a reconstruction). No thumbnail reused as texture; no person/face/logo.",
+  "triangles": 5908,
+  "meshes_before_batching": 372,
+  "export_mesh_batches": 16,
+  "materials": 16,
+  "textures": 6,
+  "glb_bytes": 1222104,
+  "glb_sha256": "e1969ebcab74c16cf43d204384ade6a6fe6410d94ab6c3f383e46c860283a80e",
+  "render": "Blender Cycles CPU 640x360, 16 samples, 1 thread; not Unity",
+  "units": "meters, authored proportions approx 34m x 20m",
+  "limitations": "No Unity test, performance, exact street or AAA claim. GLB mesh+materials only; Blender .blend includes lights and camera; use URP scene lighting in Unity."
+}
