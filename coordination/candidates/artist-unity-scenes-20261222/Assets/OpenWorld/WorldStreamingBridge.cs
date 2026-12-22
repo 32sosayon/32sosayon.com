@@ -23,6 +23,7 @@ public sealed class WorldStreamingBridge:MonoBehaviour {
  public event Action<string,Cell,Exception> BuildFailed;
  public Point Origin{get{return origin;}} public int LiveCount{get{return live.Count;}}
  public bool IsLoaded(Cell c){LiveTile t;return live.TryGetValue(c,out t)&&t.Root!=null&&t.Root.activeInHierarchy;}
+ public bool TryGetMarkerInCell(Point p,out WorldMissionMarker marker){marker=null;if(!WorldStreamingGrid.Contains(p))return false;LiveTile tile;if(!live.TryGetValue(WorldStreamingGrid.CellAt(p),out tile)||tile.Root==null||!tile.Root.activeInHierarchy)return false;marker=tile.Root.GetComponentsInChildren<WorldMissionMarker>(false).FirstOrDefault(m=>m!=null&&!m.SharedLandmark&&m.isActiveAndEnabled);return marker!=null;}
  public string CityId{get{return transition==null?null:transition.Current.CityId;}}
  public void Initialize(WorldStreamingGrid g27,WorldStreamingGrid fn){
   if(g27==null||fn==null||g27.CityId==fn.CityId||g27.Anchors.Count!=17||fn.Anchors.Count!=39)throw new ArgumentException("Expected exact 17/39 authored missions");
