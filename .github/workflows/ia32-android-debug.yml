@@ -87,6 +87,11 @@ jobs:
           src="$RUNNER_TEMP/ia32-apk-source/app/src/main"
           bt="$ANDROID_HOME/build-tools/35.0.0"
           platform="$ANDROID_HOME/platforms/android-35/android.jar"
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$analyzer" ]; then
+            printf 'No está el APK Analyzer preinstalado; no se publicará un APK sin verificar.\n' >&2
+            exit 1
+          fi
           test -f "$platform"
           for tool in aapt2 d8 zipalign apksigner; do test -x "$bt/$tool"; done
           out="$RUNNER_TEMP/ia32-apk-out"
@@ -110,13 +115,19 @@ jobs:
           phase='lectura badging'
           "$bt/aapt2" dump badging "$out/ia32-debug.apk" > "$obj/badging.txt"
           printf 'Metadatos filtrados (paquete y SDK):\n'
-          sed -nE "/^(package: name=|sdkVersion:|targetSdkVersion:)/p" "$obj/badging.txt" | LC_ALL=C tr -cd '\11\12\15\40-\176' | cut -c1-220
+          sed -nE "/^(package: name=|sdkVersion:|minSdkVersion:|targetSdkVersion:)/p" "$obj/badging.txt" | LC_ALL=C tr -cd '\11\12\15\40-\176' | cut -c1-220
           phase='paquete'
           grep -Fq "package: name='com.sosayon.ia32'" "$obj/badging.txt"
-          phase='minSdk 28'
-          grep -Fq "sdkVersion:'28'" "$obj/badging.txt"
-          phase='targetSdk 35'
-          grep -Fq "targetSdkVersion:'35'" "$obj/badging.txt"
+          # APK Analyzer reads the compiled manifest; badging is diagnostic only.
+          phase='APK Analyzer: minSdk'
+          min_sdk=$("$analyzer" manifest min-sdk "$out/ia32-debug.apk")
+          phase='APK Analyzer: targetSdk'
+          target_sdk=$("$analyzer" manifest target-sdk "$out/ia32-debug.apk")
+          printf 'Manifiesto compilado: minSdk=%q targetSdk=%q\n' "$min_sdk" "$target_sdk"
+          phase='minSdk exacto 28'
+          test "$min_sdk" = 28
+          phase='targetSdk exacto 35'
+          test "$target_sdk" = 35
           phase='lectura permisos'
           "$bt/aapt2" dump permissions "$out/ia32-debug.apk" > "$obj/permissions.txt"
           printf 'Permisos filtrados:\n'
