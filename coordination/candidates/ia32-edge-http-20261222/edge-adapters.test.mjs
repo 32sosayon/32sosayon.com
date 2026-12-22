@@ -19,3 +19,14 @@ test("auth adapter calls getUser and signed getClaims; fail closed on error",asy
 test("fixed SQL and positional actor/user args",async()=>{const f=mocked();await f.operator.submit(actor,"x');--","verify_assets");await f.worker.finish(actor,"abc","token",true);assert.equal(f.calls[0][0],op);assert.equal(f.calls[1][0],worker);assert.match(f.calls[0][1],/\$1::uuid,\$2::text,\$3::text/);assert.ok(!f.calls[0][1].includes("x');--"));assert.equal(f.calls[0][2][1],"x');--");});
 test("claim normalizes known fields and maps cap",async()=>{let f=mocked({answer:()=>[{id:"abc",task:"verify_assets",token:"token",expires_at:new Date(0),hidden:"no"}]});assert.deepEqual(await f.worker.claim(actor),{id:"abc",task:"verify_assets",token:"token",expires_at:"1970-01-01T00:00:00.000Z"});f=mocked({answer:()=>{throw Object.assign(Error("rate_limited"),{code:"P0001"});}});assert.equal(await f.worker.claim(actor),"rate_limited");});
 test("simultaneous role use fails quickly rather than pipeline",async()=>{let resolve;const gate=new Promise(r=>{resolve=r;});const f=mocked({answer:()=>gate});const first=f.operator.state(actor,"abc");await assert.rejects(()=>f.operator.state(actor,"abc"));resolve([{status:"queued"}]);assert.equal(await first,"queued");assert.equal(await f.operator.state(actor,"abc"),"queued");});
+
+test("raw DSN must not enable driver multihost or parser ambiguity",()=>{
+ for(const host of ["evil.example,aws-0-sa-east-1.pooler.supabase.com","evil.example%2Caws-0-sa-east-1.pooler.supabase.com","foo@aws-0-sa-east-1.pooler.supabase.com"]){
+  const dsn="postgresql://ia32_edge_operator."+ref+":synthetic@"+host+":6543/postgres";
+  assert.throws(()=>validateDsn(dsn,ref,"ia32_edge_operator"));
+ }
+ assert.throws(()=>validateDsn(op.replace("synthetic-only","bad%ZZ"),ref,"ia32_edge_operator"));
+ assert.equal(validateDsn(op.replace("synthetic-only","synthetic%40encoded"),ref,"ia32_edge_operator"),op.replace("synthetic-only","synthetic%40encoded"));
+ assert.equal(validateDsn("postgresql://ia32_edge_operator:password@db."+ref+".supabase.co:5432/postgres",ref,"ia32_edge_operator").includes("db."),true);
+ const f=mocked();assert.equal(f.connections[0][1].debug,false);
+});
