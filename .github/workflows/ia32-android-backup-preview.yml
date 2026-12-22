@@ -105,7 +105,7 @@ jobs:
               'app/src/main/java/com/sosayon/ia32/OfflineBackupController.java': '4fc5c204a1d2fbbc2133da7945a6a05a079660e68da272b491f45223d3684475',
               'app/src/main/java/com/sosayon/ia32/BackupFileCodec.java': 'eb11df3b910af0e27a26c5c34b0eca32c36dcb1f02d1e7173bb1f22a8f980130',
               'tests/backup.test.mjs': '8394342c74e0ebbb9371d2b1c10cc0599808a976108ee6c34df22b1cc9a028cb',
-              'tests/BackupFileCodecTest.java': 'ee86ebacb3601de6b6314a9616410d4afe245eb3ab616b7e4fa13f439d71a0eb',
+              'tests/BackupFileCodecTest.java': 'bfa2220ef7b7b7a88283d4777cdf75ca1d595ca2ac270b3e09f3f2cc35dbdab4',
           }
           for name, expected in backup_files.items():
               source = backup_root / name
