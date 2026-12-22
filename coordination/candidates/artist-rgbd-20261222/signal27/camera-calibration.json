@@ -1,0 +1,47 @@
+{
+  "scene_sha256": "6aa42ac54a034a46112be5f7b5f1c561aa0e4b3eaf04a91cf570aa51e9f12ff3",
+  "color_sha256": "3cc5bd280dc0459c7634ce208e43c081ecb51fcabad6051361f9503756a811d6",
+  "units": "Blender world meters. Z up. X/Y source scene axes.",
+  "camera_local_convention": "X right, Y up, -Z forward; pixel x right, y down; centers at x+.5,y+.5",
+  "image_size": [
+    640,
+    360
+  ],
+  "intrinsics_px": {
+    "fx": 533.3333206176758,
+    "fy": 533.3333206176758,
+    "cx": 320.0,
+    "cy": 180.0
+  },
+  "camera_to_world_4x4": [
+    [
+      1.0,
+      0.0,
+      0.0,
+      1.7999999523162842
+    ],
+    [
+      0.0,
+      -0.0712469294667244,
+      -0.9974586963653564,
+      -10.0
+    ],
+    [
+      0.0,
+      0.9974586963653564,
+      -0.0712469294667244,
+      1.5499999523162842
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "near_far": [
+    0.10000000149011612,
+    1000.0
+  ],
+  "data": "Exact ray-surface intersections of authored geometry, sampled using existing real Cycles render pixels as observed RGB (not albedo). Not LiDAR or monocular estimate; sky and occluded geometry have no point."
+}
