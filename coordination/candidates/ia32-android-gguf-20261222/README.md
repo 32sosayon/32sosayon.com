@@ -1,0 +1,2 @@
+# IA32 Android GGUF — candidato
+Parche sobre APK 0.2 offline. Selector SAF nativo solo lectura, no permiso amplio ni persistencia URI, no copia ni carga pesos. Cabecera GGUF v3 hasta 2 GiB, 24 bytes; no valida contenido completo ni garantiza caber en RAM. Proveedor de documentos puede demorar; cancelación al destruir Activity, aún sin prueba de teléfono. Python fixture previo solo conceptual, pruebas JVM pendientes. No inferencia/JNI/red, no nueva compra ni despliegue.
