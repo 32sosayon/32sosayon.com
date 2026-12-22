@@ -1,0 +1,67 @@
+{
+  "views": [
+    {
+      "view": "view-a",
+      "valid_pixels": 45489,
+      "mirror_pixels": 3525,
+      "invalid_sky_pixels": 12111,
+      "max_reprojection_pixels": 0.00014589410968353258,
+      "max_axial_consistency_m": 1.9046819943469018e-06,
+      "max_range_consistency_m": 3.5632016377462605e-06,
+      "valid_z_range_m": [
+        4.510124683380127,
+        33.34077453613281
+      ]
+    },
+    {
+      "view": "view-b",
+      "valid_pixels": 46121,
+      "mirror_pixels": 4040,
+      "invalid_sky_pixels": 11479,
+      "max_reprojection_pixels": 0.00010897571875644506,
+      "max_axial_consistency_m": 1.8983042480158474e-06,
+      "max_range_consistency_m": 3.3753675126035887e-06,
+      "valid_z_range_m": [
+        4.30147647857666,
+        32.26940155029297
+      ]
+    }
+  ],
+  "cloud": {
+    "vertices": 82440,
+    "voxel_metres_scene_units": 0.01,
+    "sha256": "c5718233ed6b9a739fb1c49991d33e4e339854f17cf059ad8f445157fca6ae37",
+    "bounds": [
+      [
+        -5.597562313079834,
+        -0.35479164123535156,
+        -0.009000785648822784
+      ],
+      [
+        8.964242935180664,
+        27.977436065673828,
+        3.291417121887207
+      ]
+    ]
+  },
+  "mirror_cloud": {
+    "vertices": 7287,
+    "voxel_metres_scene_units": 0.003,
+    "sha256": "ed84107aa4ab5c71f4610a04b01eeb39e6d50e0e7cd0f7cc107424ae7fabb99f",
+    "bounds": [
+      [
+        -0.5833562016487122,
+        -0.1230010986328125,
+        0.5865976214408875
+      ],
+      [
+        0.651324987411499,
+        0.3000187873840332,
+        1.054914951324463
+      ]
+    ]
+  },
+  "montage_sha256": "6cdf8bbd4c9e12c9a2f0ed027326962bbff32caced1bf2423dd10d4d1ecc419d",
+  "calibration_sha256": "eeeff8abfa2d5ad4de563edbc611163c25d1e707548fe20f7c708443bf99225c",
+  "note": "Only visible frontmost points; deterministic voxel representative, first camera wins; no inference/reconstruction or hidden surface fill."
+}
