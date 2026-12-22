@@ -1,0 +1,69 @@
+{
+  "fecha_utc": "2026-12-22T16:51:41.487648+00:00",
+  "ambiente": "nube de prueba no comercial",
+  "medido": {
+    "trabajos": [
+      {
+        "id": 1,
+        "semilla": 1,
+        "iteraciones": 5000,
+        "pared_segundos": 0.03716,
+        "checksum_sha256": "448af1f02d353a4274d94e2769b2d9e297940e8c590bce2f0b15121c1940649c",
+        "cpu_segundos": 0.030741,
+        "rss_pico_kib": 12416
+      },
+      {
+        "id": 2,
+        "semilla": 2,
+        "iteraciones": 10000,
+        "pared_segundos": 0.035072,
+        "checksum_sha256": "a08504cab725802d01f7852f69fe7c7a9b43fed173b533bc9fa4373e89ae96fb",
+        "cpu_segundos": 0.029542,
+        "rss_pico_kib": 12416
+      },
+      {
+        "id": 3,
+        "semilla": 3,
+        "iteraciones": 15000,
+        "pared_segundos": 0.033323,
+        "checksum_sha256": "4f2a15a206f0a882c2c1e26599e207d0ab3aee26bdaf4b60f654b4a240f10b76",
+        "cpu_segundos": 0.028807,
+        "rss_pico_kib": 12416
+      },
+      {
+        "id": 4,
+        "semilla": 4,
+        "iteraciones": 20000,
+        "pared_segundos": 0.045803,
+        "checksum_sha256": "777546161e5a1fcfa3d3b733985e2e79e81f82ebec19d2fcc265a819658ab5a1",
+        "cpu_segundos": 0.041314,
+        "rss_pico_kib": 12416
+      },
+      {
+        "id": 5,
+        "semilla": 5,
+        "iteraciones": 25000,
+        "pared_segundos": 0.053293,
+        "checksum_sha256": "b458caeed96ce446b7d98992e466f91efcb49fcdca952030f3e901462e768dea",
+        "cpu_segundos": 0.048809,
+        "rss_pico_kib": 12416
+      }
+    ],
+    "completados": 5,
+    "pared_total_segundos": 0.204702
+  },
+  "hipotetico": {
+    "costo_computo": {
+      "configurado": false,
+      "estimado": null
+    },
+    "costos_excluidos": [
+      "almacenamiento",
+      "transferencia",
+      "impuestos"
+    ]
+  },
+  "confianza": "limitada: cinco trabajos sintéticos seriales; sin extrapolar p95 ni producción",
+  "capacidad_vendible": 0,
+  "infraestructura_comercial_verificada": false
+}
