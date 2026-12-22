@@ -1,0 +1,10 @@
+#motor32-imagen-glb{max-width:66rem;margin:auto;padding:clamp(1rem,4vw,3rem);color:#ecf6fa;background:#10202a;font:1rem/1.5 system-ui;border-radius:1rem}
+#motor32-imagen-glb .kicker{color:#a7e3d5;letter-spacing:.12em;font-size:.8rem}
+#motor32-imagen-glb h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.1;margin:.2em 0}
+#motor32-imagen-glb .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}
+#motor32-imagen-glb section{border:1px solid #385260;border-radius:.75rem;padding:1rem;margin:.7rem 0;min-width:0}
+#motor32-imagen-glb #engine{border-inline-start:.25rem solid #f1b76d;padding-inline-start:.8rem}
+#motor32-imagen-glb label,#motor32-imagen-glb input{display:block;max-width:100%}
+#motor32-imagen-glb img,#motor32-imagen-glb canvas{max-width:100%;height:auto;background:#08131a;margin:.6rem 0;border-radius:.4rem}
+#motor32-imagen-glb button,#motor32-imagen-glb a{margin:.25rem;padding:.5rem .7rem;color:#08221c;background:#b4f0d8;border-radius:.4rem;text-decoration:none}
+#motor32-imagen-glb [hidden]{display:none!important}
