@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>Motor32 · Imagen a 3D</title><link rel="stylesheet" href="./ui.css"></head>
+<body><main id="motor32-imagen-glb"><p class="kicker">32SOSAYON / ESTUDIO IA</p><h1>Imagen a 3D</h1>
+<p>Prepara una imagen y revisa un GLB ya existente. Los archivos se quedan en este dispositivo.</p>
+<p id="engine" role="status"><strong>Sin motor conectado.</strong> La imagen no se convierte en un modelo.</p>
+<div class="steps">
+<section><h2>1. Imagen de referencia</h2><label for="image">Elegir PNG, JPEG o WebP (hasta 10 MB)</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp"><img id="photo" alt="Referencia elegida" hidden><p id="image-status" role="status"></p></section>
+<section><h2>2. Revisar un modelo existente</h2><label for="glb">Elegir GLB estático (hasta 32 MB)</label><input id="glb" type="file" accept=".glb,model/gltf-binary"><canvas id="preview" width="500" height="320" aria-label="Vista de vértices del primer fragmento del modelo" hidden></canvas>
+<div id="tools" hidden><button id="left" type="button">Girar a la izquierda</button><button id="right" type="button">Girar a la derecha</button><a id="save" download="modelo-local.glb">Guardar GLB original</a></div><p id="model-status" role="status"></p></section>
+</div><section><h2>Motor futuro</h2><label for="motor">Selección disponible cuando se integre un motor</label><select id="motor" disabled><option>Ninguno conectado</option></select></section></main>
+<script type="module" src="./ui.mjs"></script></body></html>
