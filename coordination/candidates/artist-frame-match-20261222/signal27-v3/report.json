@@ -1,0 +1,38 @@
+{
+  "reference": {
+    "upper_dark": 0.9993975903614458,
+    "whole_dark": 0.5000286861732645,
+    "yellow_fraction": 0.07119908204245554,
+    "lower_median": [
+      160.0,
+      133.0,
+      118.0
+    ]
+  },
+  "v2": {
+    "upper_dark": 1.0,
+    "whole_dark": 0.5989959839357429,
+    "yellow_fraction": 0.04165232358003442,
+    "lower_median": [
+      205.0,
+      196.0,
+      188.0
+    ]
+  },
+  "v3": {
+    "upper_dark": 1.0,
+    "whole_dark": 0.6127079747561676,
+    "yellow_fraction": 0.2870912220309811,
+    "lower_median": [
+      154.0,
+      116.0,
+      94.0
+    ]
+  },
+  "lower_median_rgb_distance_before": 104.37432634513145,
+  "lower_median_rgb_distance_after": 30.01666203960727,
+  "relative_reduction": 0.7124133578562981,
+  "accepted_scope": "Material palette/composition improvement only if lower median RGB distance decreased, no claim photorealism",
+  "full_canvas_sha256": "9155270c19a7241cb7ac842c969ad153fc5efe777019fda9dbd05d7b84f07f7d",
+  "limitations": "Procedural fabric bump not scanned material or physically measured. Original figure graphical stylized; not actual likeness. Single low-res crop, no gameplay or Unity test."
+}
