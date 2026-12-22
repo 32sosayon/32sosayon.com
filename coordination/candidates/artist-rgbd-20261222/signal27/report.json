@@ -1,0 +1,68 @@
+{
+  "raycast_seconds_640x360": 2.0209461379999993,
+  "rays": 230400,
+  "hits": 118878,
+  "misses": 111522,
+  "reprojection_checked_points": 117,
+  "max_reprojection_error_px": 0.0001789886892235132,
+  "low": {
+    "version": "M32-Q16-RGB-zlib-v1",
+    "records": "little-endian uint16 x,y,z then uint8 r,g,b; header external JSON; no point order/visibility semantics beyond row-major hits",
+    "count": 29608,
+    "min_xyz": [
+      -6.628162384033203,
+      -4.652152061462402,
+      -5.736947059631348e-07
+    ],
+    "step_xyz": [
+      0.00019917338574934016,
+      0.00041423687593264067,
+      0.00010354904487912111
+    ],
+    "max_error_m": 0.00023092100383379483,
+    "rms_error_m": 0.0001328260147966362,
+    "analytic_half_cell_bound_m": 0.0002355762252799864,
+    "bin_bytes": 195038,
+    "raw_quant_bytes": 266472,
+    "ply_bytes": 444378,
+    "sha256": "ef325a3495c0cedf8f36620d3cfbe858c0d22739727bf1817cd50015ab0c3de3",
+    "compression_ratio_vs_ply": 2.2784175391462176,
+    "sample_stride": 2,
+    "write_seconds": 0.10839686700001039
+  },
+  "medium": {
+    "version": "M32-Q16-RGB-zlib-v1",
+    "records": "little-endian uint16 x,y,z then uint8 r,g,b; header external JSON; no point order/visibility semantics beyond row-major hits",
+    "count": 118878,
+    "min_xyz": [
+      -6.675114631652832,
+      -4.689276695251465,
+      -5.736947059631348e-07
+    ],
+    "step_xyz": [
+      0.0001998898311238672,
+      0.0004216170796651703,
+      0.00010366614592778398
+    ],
+    "max_error_m": 0.0002355531521916558,
+    "rms_error_m": 0.0001362592249228968,
+    "analytic_half_cell_bound_m": 0.00023898931789079786,
+    "bin_bytes": 743263,
+    "raw_quant_bytes": 1069902,
+    "ply_bytes": 1783429,
+    "sha256": "2c999cf316c4eff15ba826a852f087bb92fe6963f7049af08b7885c6a88aef43",
+    "compression_ratio_vs_ply": 2.3994588725659693,
+    "sample_stride": 1,
+    "write_seconds": 0.447606851999808
+  },
+  "4k_target_estimate_not_executed": {
+    "rays": 8294400,
+    "sample_scale": 36.0,
+    "full_coverage_raw_ply_vertices_bytes": 124416000,
+    "full_coverage_quantized_raw_bytes": 74649600,
+    "same_hit_fraction_assumption_points": 4279608,
+    "same_compression_assumption_q16z_bytes": 26757468,
+    "same_rate_ray_seconds": 72.75406096799998,
+    "recommendation": "Process independent calibrated 256x256 tiles; 4K actual shading requires new render and is not included."
+  }
+}
