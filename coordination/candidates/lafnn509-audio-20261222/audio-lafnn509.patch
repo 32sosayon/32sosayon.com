@@ -1,0 +1,109 @@
+--- a/index.html
++++ b/index.html
+@@ -26,7 +26,7 @@
+   const flat=new Set((screen.dataset.flat||'').split(','));
+   const idOk=/^[A-Za-z0-9_-]{11}$/;
+   let soundWidget=null;
+-  let player=null, ready=false, requested=false, initial=null, muted=true, current=start;
++  let player=null, ready=false, requested=false, initial=null, current=start, pendingGesture=null;
+   function mark(id,name){
+     if(!idOk.test(id))return;
+     current=id; title.textContent=name; label.textContent=id===start?'Último video del canal':'Ahora en pantalla';
+@@ -36,13 +36,36 @@
+     notice.hidden=!flat.has(id);
+     clips.forEach(a=>{if(a.dataset.clip===id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
+   }
++  function embed(id, autoplay=false){
++    const u=new URL('https://www.youtube.com/embed/'+id);
++    u.searchParams.set('playsinline','1');u.searchParams.set('enablejsapi','1');
++    u.searchParams.set('origin',location.origin);
++    if(autoplay)u.searchParams.set('autoplay','1');
++    return u.href;
++  }
++  function dispatchPlay(id, withSound, inspectActual=false){
++    const observed=player.getVideoData?.()?.video_id;
++    if(withSound)player.unMute();else player.mute();
++    if(id===(inspectActual&&observed?observed:initial))player.playVideo();
++    else player.loadVideoById(id);
++    initial=id;
++  }
++  function applyPending(){
++    if(!ready||document.hidden||!pendingGesture)return;
++    const id=pendingGesture;pendingGesture=null;
++    if(id===current)dispatchPlay(id,true,true);
++  }
+   function play(id,name,withSound){
++    if(!idOk.test(id))return;
+     soundWidget?.pause();
+-    mark(id,name);requested=true;muted=!withSound;
+-    if(ready){if(muted)player.mute();else player.unMute();if(id===initial)player.playVideo();else player.loadVideoById(id);initial=id;}
+-    else if(withSound){frame.src='https://www.youtube.com/embed/'+id+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);initial=id;}
+-    state.textContent=muted?'Inicio en silencio':'Reproduciendo con sonido';
+-    sound.textContent=muted?'Reproducir con sonido':'Activar sonido';
++    mark(id,name);requested=true;
++    state.textContent=withSound?'Preparando reproducción con sonido…':'Preparando inicio en silencio…';
++    sound.textContent='Reproducir con sonido';
++    if(ready){pendingGesture=null;dispatchPlay(id,withSound);}
++    else if(withSound){
++      // Mantener solo la última elección mientras se conecta la API.
++      pendingGesture=id;frame.src=embed(id,true);initial=id;
++    }
+   }
+   sound.addEventListener('click',()=>play(current,title.textContent,true));
+   clips.forEach(a=>a.addEventListener('click',e=>{
+@@ -63,8 +86,12 @@
+   const preselect=clips.find(a=>a.dataset.clip===new URLSearchParams(location.hash.slice(1)).get('v'));
+   if(preselect&&preselect.dataset.clip!==start){
+     mark(preselect.dataset.clip,preselect.dataset.title);
+-    frame.src='https://www.youtube.com/embed/'+current+'?playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+-  }else mark(start,title.textContent);
++    frame.src=embed(current);
++  }else{
++    mark(start,title.textContent);
++    const u=new URL(frame.src);
++    if(u.searchParams.get('origin')!==location.origin)frame.src=embed(current);
++  }
+   const verModelo=document.querySelector('#ver-coleccionable');
+   if(verModelo)verModelo.addEventListener('click',async()=>{
+     const feedback=document.querySelector('#estado-coleccionable');
+@@ -104,7 +131,7 @@
+     const w=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
+     const h=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));
+     vis=r.width>0&&r.height>0&&w*h>r.width*r.height*.5;
+-    auto();
++    applyPending();auto();
+   }
+   if('IntersectionObserver' in window){const observer=new IntersectionObserver(visibilidad,{threshold:[0,.5,.55,1]});observer.observe(screen);}
+   window.addEventListener('pageshow',visibilidad);
+@@ -114,9 +141,28 @@
+   window.onYouTubeIframeAPIReady=()=>{
+     player=new YT.Player('player',{events:{
+       onReady(){ready=true;initial=initial||current;visibilidad();},
+-      onAutoplayBlocked(){state.textContent='Tu navegador pide un toque para reproducir.';},
+-      onError(){state.textContent='Este video no se puede reproducir aquí. Ábrelo en YouTube.';},
+-      onStateChange(e){if(e.data===YT.PlayerState.PLAYING){soundWidget?.pause();state.textContent=player.isMuted()?'Reproduciendo en silencio':'Reproduciendo con sonido';}}
++      onAutoplayBlocked(){
++        state.textContent='Tu navegador pide un toque para reproducir.';
++        sound.textContent='Reproducir con sonido';
++      },
++      onError(){
++        state.textContent='Este video no se puede reproducir aquí. Ábrelo en YouTube.';
++        sound.textContent='Reproducir con sonido';
++      },
++      onStateChange(e){
++        const observed=player.getVideoData?.()?.video_id;
++        if(observed&&observed!==current)return;
++        if(e.data===YT.PlayerState.PLAYING){
++          soundWidget?.pause();
++          const silent=player.isMuted();
++          state.textContent=silent?'Reproduciendo en silencio':'Reproduciendo con sonido';
++          sound.textContent=silent?'Activar sonido':'Reproducir con sonido';
++        }else if(e.data===YT.PlayerState.PAUSED){
++          state.textContent='En pausa.';sound.textContent='Reanudar con sonido';
++        }else if(e.data===YT.PlayerState.ENDED){
++          state.textContent='Video finalizado.';sound.textContent='Volver a reproducir';
++        }
++      }
+     }});
+   };
+   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
