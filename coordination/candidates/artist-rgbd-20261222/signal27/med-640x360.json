@@ -1,0 +1,25 @@
+{
+  "version": "M32-Q16-RGB-zlib-v1",
+  "records": "little-endian uint16 x,y,z then uint8 r,g,b; header external JSON; no point order/visibility semantics beyond row-major hits",
+  "count": 118878,
+  "min_xyz": [
+    -6.675114631652832,
+    -4.689276695251465,
+    -5.736947059631348e-07
+  ],
+  "step_xyz": [
+    0.0001998898311238672,
+    0.0004216170796651703,
+    0.00010366614592778398
+  ],
+  "max_error_m": 0.0002355531521916558,
+  "rms_error_m": 0.0001362592249228968,
+  "analytic_half_cell_bound_m": 0.00023898931789079786,
+  "bin_bytes": 743263,
+  "raw_quant_bytes": 1069902,
+  "ply_bytes": 1783429,
+  "sha256": "2c999cf316c4eff15ba826a852f087bb92fe6963f7049af08b7885c6a88aef43",
+  "compression_ratio_vs_ply": 2.3994588725659693,
+  "sample_stride": 1,
+  "write_seconds": 0.447606851999808
+}
