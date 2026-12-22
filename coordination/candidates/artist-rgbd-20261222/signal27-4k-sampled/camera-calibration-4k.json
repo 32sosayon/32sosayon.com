@@ -1,0 +1,56 @@
+{
+  "scene_sha256": "266dbd9189e4492aee4833d9626c58c34c4c94f404fcc74af4d356ab1b191b87",
+  "source_render_sha256": "9e9bc8dc9b21fe6fc562bf4c6022556cda087e0f3ce2a8df8aad5881fd6dd12c",
+  "viewport_px": [
+    3840,
+    2160
+  ],
+  "portrait_roi": [
+    1500,
+    336,
+    840,
+    1494
+  ],
+  "source_rgb_resolution": [
+    640,
+    360
+  ],
+  "rgb_sampling": "nearest neighbor from previous 640x360 actual rendered composite; NOT 4K visual quality",
+  "orig_camera_local": "x right y up -z forward",
+  "pixel_center_offset": 0.5,
+  "intrinsics_px_full_canvas": {
+    "fx": 1205.9406735712216,
+    "fy": 1203.5000395774841,
+    "cx": 1920.0,
+    "cy": 1083.0
+  },
+  "camera_to_world_4x4": [
+    [
+      1.0,
+      0.0,
+      0.0,
+      1.7999999523162842
+    ],
+    [
+      0.0,
+      -0.5269396305084229,
+      -0.8499026894569397,
+      -8.0
+    ],
+    [
+      0.0,
+      0.8499026894569397,
+      -0.5269396305084229,
+      2.1500000953674316
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "ray_stride_px": 4,
+  "exact_raycast_scene_only": true,
+  "world_units": "meters; perspective reprojection against modeled geometry, not real-world measurement"
+}
