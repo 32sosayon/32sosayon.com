@@ -1,0 +1,30 @@
+{
+  "source": "alegauss/modelado-models",
+  "upstream": "stabilityai/TripoSR",
+  "reviewed": true,
+  "revision": "e2a71ca284483bcfd16426ae830cfbd1dfeb16c4",
+  "manifest_sha256": "4bc169d156905f626a0eae03c62082f2e1eacafcbbec0db45f9a15cac0231412",
+  "files": {
+    "encoder_int8": {
+      "bytes": 433359857,
+      "sha256": "8a94284bc2c914323e17774a247e47de0dd5b3a6843d026c68b2765c68a67cbd",
+      "url": "https://huggingface.co/alegauss/modelado-models/resolve/e2a71ca284483bcfd16426ae830cfbd1dfeb16c4/triposr-encoder-int8.onnx",
+      "meta": {
+        "url": "https://huggingface.co/alegauss/modelado-models/resolve/e2a71ca284483bcfd16426ae830cfbd1dfeb16c4/triposr-encoder-meta.json",
+        "bytes": 1654,
+        "sha256": "3666c04a8454d7d8712e517a04f0927900412e81a7199a22fc280bd7fb34bbad"
+      }
+    },
+    "decoder_fp32": {
+      "bytes": 173374,
+      "sha256": "1604a0dc1903eee485d5a388dd2b4bcac8fad484a96010a797d7c1f40583d985",
+      "url": "https://huggingface.co/alegauss/modelado-models/resolve/e2a71ca284483bcfd16426ae830cfbd1dfeb16c4/triposr-decoder-fp32.onnx",
+      "meta": {
+        "url": "https://huggingface.co/alegauss/modelado-models/resolve/e2a71ca284483bcfd16426ae830cfbd1dfeb16c4/triposr-decoder-meta.json",
+        "bytes": 1243,
+        "sha256": "4a318ad9c4ae0ca3b7b4c35f405c34ae3ac2e683191812de538ceadcb9261158"
+      }
+    }
+  },
+  "execution_authorized": false
+}
