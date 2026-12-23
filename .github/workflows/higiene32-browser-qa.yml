@@ -15,12 +15,26 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble
       options: --ipc=host
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: f728e4c9abeb2e90f8799817fce2f77988b92cd6
           path: qa/base
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 5dc9cee6f9f31feea2ea28e8b1a7992a96af8aa8
+          path: qa/27
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 7c8b1a2c4c82e2705a7d0015a14dbb0d81716b82
+          path: qa/509
           persist-credentials: false
           sparse-checkout: juego
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -52,7 +66,14 @@ jobs:
           test "$(git hash-object "$base/real.js")" = b9feb8df0edd9dab5e8e05e2a9db22709ad22bad
           test "$(git hash-object "$base/espacio.js")" = b64d00bc167784e954d1cd7a11abeca6c3ae13fa
           test "$(git hash-object "$base/mar32.mjs")" = bcf3eac59a5d3a58c93c573dfdfb2a18c0419f33
-          mkdir -p "$work/site/32/juego"
+          test "$(git hash-object "$base/descenso32.mjs")" = 0a9d461f9b8ee2811b3fbf3b47c43c1f5fc4465a
+          for id in 27 509; do
+            other="$GITHUB_WORKSPACE/qa/$id/juego"
+            for n in juego.js sistema.js real.js espacio.js mar32.mjs descenso32.mjs; do
+              test "$(git hash-object "$other/$n")" = "$(git hash-object "$base/$n")"
+            done
+          done
+          mkdir -p "$work/site/32/juego" "$work/site/27/juego" "$work/site/509/juego" 
           cd "$work"
           python3 - "$recipe" <<'PY'
           import pathlib,json,sys,hashlib
@@ -81,4 +102,25 @@ jobs:
           test "$(git hash-object site/32/juego/salud32.mjs)" = 26b2fbbac7fa32395a4d4f3486a6dca8397489b1
           test "$(git hash-object site/32/juego/polvo32.mjs)" = 82780a0fe8ce6fada4edcf3641112b0882eae733
           npm install --no-audit --no-fund --ignore-scripts --no-save --no-package-lock playwright@1.62.1
-          HIG32_ENTRY=/32/juego/ node browser-higiene.cjs site
+          # Real separate artist entries and assets; only the proven common candidate files change.
+          for id in 27 509; do
+            cp -a "$GITHUB_WORKSPACE/qa/$id/juego/." "site/$id/juego/"
+            for n in juego.js sistema.js hogar32.mjs salud32.mjs polvo32.mjs; do
+              cp "integrado/$n" "site/$id/juego/$n"
+              test "$(git hash-object "site/$id/juego/$n")" = "$(git hash-object "site/32/juego/$n")"
+            done
+          done
+          for id in 32 27 509; do
+            HIG32_ENTRY="/$id/juego/" DESC32_ARTIFACTS="$work/resultados-$id" node browser-higiene.cjs site
+          done
+          python3 - <<'PY'
+          import json,pathlib
+          expected={'32':'La costanera','27':'El hotel','509':'Hagámoslo otra vez'}
+          for id,name in expected.items():
+              result=json.loads(pathlib.Path(f'resultados-{id}/resultados.json').read_text())
+              assert result['id']==id and result['place']==name,(id,result)
+              assert result['mar32'] and not result['errors'] and not result['shaderErrors'],result
+              assert result['h']['agua']==4 and result['h']['higiene']['activa']==False,result
+              assert result['a']['polvoRopa']==0 and result['a']['ropa']==2,result
+              print('HIGIENE32_IDENTIDAD_VALIDADA',id,name)
+          PY
