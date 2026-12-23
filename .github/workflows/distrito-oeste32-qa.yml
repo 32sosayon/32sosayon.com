@@ -36,7 +36,7 @@ jobs:
           c=receta/coordination/candidatos/combinada-portadas-pref-ia32.json
           d=receta/coordination/candidatos/distrito-oeste32-qa.json
           test "$(git hash-object "$c")" = 14ebf32a120d11694b22a31cecd1a41f46e9206f
-          test "$(git hash-object "$d")" = f503e146721a40680faaee34107f00bca0626533
+          test "$(git hash-object "$d")" = 1ffb080952f95e460a8cc4164485ac1c28cd4218
           mkdir candidato distrito
           python3 - "$c" "$d" <<'PY'
           import json,sys,pathlib,hashlib,gzip,base64
@@ -65,7 +65,7 @@ jobs:
           pathlib.Path('distrito/juego.oeste.candidato.js').write_bytes(out)
           PY
           sed -i "s@/workspace/shared/combinada-portadas-pref-ia32/source32/lib/three.module.min.js@../qa32/juego/lib/three.module.min.js@" distrito/test.mjs
-          node distrito/test.mjs
+          INDEX32="$PWD/qa32/juego/index.html" node distrito/test.mjs
           cp distrito/qa-oeste32.cjs .
           node --check qa-oeste32.cjs
           node qa-oeste32.cjs candidato qa32/juego distrito /tmp/distrito-oeste32
