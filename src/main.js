@@ -36,6 +36,103 @@ let noiseTex = null;
 let uniforms = {};
 
 const world = new CosmicWorld();
+
+// IA32: comandos locales, sin evaluar código ni transmitir texto.
+function installIA32(w) {
+  const host=document.createElement('div')
+  host.style.cssText='position:fixed;bottom:12%;right:10px;z-index:9999;pointer-events:auto'
+  document.body.append(host)
+  const root=host.attachShadow({mode:'open'})
+  root.innerHTML=`<style>details{font:14px system-ui;color:white;background:#071127ef;border:1px solid #55e9ff;border-radius:16px;padding:10px;max-width:85vw}summary{cursor:pointer}button,input{padding:9px;border:0;border-radius:9px;margin:3px;background:#183555;color:white}input{width:70%}output{display:block;max-width:260px}</style>
+  <details><summary>✦ IA32</summary><form><input maxlength="180" aria-label="Orden" placeholder="Civilización galáctica"><button>Crear</button></form><button>Voz</button><button>Pausa</button><button>Detener</button><output>Prueba con flota, portal o auto rojo.</output></details>`
+  for(const e of ['keydown','keyup','pointerdown','touchstart','click'])host.addEventListener(e,x=>x.stopPropagation())
+  const [submit,mic,pause,stop]=root.querySelectorAll('button')
+  const input=root.querySelector('input'),out=root.querySelector('output')
+  const canvas=document.createElement('canvas')
+  canvas.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:1;width:100%;height:100%'
+  document.body.append(canvas)
+  const ctx=canvas.getContext('2d')
+  let kind='',paused=false,items=[],origin,recognition,hue,seed,sector,clock=0,last=0
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  function generate(s){
+    sector=s
+    let n=(seed+s*7919)>>>0
+    const rnd=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)
+    items=Array.from({length:kind==='civilización'?84:kind==='flota'?24:1},(_,i)=>{
+      const z=i?80+rnd()*420:65
+      const x=i?(rnd()-.5)*z:0,y=i?(rnd()-.5)*z*.55:0
+      return {p:w.pos.map((v,j)=>v+w.forward[j]*z+w.right[j]*x+w.up[j]*y),a:rnd()*6,h:rnd()*18+6}
+    })
+  }
+  function run(){
+    const t=input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    const k=/civiliza|ciudad|imperio/.test(t)?'civilización':/flota|nave/.test(t)?'flota':/portal/.test(t)?'portal':/auto|ferrari|deportivo/.test(t)?'deportivo':null
+    if(!k){out.value='Orden desconocida. Usa ciudad, flota, portal o auto.';return}
+    kind=k
+    hue=/roj/.test(t)?355:/verde/.test(t)?145:/violeta/.test(t)?280:k==='deportivo'?355:185
+    seed=Array.from(t).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,32)
+    origin=Array.from(w.pos);paused=false;pause.textContent='Pausa'
+    generate(0);out.value='Vista procedural · '+kind
+  }
+  root.querySelector('form').onsubmit=e=>{e.preventDefault();run()}
+  mic.onclick=()=>{
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+    if(!Speech||!('processLocally' in Speech.prototype)){out.value='Voz local no disponible. Escribe la orden.';return}
+    if(recognition)return
+    const r=recognition=new Speech()
+    r.lang='es-CL';r.processLocally=true
+    r.onresult=e=>{if(recognition===r){input.value=e.results[0][0].transcript;run()}}
+    r.onend=()=>{if(recognition===r)recognition=null}
+    r.onerror=()=>{if(recognition===r)out.value='Voz local no disponible. Usa texto.'}
+    try{r.start()}catch{recognition=null;out.value='Usa texto.'}
+  }
+  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Reanudar':'Pausa'}
+  stop.onclick=()=>{
+    const r=recognition;recognition=null;r?.abort()
+    kind='';items=[];paused=false;pause.textContent='Pausa';out.value='Vista detenida'
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+  }
+  return now=>{
+    if(!kind)return
+    if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
+    if(!paused)clock+=Math.min(.06,now-last)
+    last=now
+    const s=Math.floor(Math.hypot(...origin.map((v,j)=>w.pos[j]-v))/220)
+    if(!paused&&kind==='civilización'&&sector!==s)generate(s)
+    ctx.clearRect(0,0,innerWidth,innerHeight)
+    const f=innerHeight/(2*Math.tan(w.fov*Math.PI/360))
+    for(const o of items){
+      const d=o.p.map((v,j)=>v-w.pos[j]),z=dot(d,w.forward)
+      if(z<6)continue
+      const x=innerWidth/2+dot(d,w.right)*f/z,y=innerHeight/2-dot(d,w.up)*f/z
+      const scale=f/z
+      ctx.save();ctx.translate(x,y);ctx.scale(scale,scale)
+      ctx.strokeStyle='hsl('+hue+' 95% 73%)';ctx.lineWidth=.19
+      const g=ctx.createLinearGradient(-6,-4,5,4)
+      g.addColorStop(0,'#101427');g.addColorStop(.48,'hsl('+hue+' 85% 48%)');g.addColorStop(1,'#06081b')
+      ctx.fillStyle=g
+      function shape(p){ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath();ctx.fill();ctx.stroke()}
+      if(kind==='deportivo'){
+        shape([-11,2,-10,0,-5,-1,-2,-4,4,-4,7,-1,11,0,11,3,-11,3])
+        ctx.fillStyle='#09182d';shape([-4,-1,-1.7,-3.5,3.6,-3.5,6,-1])
+        for(const a of [-7,7]){ctx.beginPath();ctx.arc(a,2.5,1.9,0,7);ctx.fill();ctx.stroke()}
+      }else if(kind==='portal'){
+        for(let i=0;i<12;i++){ctx.rotate(.22+Math.sin(clock)*.02);ctx.beginPath();ctx.ellipse(0,0,12,7,0,0,7);ctx.stroke()}
+      }else if(kind==='flota'){
+        ctx.translate(0,Math.sin(clock+o.a)*2);shape([-9,3,0,-4,9,3,1,1,0,4,-1,1])
+      }else{
+        ctx.translate(0,Math.sin(clock+o.a))
+        shape([-6,0,0,-2,6,0,0,5])
+        shape([-2,0,-2,-o.h,0,-o.h-3,2,-o.h,2,0])
+        ctx.fillStyle='#caffff'
+        for(let j=2;j<o.h;j+=2)ctx.fillRect(-1,j-o.h,1.7,.4)
+      }
+      ctx.restore()
+    }
+  }
+}
+const drawIA32=installIA32(world)
+
 const audio = new CosmicAudio();
 const bridge = new GodotBridge("ws://127.0.0.1:8766");
 const adaptive = new AdaptivePhotorealController();
@@ -592,6 +689,7 @@ function frame(now) {
     resizeCanvas();
     uploadWorldUniforms(timeSec, speed);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    drawIA32(timeSec);
   }
 
   hudTick += dt;
