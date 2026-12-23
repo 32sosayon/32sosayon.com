@@ -134,7 +134,7 @@ jobs:
           for id in 32 27 509; do
             mkdir -p "$RUNNER_TEMP/cabina-stage/$id"
             cp -a "$GITHUB_WORKSPACE/qa/$id/juego" "$RUNNER_TEMP/cabina-stage/$id/juego"
-            python "$RUNNER_TEMP/cabinaqa/integrar.py" "$RUNNER_TEMP/cabina-stage/$id/juego" "$RUNNER_TEMP/cabina-stage/$id/juego"
+            python3 "$RUNNER_TEMP/cabinaqa/integrar.py" "$RUNNER_TEMP/cabina-stage/$id/juego" "$RUNNER_TEMP/cabina-stage/$id/juego"
             for f in juego.js sistema.js cabina32.mjs; do node --input-type=module --check < "$RUNNER_TEMP/cabina-stage/$id/juego/$f"; done
             test "$(git hash-object "$RUNNER_TEMP/cabina-stage/$id/juego/real.js")" = b9feb8df0edd9dab5e8e05e2a9db22709ad22bad
             test "$(git hash-object "$RUNNER_TEMP/cabina-stage/$id/juego/descenso32.mjs")" = 0a9d461f9b8ee2811b3fbf3b47c43c1f5fc4465a
