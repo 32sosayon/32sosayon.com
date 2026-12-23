@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d0ec366773dd5ab49e4000545119bee1b363cddf
+          ref: 76f013b0d07fa77e552e71bd54299fb34d3fe56c
           path: recipe
           sparse-checkout: coordination/candidatos
           persist-credentials: false
@@ -60,4 +60,4 @@ jobs:
           set -euo pipefail
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
           python3 -m http.server 8956 --bind 127.0.0.1 --directory stage >/tmp/arbol-http.log 2>&1 &
-          node stage/juego/browser-break.cjs http://127.0.0.1:8956/juego/
+          node stage/juego/browser-break-reintento.cjs http://127.0.0.1:8956/juego/
