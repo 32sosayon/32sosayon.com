@@ -1,0 +1,70 @@
+name: QA combinada · Portadas + preferencias + IA32 privada
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/combinada-portadas-pref-ia32.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60861238d707a782b00f06a106d02ef40e1030b4
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 37156bfafa53c6f4d162922ae896e6f93173228f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 74d17a6bb10f73ddc05305a04b132b47566c7006
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verify current exact main and five combined files; rebuild representative classic
+        shell: bash
+        run: |
+          set -euo pipefail
+          recipe=candidato/coordination/candidatos/combinada-portadas-pref-ia32.json
+          test "$(git hash-object "$recipe")" = 14ebf32a120d11694b22a31cecd1a41f46e9206f
+          node -e 'const fs=require("fs"),r=JSON.parse(fs.readFileSync(process.argv[1]));fs.writeFileSync("prepare.cjs",r.scripts["prepare.cjs"])' "$recipe"
+          node prepare.cjs "$recipe" qa /tmp/combo-portadas-pref-ia32-artifacts
+          asset=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$asset")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$asset" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          node --check qa-combinada.cjs
+      - name: Actual three normal and one classic WebGL2 game; integrated interactions only
+        run: node qa-combinada.cjs qa /tmp/combo-portadas-pref-ia32-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: combinada-portadas-pref-ia32
+          path: /tmp/combo-portadas-pref-ia32-artifacts/
+          retention-days: 1
