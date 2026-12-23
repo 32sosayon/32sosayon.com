@@ -91,7 +91,7 @@ jobs:
            const open=async()=>{await page.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await page.waitForFunction(()=>M32.sis.telefonoAbierto,null,{timeout:15000});await btn('IA32').tap();await btn('Nube externa (opcional)').waitFor({state:'visible'})};
            const close=async()=>{await page.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await page.waitForFunction(()=>!M32.sis.telefonoAbierto&&document.getElementById('tel').hidden,null,{timeout:15000});assert.equal(await tel.evaluate(e=>getComputedStyle(e).pointerEvents),'none')};
            const math=async()=>{const answers=tel.getByRole('log').getByText('4',{exact:true}),n=await answers.count();await tel.getByRole('textbox',{name:'Mensaje para IA32'}).fill('2+2');await btn('Enviar').tap();await answers.nth(n).waitFor({timeout:15000});assert.equal(await answers.count(),n+1)};
-           const config=async()=>{await btn('Nube externa (opcional)').tap();await btn('Configurar interfaz (sin abrir)').waitFor({state:'visible'})};
+           const config=async(configured=false)=>{await btn('Nube externa (opcional)').tap();if(configured){await link.waitFor({state:'visible'});assert.equal(await btn('Configurar interfaz (sin abrir)').count(),0)}else{await btn('Configurar interfaz (sin abrir)').waitFor({state:'visible'});assert.equal(await link.count(),0)}};
            const input=tel.getByRole('textbox',{name:'Dirección HTTPS de mi interfaz externa'}),consent=tel.getByRole('checkbox',{name:'Confirmo que es mi interfaz y no contiene claves'});
            const set=async(v,c=true)=>{await input.fill(v);await consent.setChecked(c);await btn('Configurar interfaz (sin abrir)').tap()};
            const assertLink=async()=>{await link.waitFor({state:'visible'});assert.equal(await link.getAttribute('href'),fixture);assert.equal(await link.getAttribute('target'),'_blank');assert.equal(await link.getAttribute('rel'),'noopener noreferrer');assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');assert.equal(await tel.locator('iframe').count(),0);assert.equal(page.url(),actualURL);assert.equal(page.context().pages().length,1);assert(await noStore())};
@@ -103,7 +103,7 @@ jobs:
             await set(fixture,false);await tel.getByText('Confirma que es tu interfaz.').waitFor();assert.equal(await link.count(),0);
             await set(fixture,true);await assertLink();same(before,await state());
             // Configured link is deliberately NEVER clicked. Local chat stays usable with cloud choice present.
-            await btn('‹ Volver a conversar').tap();await math();await config();await assertLink();await btn('Quitar interfaz').tap();await btn('Configurar interfaz (sin abrir)').waitFor();assert.equal(await link.count(),0);
+            await btn('‹ Volver a conversar').tap();await math();await config(true);await assertLink();await btn('Quitar interfaz').tap();await btn('Configurar interfaz (sin abrir)').waitFor();assert.equal(await link.count(),0);
             await set(fixture);await assertLink();await btn('‹ Volver a conversar').tap();await close();same(before,await state());assert(await noStore());
             // Actual movement + look touch input using existing tested sequence after closure, not direct state mutation.
             const start=await state(),cdp=await page.context().newCDPSession(page),send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints}),p=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:.8});
