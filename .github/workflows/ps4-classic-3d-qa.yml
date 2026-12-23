@@ -52,7 +52,7 @@ jobs:
             node build-classic.cjs base$n/juego /tmp/classic-artifact/$n
             node test-classic.cjs /tmp/classic-artifact/$n
             cp -a base$n/juego /tmp/classicqa/$n/
-            cp /tmp/classic-artifact/$n/{clasico3d.html,juego-clasico.js,teselas-clasico.js} /tmp/classicqa/$n/juego/
+            for f in clasico3d.html juego-clasico.js teselas-clasico.js; do cp /tmp/classic-artifact/$n/$f /tmp/classicqa/$n/juego/; done
           done
       - name: Render original 3D worlds with classic entry, real WebGL2
         shell: bash
