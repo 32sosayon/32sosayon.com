@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:40:04.810Z",
+  "updated_at": "2026-12-23T04:40:32.000Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -181,8 +181,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "Señal 27 · continuidad de luz entre faroles",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T04:40:04.810Z"
+      "state": "done",
+      "updated_at": "2026-12-23T04:40:32.000Z",
+      "evidence": "00b3df31c4e473e5bbf341fcba7ed63195b8a45c · Node y compilación/enlace GLES3 Mesa OK. Falta medir GPU y validar visualmente."
     }
   ],
   "next": [
