@@ -1,0 +1,58 @@
+name: QA shader NPC ciudad
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/claude-shader-npc-qa.yml']
+permissions:
+  contents: read
+jobs:
+  city:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 146c0d23cdd277840dfad4616c2880e02758b3d8
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Stage one undefined shader no-op fix
+        run: |
+          set -eu
+          cp -a base32/juego /tmp/qa32
+          test "$(git hash-object /tmp/qa32/vida.js)" = b813a168d5984604b510da81a754043be986920e
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/qa32/vida.js')
+          b=p.read_bytes()
+          anchor=b'if(vC<.5&&vD.y>1.2){float k=smoothstep(.05,.0,abs(vD.y-1.52))*.0;c*=1.-k;}'
+          assert b.count(anchor)==1
+          p.write_bytes(b.replace(anchor,b'',1))
+          PY
+          node --input-type=module --check < /tmp/qa32/vida.js
+      - name: Install matching harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Actual city loading and civil pedestrian occupancy
+        shell: bash
+        run: |
+          set -eu
+          python3 -m http.server 8951 --bind 127.0.0.1 --directory /tmp/qa32 >/tmp/qa-ped.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+            const p=await b.newPage({viewport:{width:800,height:600},reducedMotion:'reduce'});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|program.*link|WebGL/i.test(m.text()))errors.push(m.text().slice(0,250));});
+            await p.goto('http://127.0.0.1:8951/',{waitUntil:'domcontentloaded',timeout:20000});
+            await p.waitForFunction(()=>window.listo===1||window.listo===-1,{}, {timeout:45000});
+            if(await p.evaluate(()=>window.listo!==1))throw Error('port did not load');
+            const result=await p.evaluate(async()=>{const t=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Actual city tile timeout')),60000));return await Promise.race([window.entrarReal(-33.4489,-70.6693,'Santiago QA').then(r=>Boolean(r)),t]);});
+            if(!result)throw Error('Actual mapped city unavailable; no success claim');
+            await p.waitForFunction(()=>{const v=window.M32?.vida,r=window.realM?.();return !!r?.peatonLibre&&v?.gente?.some(q=>q.seg&&!q.pol&&!q.caido&&Math.abs(q.x)<1e4)},{},{timeout:35000});
+            const samples=await p.evaluate(()=>{let total=0,bad=0;for(let i=0;i<45;i++){window.avanza(.033);const r=window.realM();for(const q of window.M32.vida.gente){if(q.seg&&!q.pol&&!q.caido&&Math.abs(q.x)<1e4){total++;if(!r.peatonLibre(q.x,q.z))bad++;}}}return {total,bad,edificios:[...window.realM().celdas.values()].reduce((a,c)=>a+(c.ed?.length||0),0)};});
+            console.log('CITY',samples,'errors',errors);
+            if(samples.total<1||samples.edificios<1||samples.bad>0||errors.length)throw Error('No valid city pedestrian sample');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
