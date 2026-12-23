@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "nota": "Catálogo de referencia (no manifiesto de audio). URLs oficiales y referencias de las páginas actuales. Usuario afirma permiso musical; faltan masters y verificación de uso específico. No extraer audio de plataformas ni inferir consentimiento de voz. Cuando se reciban archivos aprobados, verificar tipo/duración, auditar derechos y añadir al manifiesto activo por emisora.",
+  "fuentes": [
+    "https://github.com/32sosayon/27gunssosa",
+    "https://github.com/32sosayon/lafnn509"
+  ],
+  "pistas": [
+    {
+      "id": "rrcv00mMTlc",
+      "titulo": "LO K SIENTE",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=rrcv00mMTlc",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "KAoPNMaJowE",
+      "titulo": "rubiapeli",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=KAoPNMaJowE",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "b88Md27c_Zg",
+      "titulo": "9kbrona - 27gunssosa ft Luca$xsj",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=b88Md27c_Zg",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "cAyEMwBxXKE",
+      "titulo": "PELOXO - 27GUNSSOSA (visualizer)",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=cAyEMwBxXKE",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "V6EoCOzdzpQ",
+      "titulo": "27gunssosa - Loko ma (prod by BASTYYBEATS47)",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=V6EoCOzdzpQ",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "XzELbjPYtyo",
+      "titulo": "XAMBIE - 27GUNSSOSA (lyrics)",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=XzELbjPYtyo",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "6mInL0mc1wU",
+      "titulo": "elite",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=6mInL0mc1wU",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "Ojhx0FXB4tE",
+      "titulo": "monrrial",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=Ojhx0FXB4tE",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "gz2aaO_aH34",
+      "titulo": "KARRO",
+      "artista": "27gunssosa",
+      "video": "https://www.youtube.com/watch?v=gz2aaO_aH34",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "6rE374t4N7A",
+      "titulo": "LaFnn509 - Una 23",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=6rE374t4N7A",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "iKqxeh79DGM",
+      "titulo": "LaFnn509 - Como esa Vez (Video Lyric)",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=iKqxeh79DGM",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "UJWhZvGrWWs",
+      "titulo": "LaFnn509 - Pensandote (Official Lyric Video)",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=UJWhZvGrWWs",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "O-vhmHMKsgY",
+      "titulo": "LaFnn509 - Diablo Ma",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=O-vhmHMKsgY",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "JWoAlVIVl_g",
+      "titulo": "LaFnn509 - Glock",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=JWoAlVIVl_g",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "lRsYx3mymGE",
+      "titulo": "LaFnn509 - Como yo ati Te daba",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=lRsYx3mymGE",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "1BlKIydpZ3g",
+      "titulo": "Cuando tu y Yo",
+      "artista": "27gunssosa × LaFnn509",
+      "video": "https://www.youtube.com/watch?v=1BlKIydpZ3g",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original",
+      "colaboracion": true
+    },
+    {
+      "id": "W-3TfOp4sGk",
+      "titulo": "LaFnn509 x AronCa$h - Hagamoslo Otra vez",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=W-3TfOp4sGk",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "DiFFSb80etE",
+      "titulo": "LaFnn509 - Bajo la Lluvia (Video lyric )",
+      "artista": "LaFnn509",
+      "video": "https://www.youtube.com/watch?v=DiFFSb80etE",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original"
+    },
+    {
+      "id": "b-7_zJf8slw",
+      "titulo": "YO SE",
+      "artista": "27gunssosa × LaFnn509",
+      "video": "https://www.youtube.com/watch?v=b-7_zJf8slw",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original",
+      "colaboracion": true
+    },
+    {
+      "id": "OjTW5J1Z4y4",
+      "titulo": "3 AM",
+      "artista": "27gunssosa × LaFnn509",
+      "video": "https://www.youtube.com/watch?v=OjTW5J1Z4y4",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original",
+      "colaboracion": true
+    },
+    {
+      "id": "Z0QO5ZEougg",
+      "titulo": "No Apague la Luz",
+      "artista": "27gunssosa × LaFnn509",
+      "video": "https://www.youtube.com/watch?v=Z0QO5ZEougg",
+      "archivoLocal": null,
+      "disponibilidad": "pendiente-original",
+      "colaboracion": true
+    }
+  ]
+}
