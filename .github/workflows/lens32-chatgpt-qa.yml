@@ -1,0 +1,84 @@
+name: QA visual lente ChatGPT sobre Claude actual
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/lens32-chatgpt-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/32sosayon.com
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 4095d84191744aef24131884af205af23303e86f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 0b1b9e44eca134543b8f4108d2f92881019e1491
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Real browser comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          cat > qa-lens32.cjs <<'LENS_QA'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),crypto=require('crypto'),assert=require('assert/strict');
+          const root=path.resolve(process.argv[2]),out=process.argv[3];fs.mkdirSync(out,{recursive:true});
+          const ids=['32','27','509'],edits=[["for(int i=0;i<2;i++){float s=15.+17.*float(i);vec2 g=p*s,id=floor(g)+float(i)*31.;if(h(id)<am*.20){float a=fract(t*.05+h(id+5.)),R=(.10+.26*h(id+4.)*h(id+8.))*smoothstep(0.,.08,a)*smoothstep(1.,.75,a);vec2 d=fract(g)-.5-(vec2(h(id+1.),h(id+2.))-.5)*.45;d.y*=.88+.2*h(id+6.);float l=length(d);o-=d/s*smoothstep(R,R*.2,l)*1.25;}}","for(int i=0;i<2;i++){float s=15.+17.*float(i);vec2 g=p*s,id=floor(g)+float(i)*31.;if(h(id)<am*.20){float a=fract(t*.05+h(id+5.)),R=(.10+.26*h(id+4.)*h(id+8.))*smoothstep(0.,.08,a)*(1.-smoothstep(.75,1.,a));vec2 d=fract(g)-.5-(vec2(h(id+1.),h(id+2.))-.5)*.45;d.y*=.88+.2*h(id+6.);float l=length(d);o-=d/s*(1.-smoothstep(R*.2,max(R,.00001),l))*1.25;}}"],["for(int i=0;i<2;i++){float s=5.5+4.*float(i),cx=floor(p.x*s),r=h(vec2(cx,float(i)*7.+2.));float ve=.10+.16*r,y=p.y*1.15+r*5.+t*ve;vec2 id=vec2(cx,floor(y)+float(i)*50.);float n=h(id+3.);if(n<am*.34){float f=fract(y),k=fract(t*(.22+.1*n)+n*7.),pa=.16+.5*(1.-smoothstep(.55,1.,k)*.9);float wx=(n-.5)*.5+sin(p.y*23.+n*30.)*.07;vec2 d=vec2(fract(p.x*s)-.5-wx,(f-pa)*s/1.15);float R=.13+.07*n,l=length(d*vec2(1.,.82));o-=d/s*smoothstep(R,R*.2,l)*1.2;float es=smoothstep(.07,.02,abs(d.x))*step(0.,d.y)*smoothstep(1.6,.0,d.y);vec2 gt=vec2(d.x,fract(d.y*6.)-.5);o-=gt*vec2(1./s,.02)*smoothstep(.10,.02,length(gt*vec2(1.,.22)))*es*.6;}}","for(int i=0;i<2;i++){float s=5.5+4.*float(i),cx=floor(p.x*s),r=h(vec2(cx,float(i)*7.+2.));float ve=.10+.16*r,y=p.y*1.15+r*5.+t*ve;vec2 id=vec2(cx,floor(y)+float(i)*50.);float n=h(id+3.);if(n<am*.34){float f=fract(y),k=fract(t*(.22+.1*n)+n*7.),pa=.16+.5*(1.-smoothstep(.55,1.,k)*.9);float wx=(n-.5)*.5+sin(p.y*23.+n*30.)*.07;vec2 d=vec2(fract(p.x*s)-.5-wx,(f-pa)*s/1.15);float R=.13+.07*n,l=length(d*vec2(1.,.82));o-=d/s*(1.-smoothstep(R*.2,max(R,.00001),l))*1.2;float es=(1.-smoothstep(.02,.07,abs(d.x)))*step(0.,d.y)*(1.-smoothstep(.0,1.6,d.y));vec2 gt=vec2(d.x,fract(d.y*6.)-.5);o-=gt*vec2(1./s,.02)*(1.-smoothstep(.02,.10,length(gt*vec2(1.,.22))))*es*.6;}}"],["vec2 q=c*(1.+r2*.085)/(1.+.02125*(as*as+1.));if(vj>0.){float R=length(q),A=atan(q.y,q.x),","vec2 q=vj>0.?c*(1.+r2*.085)/(1.+.02125*(as*as+1.)):c;if(vj>0.){float R=length(q),A=R>0.?atan(q.y,q.x):0.,"],["float ca=(.0016+r2*.0042)*gra+vj*.012;","float ca=vj>0.?(.0016+r2*.0042)*gra+vj*.012:0.;"],["vec3 col=vec3(texture2D(t,q*(1.+ca)+.5).r,texture2D(t,q+.5).g,texture2D(t,q*(1.-ca)+.5).b);","vec3 col=texture2D(t,q+.5).rgb;if(vj>0.)col.rb=vec2(texture2D(t,q*(1.+ca)+.5).r,texture2D(t,q*(1.-ca)+.5).b);"],["col=pow(col,vec3(1./2.2));","col=pow(max(col,vec3(0.)),vec3(1./2.2));"]],blob=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex'),sources=new Map();
+          for(const id of ids){const src=fs.readFileSync(path.join(root,id,'juego','juego.js'),'utf8');assert.equal(blob(src),'0f8727b16df434c11267afb1569c98af81965c88');let s=src;for(const [a,b] of edits){assert.equal(s.split(a).length,2);s=s.replace(a,b)}assert.equal(blob(s),'f42359380fc4d29d883b9d6dadd3b5a91b0073c6');
+           const start='const mF = sm(\x60',i=src.indexOf(start)+start.length,j=src.indexOf('\x60, { ne: { value: 0 }',i);assert(i>=start.length&&j>i);const oldShader='varying vec2 v;'+src.slice(i,j);
+           const debug='window.__qaLensAB=function(opt={}){const u=mF.uniforms,candidate=mF.fragmentShader,baseline='+JSON.stringify(oldShader)+',save=[u.ll.value,u.vj.value],gl=R.domElement.getContext("webgl2"),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;const fixed={ti:u.ti.value,tl:u.tl.value,cam:cam.position.toArray(),q:cam.quaternion.toArray(),fov:cam.fov};function snap(shader){mF.fragmentShader=shader;mF.needsUpdate=true;pase(mF,null);const b=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);const colors=new Set();let hash=2166136261;for(let i=0;i<b.length;i+=4){const c=(b[i]<<16)|(b[i+1]<<8)|b[i+2];if(i%16===0)colors.add(c);hash=Math.imul(hash^c,16777619)}return {b,hash:hash>>>0,colors:colors.size,error:gl.getError(),png:R.domElement.toDataURL("image/png")};}try{if(opt.ll!=null)u.ll.value=opt.ll;if(opt.vj!=null)u.vj.value=opt.vj;const flags={ll:u.ll.value,vj:u.vj.value,gra:u.gra.value,tin:u.tin.value.toArray()};const a=snap(baseline),b=snap(candidate);let d=0,changed=0;for(let i=0;i<a.b.length;i+=4){const m=Math.abs(a.b[i]-b.b[i])+Math.abs(a.b[i+1]-b.b[i+1])+Math.abs(a.b[i+2]-b.b[i+2]);d+=m;if(m)changed++}delete a.b;delete b.b;return {a,b,w,h,fixed,flags,mae:d/(w*h*3),changed,after:{ti:u.ti.value,tl:u.tl.value,cam:cam.position.toArray(),q:cam.quaternion.toArray(),fov:cam.fov}}}finally{u.ll.value=save[0];u.vj.value=save[1];mF.fragmentShader=candidate;mF.needsUpdate=true;pase(mF,null)}};\n';
+           const key='// sombra de contacto calculada en pantalla';assert.equal(s.split(key).length,2);s=s.replace(key,debug+key);const render='R.render(e ? esp.S : S, e ? esp.cam : cam);';assert.equal(s.split(render).length,2);s=s.replace(render,render+'window.__qaFrameMain={triangles:R.info.render.triangles,calls:R.info.render.calls};');sources.set(id,s)
+          }
+          const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary','.mp3':'audio/mpeg'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end()}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const all=[];
+          try{for(const id of ids){const p=await b.newPage({viewport:{width:720,height:540},reducedMotion:'reduce'}),errors=[],loads=[];
+          await p.addInitScript(()=>{window.__lensCompile={base:0,candidate:0};let q=WebGL2RenderingContext.prototype,orig=q.shaderSource;q.shaderSource=function(sh,s){if(s.includes('uniform sampler2D t,b0,b1,b2,b3,b4')){if(s.includes('vec2 q=vj>0.?'))window.__lensCompile.candidate++;if(s.includes('vec2 q=c*(1.+r2'))window.__lensCompile.base++}return orig.call(this,sh,s)}});
+          p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});p.on('response',r=>{if(r.url().startsWith(origin+'/')&&r.status()>=400&&!/favicon/.test(r.url()))loads.push(r.status()+' '+r.url())});
+          await p.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sources.get(id)});return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+          try{await p.goto(origin+'/'+id+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,{},{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);const frames=[];
+          for(const [label,hour,ll,vj] of [['dia',14,0,0],['noche',1,0,0],['lluvia',1,.7,0],['surreal',1,0,.75]]){await p.evaluate(({hour})=>{M32.cielo.ponerHora(hour);M32.cielo.elegir('despejado');window.cuadro({ir:Object.keys(CFG.lugares)[0],n:12})},{hour});const info=await p.evaluate(()=>window.__qaFrameMain);assert(info?.triangles>100,'actual urban scene');const r=await p.evaluate(o=>window.__qaLensAB(o),{ll,vj});assert.deepEqual(r.fixed,r.after);
+          assert(r.a.colors>30&&r.b.colors>30&&r.a.error===0&&r.b.error===0);
+          for(const [tag,s] of [['antes',r.a],['despues',r.b]]){fs.writeFileSync(path.join(out,id+'-'+label+'-'+tag+'.png'),Buffer.from(s.png.split(',')[1],'base64'));delete s.png}
+          if(vj===0)assert(r.mae>.01&&r.a.hash!==r.b.hash);else assert(r.mae<.1,'surreal altered');frames.push({label,world:info,...r})}
+          const comp=await p.evaluate(()=>window.__lensCompile);assert(comp.base>0&&comp.candidate>0);assert.deepEqual(errors,[]);assert.deepEqual(loads,[]);console.log('LENS32 PASS',JSON.stringify({id,frames,comp,errors,loads,scope:'authored original city, QA same render buffers and frozen uniforms; rain/vj forced test uniform, not real voyage or PS4'}));all.push({id,frames,comp,errors,loads});
+          }catch(e){fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({error:String(e),errors,loads},null,2));throw e}finally{await p.close()}}
+          assert.equal(all.length,3);fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(all,null,2))}finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          LENS_QA
+          node --check qa-lens32.cjs
+          node qa-lens32.cjs qa /tmp/lens32-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lens32-chatgpt-ab
+          path: /tmp/lens32-artifacts/
+          retention-days: 1
