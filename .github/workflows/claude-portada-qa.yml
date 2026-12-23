@@ -1,0 +1,87 @@
+name: QA portada viva y entrada voluntaria
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/claude-portada-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d8188635312465b084e53920dc33a10cd18e6e84
+          path: candidato
+          sparse-checkout: candidatos/32sosayon-hud
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8f42c0e8e314b39353165fc6c0d5f3f9bae2fe6f
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 58646d8453f5f159f85ac59e263f477229ca7921
+          path: base27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 18ee129cbe811de3facb483ee706b68cba43faf5
+          path: base509
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Stage verified candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object candidato/candidatos/32sosayon-hud/juego-portada-candidato.js)" = a6c6a0ab6684093e0a547a0feee692aa15ebc73a
+          mkdir -p /tmp/qa32
+          for n in 32 27 509; do
+            test "$(git hash-object base$n/juego/juego.js)" = 310cc855baf35711604de7a3ba7e9e9641765f81
+            cp -a base$n/juego /tmp/qa32/$n
+            cp candidato/candidatos/32sosayon-hud/juego-portada-candidato.js /tmp/qa32/$n/juego.js
+            node --input-type=module --check < /tmp/qa32/$n/juego.js
+          done
+      - name: Install matching harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Live intro, explicit entry and accessibility
+        shell: bash
+        run: |
+          set -eu
+          python3 -m http.server 8948 --bind 127.0.0.1 --directory /tmp/qa32 >/tmp/qa-entry.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+            for(const id of ['32','27','509']){
+              const reduce=id==='509';
+              const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:reduce?'reduce':'no-preference'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8948/'+id+'/',{waitUntil:'domcontentloaded',timeout:20000});
+              await p.waitForFunction(()=>window.listo===1||window.listo===-1,{}, {timeout:45000});
+              if(await p.evaluate(()=>window.listo!==1))throw Error(id+' failed load');
+              const first=p.locator('#lug button:not(#portada-pausa32)').first();
+              if(!await first.isEnabled()||!(await p.locator('#ini').isVisible()))throw Error('selector absent');
+              await p.evaluate(()=>{for(let i=0;i<420;i++)window.avanza(.05)});
+              const intro=await p.evaluate(()=>window.estado().modo);
+              if(intro!=='intro'||!await first.isEnabled()||!await p.locator('#ini').isVisible())throw Error('auto entry');
+              await p.locator('#portada-pausa32').click();
+              if(await p.locator('#portada-pausa32').getAttribute('aria-pressed')!=='true')throw Error('pause');
+              await first.click();
+              if(!reduce){await p.keyboard.press('Escape');await p.waitForFunction(()=>window.estado().modo==='intro',{}, {timeout:5000});await first.click();await p.evaluate(()=>{for(let i=0;i<160;i++)window.avanza(.05)});}
+              await p.waitForFunction(()=>window.estado().modo==='juego',{}, {timeout:12000});
+              const hidden=!(await p.locator('#ini').isVisible());
+              console.log(id,'PORTADA',{intro,hidden,reduce,errors});
+              if(!hidden||errors.length)throw Error(id+' entry errors');
+              await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
