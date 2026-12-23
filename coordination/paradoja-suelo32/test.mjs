@@ -1,0 +1,20 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import crypto from 'node:crypto';import * as T from '/workspace/shared/combinada-portadas-pref-ia32/source32/lib/three.module.min.js';import {crearParadojaSueno32} from './paradoja-suelo32.mjs';
+const base=process.env.ASSETS32||'/tmp/moly-game-backup-repos/32sosayon.com/juego';
+const blob=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const raw=fs.readFileSync(path.join(base,'mundo.bin')),jraw=fs.readFileSync(path.join(base,'mundo.json'));assert.equal(blob(raw),'9346aac5045c3efb697d63ae35cf81df7cf410a4');assert.equal(blob(jraw),'781de6378b5c269e37bf98b8382a954fea19fb10');
+const spec=JSON.parse(jraw),ab=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),muros=new T.Group(),materials=new Map(),owned=new Set(),ownedMat=new Set();
+let disposedSource=0;
+for(const e of spec.mallas){if(e.suelo)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(ab,e.p,e.n*3),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(ab,e.uv,e.n*2),2));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(ab,e.c,e.n*3),3,true));g.setIndex(new T.BufferAttribute(new Uint32Array(ab,e.i,e.t),1));const mat=new T.MeshBasicMaterial({color:new T.Color(...spec.mat[e.m].c),vertexColors:true,map:new T.Texture()});const m=new T.Mesh(g,mat);m.matrixAutoUpdate=false;muros.add(m);for(const r of [g,mat,mat.map])r.addEventListener('dispose',()=>disposedSource++)}
+const material=o=>{if(!materials.has(o)){const m=o.clone();materials.set(o,m);ownedMat.add(m)}return materials.get(o)};
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,960/540,.08,95);cam.position.set(0,1.65,4);cam.lookAt(0,1.65,-10);cam.updateMatrixWorld(true);const cam0=cam.matrixWorld.toArray(),srcHash=sha(Buffer.from(ab)),estado={escena:{ancla:'juego'},pos:{x:0,z:4,yaw:0}};
+const common={T,scene,muros,material,geometrias:owned,ed:'32',estado};
+assert.equal(crearParadojaSueno32(common).ok,false);assert.equal(scene.children.length,0);
+assert.equal(crearParadojaSueno32({...common,enabled:true,ed:'27'}).ok,false);
+const one=crearParadojaSueno32({...common,enabled:true,reducedMotion:true});assert(one.ok,one.reason);assert(one.static&&one.blocks===1&&one.triangles<=3000&&one.draws<=8);assert(one.worldBounds.every(b=>b.min[1]>=9.499&&b.max[1]<=38));
+let projected=0;one.parent.traverse(m=>{if(m.isMesh){assert(owned.has(m.geometry));const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++){const p=new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld).project(cam);if(Math.abs(p.x)<1&&p.y>.08&&p.y<1&&Math.abs(p.z)<1)projected++}}});
+assert(projected>20,'actual existing geometry must project into upper screen');
+const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,1,0),0,7.3);assert.equal(ray.intersectObject(one.parent,true).length,0,'no below-player collision');
+assert.deepEqual(cam.matrixWorld.toArray(),cam0);assert.equal(sha(Buffer.from(ab)),srcHash);
+const twice=crearParadojaSueno32({...common,enabled:true,reducedMotion:false,doble:true});assert(twice.ok,twice.reason);assert(twice.blocks===2&&twice.triangles<=6000&&twice.draws<=16);assert(twice.worldBounds.every(b=>b.min[1]>=9.499));
+scene.remove(one.parent,twice.parent);for(const g of owned)g.dispose();for(const m of ownedMat)m.dispose();assert.equal(disposedSource,0);assert.equal(sha(Buffer.from(ab)),srcHash);
+console.log(JSON.stringify({one:{triangles:one.triangles,draws:one.draws,source:one.sourceTriangles,bounds:one.worldBounds,projected},double:{triangles:twice.triangles,draws:twice.draws,bounds:twice.worldBounds},sourceUnchanged:true,geometryOnly:true,noWebGLClaim:true}));
