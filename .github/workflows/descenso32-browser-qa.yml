@@ -1,0 +1,61 @@
+name: Descenso32 geográfico y Mar32 (sin publicar)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/descenso32-browser-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0c96b9bc88762f2784e7ee414e25debebe266a2e
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6ecb2b07b150b6bdc1a3e844094fbd883e7dc16e
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Reproducir receta exacta y verificar bases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import pathlib,json,hashlib,subprocess
+          x=json.loads(pathlib.Path('candidato/coordination/candidatos/descenso32-mar-rebase.json').read_text())
+          for n,h in x['base_blobs'].items():
+              assert subprocess.check_output(['git','hash-object','qa/32/juego/'+n],text=True).strip()==h
+          for n in ('descenso32.mjs','integrar.py','browser-descenso.cjs'):
+              f=x['files'][n]; b=f['content'].encode('utf-8')
+              assert hashlib.sha256(b).hexdigest()==f['sha256'] and len(b)==f['bytes']
+              pathlib.Path(n).write_bytes(b)
+          PY
+          for ref in 27gunssosa:8ebe49dcb61de39f73283fa7b8b2bac9211323aa lafnn509:afb6b4accac1e8a4650fab2cf452fabfd9bb5f57; do
+            repo=${ref%%:*}; commit=${ref#*:}
+            test "$(curl -fsSL --max-time 30 https://raw.githubusercontent.com/32sosayon/$repo/$commit/juego/juego.js | git hash-object --stdin)" = b4b277a30868e5e1bfe6cf46f7e78192e418ad6d
+            test "$(curl -fsSL --max-time 30 https://raw.githubusercontent.com/32sosayon/$repo/$commit/juego/real.js | git hash-object --stdin)" = 196949f18724ae706761b7db3de15f79d80446e4
+            test "$(curl -fsSL --max-time 30 https://raw.githubusercontent.com/32sosayon/$repo/$commit/juego/espacio.js | git hash-object --stdin)" = f822f5e23740d77b6f6afad34fba39e37776c542
+            test "$(curl -fsSL --max-time 30 https://raw.githubusercontent.com/32sosayon/$repo/$commit/juego/mar32.mjs | git hash-object --stdin)" = bcf3eac59a5d3a58c93c573dfdfb2a18c0419f33
+          done
+          python3 integrar.py "$GITHUB_WORKSPACE/qa/32/juego" integrado
+          for f in juego.js real.js espacio.js; do cp integrado/$f "$GITHUB_WORKSPACE/qa/32/juego/"; done
+          cp descenso32.mjs "$GITHUB_WORKSPACE/qa/32/juego/"
+      - name: Install pinned Playwright harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verificar mapas reales, selección, rollback y Mar32
+        run: DESC32_ARTIFACTS="$GITHUB_WORKSPACE/desc32-artifacts" node browser-descenso.cjs "$GITHUB_WORKSPACE/qa"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: descenso32-browser-qa
+          path: desc32-artifacts/
+          if-no-files-found: ignore
+          retention-days: 1
