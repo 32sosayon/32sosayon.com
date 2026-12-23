@@ -30,7 +30,7 @@ export function crearSistema(api) {
   @media(prefers-reduced-motion:reduce){#tel{transition:none}}` + (TE.css || '') }))
   const SVG = { youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
   const texto = (t, c = '') => el('p', { className: c, textContent: t }), boton = (t, f, p) => { const b = el('button', { type: 'button', textContent: t, onclick: f }); if (p != null) b.setAttribute('aria-pressed', p); return b }
-  SVG.portadas32='<path d="M3 4h18v16H3zM3 16l6-6 4 4 3-2 5 5"/>'; SVG.guia='<path d="M4 5h16v13H8l-4 3zM8 9h8M8 13h5"/>'; SVG.biblioteca='<path d="M4 6h16v13H4zM8 10h8M8 14h8M4 3h16"/>';
+  SVG.bienestar32='<path d="M12 20S3 15 3 8a4 4 0 0 1 9-1 4 4 0 0 1 9 1c0 7-9 12-9 12zM7 12h3l1-2 2 4 1-2h3"/>';SVG.aspecto32='<path d="M6 5h12v14H6zM9 8h6M9 12h6M9 16h6"/>';SVG.portadas32='<path d="M3 4h18v16H3zM3 16l6-6 4 4 3-2 5 5"/>'; SVG.guia='<path d="M4 5h16v13H8l-4 3zM8 9h8M8 13h5"/>'; SVG.biblioteca='<path d="M4 6h16v13H4zM8 10h8M8 14h8M4 3h16"/>';
   function mostrarRed32(red,q){
     const p=tarjetasRed32(SO,red,location.pathname);
     if(!p)return q.append(texto('No hay perfil asociado a esta edición.'));
@@ -40,7 +40,60 @@ export function crearSistema(api) {
       q.append(el('p',{},el('a',opts)));
     }
   }
+  let vistaSalud32=0;
+  SVG.hogar32='<path d="M3 11l9-7 9 7M6 10v10h12V10M12 20v-6M14 12c4-4 5 0 3 2-2 1-3 0-3-2"/>';
   const APPS = {
+    hogar32:{n:'Hogar y huerto',c:'#436f47',f(q,re){
+      if(!api.hogar)return q.append(texto('Hogar no disponible.'));
+      const t=api.hogar,e=t.estado(),r=texto('','mut');r.setAttribute('role','status');
+      const accion=fn=>{const a=fn();if(a.ok)re();else r.textContent=a.m};
+      q.append(texto(e.nombre+' · '+e.punto),texto('Acércate a esta zona existente a pie. Fichas y turnos de videojuego, no indicaciones reales de salud, cocina ni cultivo.','mut'));
+      q.append(texto('Saciedad '+e.saciedad+' / 100 · Hidratación '+e.hidratacion+' / 100 · Descanso '+e.descanso+' / 100'));
+      q.append(texto('Créditos ficticios '+e.dinero+' · agua '+e.agua+' · energía '+e.energia+' · semillas '+e.semilla+' · verduras '+e.verdura+' · hierbas '+e.hierba+' · comidas '+e.comida));
+      const a=e.higiene;q.append(texto('Servicios virtuales del hogar (sin baño modelado aún).','mut'),boton(a.activa?'Desactivar aseo virtual':'Activar aseo virtual',()=>accion(()=>t.activarHigiene(!a.activa))));
+      if(a.activa){const cuidado=['Pendiente','Necesita cuidado','Casi limpio','Limpio'],bano=['Sin pendiente','Leve','Pendiente','Conviene atender'];
+        q.append(texto('Aseo '+cuidado[a.cuerpo]+' · Manos '+cuidado[a.manos]+' · Baño '+bano[a.bano]),
+          boton('Usar baño virtual',()=>accion(()=>t.aseo('bano'))),boton('Lavar manos (1 ficha)',()=>accion(()=>t.aseo('manos'))),boton('Ducha virtual (2 fichas)',()=>accion(()=>t.aseo('ducha'))));}
+      const aspecto=api.cosmetica32?.estado();if(aspecto){q.append(texto('Polvo vestuario '+aspecto.polvoRopa+'/4 · vehículo '+aspecto.polvoAuto+'/4'),boton('Lavar ropa (1 ficha)',()=>accion(()=>t.lavarObjeto('ropa'))),boton('Limpiar auto cerca y detenido (2 fichas)',()=>accion(()=>t.lavarObjeto('auto'))))}
+      q.append(boton('Preparar comida de juego',()=>accion(t.cocinar)),boton('Comer',()=>accion(t.comer)),boton('Beber',()=>accion(t.beber)),boton('Descansar',()=>accion(t.reposar)));
+      for(const [i,m] of e.macetas.entries()){
+        q.append(texto('Maceta '+(i+1)+': '+(m?m.n+' · '+m.crecimiento+'/'+m.total+(m.agua?' · regada':''):'vacía')));
+        if(!m){q.append(boton('Plantar verduras',()=>accion(()=>t.plantar(i,'verduras'))),boton('Plantar hierbas culinarias',()=>accion(()=>t.plantar(i,'hierbas'))))}
+        else if(m.listo)q.append(boton('Cosechar',()=>accion(()=>t.cosechar(i))));
+        else q.append(boton('Regar una ficha',()=>accion(()=>t.regar(i))));
+      }
+      q.append(texto('Turno '+e.turno),boton('Avanzar turno con luz',()=>accion(()=>t.turno(true))),boton('Avanzar turno sin luz',()=>accion(()=>t.turno(false))));
+      for(const k of ['agua','energia','semilla'])q.append(boton('Canjear '+k,()=>accion(()=>t.comprar(k))));
+      for(const k of ['verdura','hierba'])q.append(boton('Intercambiar '+k,()=>accion(()=>t.vender(k))));
+      q.append(r)
+    }},
+
+    bienestar32:{n:'Bienestar',c:'#426d72',f(q,re){
+      const x=api.salud32;if(!x)return q.append(texto('No disponible.'));const e=x.estado(),marca=++vistaSalud32;
+      q.append(texto('Ficción del juego. No son mediciones, diagnósticos ni recomendaciones médicas.'),texto('Datos de tu personaje solo en este navegador; no ingreses información de salud real.','mut'),
+        boton(e.habilitado?'Desactivar y limpiar estados':'Activar simulación ficticia',()=>{x.activar(!e.habilitado);re()},e.habilitado));
+      if(!e.habilitado)return;
+      const vida=api.vidaActual32?.();if(Number.isFinite(vida))q.append(texto('Vida del HUD: '+Math.max(0,Math.round(vida))+' / 100','mut'));
+      const nombres={suenio:'Sueño virtual',animo:'Ánimo virtual',coordinacion:'Coordinación virtual',vigor:'Vigor virtual'};
+      for(const [k,v] of Object.entries(e.alteraciones))q.append(texto(nombres[k]+': '+v));
+      if(e.categoria)q.append(texto('Contexto de historia: '+e.categoria+'. Efectos genéricos del juego, no efectos reales.','mut'));
+      q.append(texto('Circulación (escala ficticia): '+e.circulacion),texto('Respiración (escala ficticia): '+e.respiracion));
+      const estado=texto(e.msg||'Descansa sentado en un lugar seguro.','mut');estado.setAttribute('role','status');q.append(estado);
+      if(e.consulta){q.append(texto('Consulta clínica virtual: faltan '+e.consulta+' s de juego.'),boton('Cancelar consulta',()=>{x.cancelarConsulta();re()}));setTimeout(()=>{if(q.isConnected&&A.abierto&&marca===vistaSalud32)re()},500);}
+      else q.append(boton('Solicitar consulta hospitalaria virtual',()=>{if(x.solicitarConsulta(api.seguroSalud32?.()))re();else estado.textContent='Consulta disponible ante un cambio ficticio y con el personaje a salvo y detenido.'}));
+      if(!e.consulta)q.append(boton('Solicitar apoyo virtual',()=>{if(x.solicitarApoyo(api.seguroSalud32?.()))re();else estado.textContent='Apoyo narrativo disponible ante un incidente del juego y en un lugar seguro.'}),texto('Recepción virtual, sin edificio hospitalario modelado.','mut'));
+      q.append(boton('Caso de historia: consecuencias de un incidente ficticio',()=>{if(api.seguroSalud32?.()&&x.evento({tipo:'riesgo_ficticio',id:'historia_apertura'}))re();else estado.textContent='Caso ya registrado o no estás en condiciones de abrirlo.'}),texto('Este caso no muestra consumo, cantidades ni ofrece beneficios.','mut'));
+    }},
+    aspecto32:{n:'Aspecto',c:'#785c53',f(q,re){
+      const x=api.cosmetica32;if(!x)return q.append(texto('No disponible.'));const e=x.estado();
+      q.append(texto('Apariencia virtual del personaje'),boton(e.habilitado?'Desactivar cambios automáticos':'Activar cambios automáticos',()=>{x.activar(!e.habilitado);api.repintarRopa32?.();re()},e.habilitado));
+      if(!e.habilitado)return;
+      const etapas=['Inicial','Corto','Medio','Largo'],desgaste=['Cuidado','Uso ligero','Uso medio','Gastado','Muy gastado'];
+      q.append(texto('Pelo: '+etapas[e.pelo]),texto('Barba: '+etapas[e.barba]),texto('Ropa: '+desgaste[e.ropa]),texto('Polvo vestuario: '+e.polvoRopa+'/4 · auto: '+e.polvoAuto+'/4. Lava en el hogar; el desgaste no se borra con lavado.'),
+        texto('Pelo y barba: estado de progreso; se necesita un modelo compatible para mostrar geometría creciente. La ropa sí modifica su tono con el uso.','mut'));
+      for(const [k,n] of [['pelo','Cortar pelo'],['barba','Arreglar barba'],['ropa','Cuidar ropa']])q.append(boton(n,()=>{if(x.atender(k,api.seguroSalud32?.())){api.repintarRopa32?.();re()}}));
+    }},
+
     portadas32:{n:'Portadas',c:'#9b5b37',f(q,re){
 if(!api.portadas)return q.append(texto('Sin catálogo.'));
 const fichas=api.portadas(),estado=texto('Selecciona una portada.','mut');estado.setAttribute('role','status');
@@ -78,7 +131,7 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
     foto: { n: 'Foto real', c: '#e2571a', f(q) { if (!api.enReal()) return q.append(texto('Esta aplicación muestra fotos verdaderas de la calle donde estás. Viaja a un lugar del mundo real.')); const e = texto('Buscando fotos de esta calle…'); q.append(e); const [la, lo] = api.coord(), d = .0022, dx = d / Math.cos(la * Math.PI / 180); fetch(`https://api.panoramax.xyz/api/search?limit=12&bbox=${[lo - dx, la - d, lo + dx, la + d].map(v => v.toFixed(5)).join(',')}`).then(r => { if (!r.ok) throw 0; return r.json() }).then(j => { const l = (j.features || []).map(f => ({ f, d: Math.hypot((f.geometry.coordinates[0] - lo) * Math.cos(la * Math.PI / 180), f.geometry.coordinates[1] - la) * 111320 })).sort((a, b) => a.d - b.d).slice(0, 4); if (!l.length) { e.textContent = 'Todavía no hay fotos abiertas de esta calle en Panoramax.'; return } e.textContent = 'Fotos verdaderas cerca de ti:'; for (const { f, d } of l) { const s = f.assets?.sd?.href || f.assets?.thumb?.href; if (!s) continue; const au = f.providers?.map(p => p.name).join(', ') || 'Panoramax'; q.append(el('img', { src: s, alt: 'Foto de la calle', loading: 'lazy' }), texto(`A ${Math.round(d)} m · ${(f.properties?.datetime || '').slice(0, 10)} · ${au} · ${f.properties?.license || 'ver licencia en Panoramax'}`, 'mut')) } }).catch(() => e.textContent = 'El servicio de fotos no respondió.') } },
     radio: { n: 'Radio', c: '#b0368c', f(q, re) { const r = api.radio; q.append(texto(r.on && r.tema ? `Suena «${r.tema.n}»${r.tema.artista ? ' — ' + r.tema.artista : ''}` : 'La radio está apagada.')); r.EM.forEach((e, i) => q.append(boton(`${e.n} · ${e.g} · con ${e.loc[0]}`, () => { r.prender(true, i); setTimeout(re, 60) }, r.on && r.em === i))); q.append(boton(r.on ? 'Apagar' : 'Prender', () => { r.prender(!r.on); setTimeout(re, 60) })) } },
     globo: { n: 'Globo', c: '#1c4fb8', f(q) { q.append(texto('Mira la Tierra desde el espacio, gírala y toca el lugar donde quieres aterrizar.'), boton('Subir', () => { A.cerrar(); api.globo() })) } },
-    casa: { n: TE.casa || 'Mi puerto', c: '#a3215c', f(q) { for (const [k, n] of api.propios) q.append(boton(n, () => { A.cerrar(); api.propio(k) })) } },
+    casa: { n: TE.casa || 'Mi puerto', c: '#a3215c', f(q) { if(api.hogar)q.append(boton('Hogar y huerto',()=>app('hogar32')));for (const [k, n] of api.propios) q.append(boton(n, () => { A.cerrar(); api.propio(k) })) } },
     ropa: { n: 'Ropa', c: '#7a5a3a', f(q) { A.cerrar(); api.ropa() }, d: 1 },
     auto: { n: 'Mi auto', c: '#444a58', f(q) { A.cerrar(); api.auto() }, d: 1 },
     trucos: { n: 'Trucos', c: '#7c3aed', f(q, re) { if (!api.crimen()) q.append(texto('Los trucos funcionan en el mundo real. Abre el Mapa y viaja.')); q.append(texto('Toca uno, o escribe la palabra mientras juegas.', 'mut')); for (const k in api.trucos) { const t = api.trucos[k]; q.append(boton(`${t[0]} · ${k}`, () => { if (k === 'cohete') A.cerrar(); api.truco(k); if (k !== 'cohete') re() }, t[2] && api.crimen() ? !!t[2]() : null)) } } },
