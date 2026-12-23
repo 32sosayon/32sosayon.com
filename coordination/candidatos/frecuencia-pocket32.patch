@@ -1,0 +1,76 @@
+--- a/sistema.js
++++ b/sistema.js
+@@ -1,5 +1,6 @@
++import {montarFrecuencia32} from './frecuencia-pocket32.mjs'
+ // Telefono y computador del juego. Las mismas aplicaciones sirven en los dos.
+-const CATALOGO=Object.freeze([Object.freeze({id:'serp',nombre:'Serpiente',tipo:'Integrado · sin descarga'})]);
++const CATALOGO=Object.freeze([Object.freeze({id:'serp',nombre:'Serpiente',tipo:'Integrado · sin descarga'}),Object.freeze({id:'frecuencia',nombre:'Frecuencia Pocket',tipo:'Original retro por turnos · offline'})]);
+ export function bibliotecaTelefono(so,storage){
+   const zona=so==='27 OS'?'27':so==='509 OS'?'509':'32', clave='motor32.telefono.biblioteca.v1.'+zona;
+   const permitidos=new Set(CATALOGO.map(x=>x.id)),instalados=new Set();let activo=null;
+@@ -44,7 +45,7 @@
+         else q.append(boton('Jugar '+j.nombre,()=>{
+           if(bibActivo&&!bibActivo.isConnected)cerrarBib();
+           if(!bib.abrir(j.id))return q.append(texto('Ya hay un juego abierto.'));
+-          bibActivo=q;q.replaceChildren(boton('Salir del minijuego',()=>{cerrarBib();re()}));APPS.serp.f(q);
++          bibActivo=q;q.replaceChildren(boton('Salir del minijuego',()=>{cerrarBib();re()}));if(j.id==='frecuencia')montarFrecuencia32({q,el,texto,boton,so:SO,store:bibStorage});else APPS.serp.f(q);
+         }),boton('Quitar '+j.nombre,()=>{if(bib.quitar(j.id))re()}));
+       }
+     } },
+--- /dev/null
++++ b/frecuencia-pocket32.mjs
+@@ -0,0 +1,54 @@
++const tablero=['#######','#S.#.B#','#..#..#','#A...##','###.#E#','#C....#','#######'];
++const estilos={
++ '27 OS':{titulo:'Señales de la noche',piezas:'tres pulsos',fondo:'#182821',muro:'#3d5548',piso:'#243a30',luz:'#fde68a'},
++ '509 OS':{titulo:'Ruta de stop',piezas:'tres luces de ruta',fondo:'#2c1319',muro:'#65303c',piso:'#391b24',luz:'#ff9a84'},
++ 'SOSAYON OS':{titulo:'Órbita de bolsillo',piezas:'tres balizas',fondo:'#17182c',muro:'#435278',piso:'#252941',luz:'#b5dfff'}
++};
++const pasos={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
++const bits={A:1,B:2,C:4};
++const inicial=()=>({v:1,x:1,y:1,b:0,m:0,g:false});
++function validar(s){
++ if(s?.v!==1||!Number.isInteger(s.x)||!Number.isInteger(s.y)||!Number.isInteger(s.b)||s.b<0||s.b>7||!Number.isInteger(s.m)||s.m<0||s.m>100000)return inicial();
++ const t=tablero[s.y]?.[s.x];if(!t||t==='#'||(s.g===true)!==(t==='E'&&s.b===7))return inicial();
++ return {v:1,x:s.x,y:s.y,b:s.b,m:s.m,g:s.g===true};
++}
++export function partidaFrecuencia32({so,store}){
++ const id=so==='27 OS'?'27':so==='509 OS'?'509':'32', clave='motor32.frecuencia-pocket.v1.'+id;
++ let s=inicial(), guardado=true;
++ try{s=validar(JSON.parse(store?.getItem(clave)??'null'));}catch{}
++ const persistir=()=>{try{if(!store?.setItem)throw Error();store.setItem(clave,JSON.stringify(s));guardado=true;}catch{guardado=false;}};
++ function mover(d){
++  if(s.g||!Object.hasOwn(pasos,d))return false;
++  const [dx,dy]=pasos[d],x=s.x+dx,y=s.y+dy,t=tablero[y]?.[x];
++  if(!t||t==='#'||(t==='E'&&s.b!==7))return false;
++  s={v:1,x,y,b:s.b|(bits[t]||0),m:Math.min(100000,s.m+1),g:t==='E'};
++  persistir();return true;
++ }
++ return {mover,reiniciar(){s=inicial();persistir();},ver:()=>({...s,guardado}),tablero:()=>tablero.slice()};
++}
++export function montarFrecuencia32({q,el,texto,boton,so,store}){
++ const j=partidaFrecuencia32({so,store}), e=estilos[so]||estilos['SOSAYON OS'];
++ const c=el('canvas',{width:196,height:196,tabIndex:0,st:'width:min(100%,196px);margin:auto;image-rendering:pixelated',ariaLabel:'Tablero Frecuencia Pocket'});
++ c.setAttribute('aria-label','Tablero Frecuencia Pocket');
++ const v=texto('');v.setAttribute('role','status');
++ const p=el('div',{className:'fil'});
++ const x=c.getContext('2d');
++ function dibuja(){
++  const s=j.ver();
++  v.textContent=s.g?'¡Señal completa! Movimientos: '+s.m+' .':'Recoge '+e.piezas+' (A, B y C); abre la salida E. Movimientos: '+s.m+'. Señales: '+Number(!!(s.b&1)+!!(s.b&2)+!!(s.b&4))+'/3.';
++  if(!s.guardado)v.textContent+=' No se pudo guardar.';
++  if(!x)return;
++  x.fillStyle=e.fondo;x.fillRect(0,0,196,196);x.font='bold 16px monospace';x.textAlign='center';x.textBaseline='middle';
++  j.tablero().forEach((fila,y)=>[...fila].forEach((t,z)=>{
++   x.fillStyle=t==='#'?e.muro:e.piso; x.fillRect(z*28+1,y*28+1,26,26);
++   if((bits[t]&&!(s.b&bits[t]))||t==='E'){x.fillStyle=t==='E'?'#a6c383':e.luz;x.fillText(t,z*28+14,y*28+14);}
++  }));
++  x.fillStyle='#e6f58a';x.fillRect(s.x*28+7,s.y*28+7,14,14);
++ }
++ function accion(d){if(!q.isConnected)return;if(j.mover(d))dibuja();}
++ c.onkeydown=e=>{if(!Object.hasOwn(pasos,e.code))return;e.preventDefault();e.stopPropagation();if(!e.repeat)accion(e.code);};
++ for(const [nm,k] of [['Arriba ↑','ArrowUp'],['Izquierda ←','ArrowLeft'],['Abajo ↓','ArrowDown'],['Derecha →','ArrowRight']])p.append(boton(nm,()=>accion(k)));
++ q.append(texto(e.titulo+' · Cartucho original'),v,c,p,boton('Reiniciar circuito',()=>{j.reiniciar();dibuja();}));
++ dibuja();
++ return j;
++}
