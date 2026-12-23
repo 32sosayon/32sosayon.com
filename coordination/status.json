@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T14:45:00Z",
+  "updated_at": "2026-12-23T15:00:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -236,10 +236,10 @@
     {
       "agent": "claude",
       "area": "mecanicas",
-      "state": "in_progress",
-      "task": "Parkour32: saltar vallas y bancos al correr, trepar bordes bajos y rodar al caer, para el motor común. Candidato aparte; no toca teléfono, carrera, salto ni combate32, que ya tienen dueño.",
-      "updated_at": "2026-12-23T14:45:00Z",
-      "evidence": "coordination/candidates/parkour32 (pendiente)"
+      "state": "candidate",
+      "task": "Parkour32: saltar obstáculos bajos al correr (teclado y control táctil al tope). Probado en el juego completo de las tres ediciones con teclado simulado; falta tacto real, mando y poner bancos reales en cada mapa.",
+      "updated_at": "2026-12-23T15:00:00Z",
+      "evidence": "coordination/candidates/parkour32-20261223"
     },
     {
       "agent": "claude",
