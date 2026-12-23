@@ -1,0 +1,19 @@
+name: QA contrato de concierto sin proveedor real
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/puente-concierto32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d216516cc2174554cd7483dd52c7b177f46f12aa
+          sparse-checkout: coordination/candidatos/puente-concierto32
+          persist-credentials: false
+      - run: node --check coordination/candidatos/puente-concierto32/concierto-puente32.mjs && node coordination/candidatos/puente-concierto32/test-puente-concierto32.mjs
