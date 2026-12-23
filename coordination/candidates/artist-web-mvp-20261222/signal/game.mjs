@@ -23,8 +23,8 @@ function reset(){if(!ready)return;phase=bob=0;stance=0;stamina=1;tired=false;com
 function keyOf(k){return k===' '?'space':k.toLowerCase()}
 const allowed=new Set(['w','a','s','d','e','space','shift','c',...arrows]);
 function action(k){if(!ready||paused)return;if(k==='e'||k==='space'){interact();return}if(active&&arrows.includes(k))tap(k)}
-window.addEventListener('keydown',e=>{const k=keyOf(e.key);if(!allowed.has(k))return;e.preventDefault();if(!ready||paused||e.repeat)return;keyboard.add(k);action(k)});
-window.addEventListener('keyup',e=>{const k=keyOf(e.key);if(allowed.has(k)){keyboard.delete(k);e.preventDefault()}});
+window.addEventListener('keydown',e=>{if(e.target?.closest?.('dialog,input,textarea,[contenteditable]'))return;const k=keyOf(e.key);if(!allowed.has(k))return;e.preventDefault();if(!ready||paused||e.repeat)return;keyboard.add(k);action(k)});
+window.addEventListener('keyup',e=>{if(e.target?.closest?.('dialog,input,textarea,[contenteditable]'))return;const k=keyOf(e.key);if(allowed.has(k)){keyboard.delete(k);e.preventDefault()}});
 for(const b of document.querySelectorAll('[data-key]')){b.addEventListener('pointerdown',e=>{e.preventDefault();if(!ready||paused)return;try{b.setPointerCapture(e.pointerId)}catch{};touch.set(e.pointerId,b.dataset.key);audioGesture();action(b.dataset.key)});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>{touch.delete(e.pointerId)})}
 canvas.addEventListener('pointerdown',e=>{if(!ready||paused)return;canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}});canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||paused)return;yaw+=(e.clientX-drag.x)*.005;pitch=Math.max(-.68,Math.min(.68,pitch-(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY});for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('contexto gráfico perdido')});window.addEventListener('blur',()=>pause(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});window.addEventListener('resize',()=>{dirty=true});
@@ -133,7 +133,23 @@ function advise27(p,angle,points,done){
 }
 const phone=document.createElement('dialog'),openMap=document.createElement('button');
 phone.style.cssText='margin:auto;background:#091018;color:#ffe1ae;border:1px solid #a88255;border-radius:16px;padding:14px;width:min(340px,86vw);max-height:86vh;overflow:auto;pointer-events:auto';
-phone.innerHTML='<button type="button">Cerrar mapa</button><h2>27 · Radio Madrugá</h2><p></p><canvas width="320" height="320" style="display:block;width:100%;height:auto;position:static" aria-label="Ruta y señales del barrio"></canvas><small>Blanco · tú / Gris · recuperada / Color · pendiente</small>';
+phone.innerHTML='<button type="button">Cerrar mapa</button><h2>27 · Radio Madrugá</h2><form><label>Pregunta por la ruta, el ritmo o tu energía<input maxlength="120" autocomplete="off" style="display:block;width:95%;font-size:16px;padding:6px"></label><button type="submit">Consultar</button></form><p role="status"></p><canvas width="320" height="320" style="display:block;width:100%;height:auto;position:static" aria-label="Ruta y señales del barrio"></canvas><small>Blanco · tú / Gris · recuperada / Color · pendiente</small>';
+function radio27(raw){
+ const q=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(/energ|cans|corr|aguant|resisten/.test(q))return 'Energía '+Math.round(stamina*100)+' %. '+(tired?'Camina hasta recuperar el 30 %.':'Avanza con Shift o Correr. Camina para recuperar energía.');
+ if(/agach|bajar|postura/.test(q))return 'Mantén C o Bajar para agacharte. Suelta para levantarte.';
+ if(/ritmo|pulso|flecha|compas|beat/.test(q))return active?'Al continuar, pulsa '+symbols[active.seq[beatIndex]]+' cuando brille el pulso. Paso '+(beatIndex+1)+' de 4.':'Acércate a una baliza y pulsa E. Sigue las cuatro flechas al ritmo del pulso.';
+ if(/cuant|falt|progres|pendiente/.test(q))return 'Señales recuperadas: '+completed.length+' de 3. '+checkpoints.filter(c=>!completed.includes(c.id)).map(c=>c.name).join(' · ');
+ if(/ruta|donde|senal|mapa|voy|lleg|mision|sigu|baliza/.test(q))return active?'Termina el pulso de '+active.name+' antes de seguir.':advise27(pos,yaw,checkpoints,completed);
+ return 'Radio Madrugá · Guía local. Prueba «¿Dónde voy?», «¿Qué flecha sigue?» o «¿Cuánta energía tengo?»';
+}
+const ask27=phone.querySelector('input');
+phone.querySelector('form').onsubmit=e=>{
+ e.preventDefault();
+ phone.querySelector('p').textContent=radio27(ask27.value);
+ ask27.value='';ask27.blur();
+};
+phone.addEventListener('close',()=>{ask27.value='';stopInput()});
 openMap.textContent='Mapa 27';
 if(typeof phone.showModal==='function'){
  document.body.append(phone);$('#buttons').append(openMap);
