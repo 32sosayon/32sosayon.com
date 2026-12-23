@@ -1,0 +1,42 @@
+name: QA cobertura de fotografía vial abierta
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/panoramax-cobertura32.yml']
+permissions:
+  contents: read
+jobs:
+  coverage:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Read only public photo metadata, no image downloads
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, json, pathlib
+          endpoint="https://api.panoramax.xyz/api/search"
+          zones={"santiago-centro":[-70.71,-33.50,-70.63,-33.40],"puente-alto":[-70.65,-33.67,-70.52,-33.56]}
+          results=[]
+          for area,box in zones.items():
+            u=endpoint+"?"+urllib.parse.urlencode({"bbox":",".join(map(str,box)),"limit":5})
+            row={"area":area,"endpoint":endpoint,"bbox":box,"status":"unverified"}
+            try:
+              req=urllib.request.Request(u,headers={"Accept":"application/geo+json, application/json","User-Agent":"Motor32 coverage research (limited metadata query)"})
+              with urllib.request.urlopen(req,timeout=15) as r:
+                data=json.load(r); row["http"]=r.status
+              if not isinstance(data.get("features"),list):raise ValueError("unexpected STAC response")
+              row["status"]="some coverage" if data["features"] else "zero returned"
+              row["sample_count"]=len(data["features"])
+              row["sample"]=[{"id":x.get("id"),"collection":x.get("collection"),"datetime":x.get("properties",{}).get("datetime"),"license":x.get("properties",{}).get("license") or x.get("license"),"license_links":[l.get("href") for l in x.get("links",[]) if l.get("rel")=="license"]} for x in data["features"][:5]]
+            except Exception as e:row["error"]=str(e)[:180]
+            results.append(row)
+          pathlib.Path("coverage.json").write_text(json.dumps(results,indent=2))
+          print(json.dumps(results,indent=2))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: panoramax-cobertura32
+          path: coverage.json
+          retention-days: 1
