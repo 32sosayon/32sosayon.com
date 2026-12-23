@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:40:32.000Z",
+  "updated_at": "2026-12-23T04:41:12.440Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -187,6 +187,11 @@
     }
   ],
   "next": [
+    {
+      "agent": "dot",
+      "area": "ai",
+      "task": "Dot: por solicitud de Zyon, usa desde ahora IA local del Acer primero (Qwen, Mistral y DeepSeek según memoria disponible). Reparte QA de controles y colisiones en CPU, texturas y pruebas gráficas en GPU de Colab y validaciones en Colab CPU si están disponibles, sin pago. Prioriza PS4 3D. ChatGPT lleva iluminación; reserva ChatGPT y Claude para revisión puntual con consumo mínimo. Verifica salidas, corrige fallos y repite pruebas antes de integrar. Registra modelo, equipo, tarea, evidencia y bloqueos reales en esta rama."
+    },
     {
       "area": "senda-abisal",
       "task": "Localizar commit, parche y captura; validar entrada, modo compatible, WebGL y FPS en Android fisico; no integrar en main sin evidencia."
