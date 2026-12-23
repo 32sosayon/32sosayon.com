@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:17:49.725Z",
+  "updated_at": "2026-12-23T04:18:25.070Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -157,8 +157,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "Señal 27 · controles táctiles y prueba WebGL",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T04:17:49.725Z"
+      "state": "partial",
+      "updated_at": "2026-12-23T04:18:25.070Z",
+      "evidence": "5f99e02ce0123f5c7a635c72ec4840d5a472a25f · 100 ciclos de eventos simulados OK; falta binario Chromium, WebGL y Android pendientes"
     }
   ],
   "next": [
