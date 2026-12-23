@@ -1,0 +1,133 @@
+name: QA contraste espacial accesible (sin repetir gravedad)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/contraste32-browser-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 630e5f76c1fd3d9e8730d8e58b3cc77aa19fa803
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 8f1f117f3c3c178b23a5011ad23dfdea71150c6d
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact source hashes and immutable staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/contraste32-browser-qa
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 2e32ec435e1c38dd41326ab7ace04f7514586ff0
+            test "$(git -C qa/$n hash-object juego/sistema.js)" = 428d8e085eadffa93797f4c211db128edabdb9aa
+            test "$(git -C qa/$n hash-object juego/mar32.mjs)" = 22ac9342d5710a1f5637f09d7dc8377474fc70fc
+            test "$(git -C qa/$n hash-object juego/touch32.mjs)" = fdb9460954954907409220fb44c8770be2d0256e
+            test "$(git -C qa/$n hash-object juego/telefono-mano32.mjs)" = e80f20cb2b0330cd7f31dde6418c87efa9a7ca1b
+            for f in mundos32.mjs cohete32.mjs marcianos32.mjs galaxia32.mjs espacio.js; do test -s "qa/$n/juego/$f"; node --input-type=module --check < "qa/$n/juego/$f"; done
+            for f in juego.js sistema.js mar32.mjs touch32.mjs telefono-mano32.mjs; do node --input-type=module --check < "qa/$n/juego/$f"; done
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > contraste.py <<'PY_PATCH'
+          from pathlib import Path
+          import sys,hashlib
+          src=Path(sys.argv[1]);dst=Path(sys.argv[2]);b=src.read_bytes();sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          assert sha in {'7077c4ae1bde8a92f8144bdf479f32168c414611','121282246d9e1b27c1d36c5c59e5be42ad8b303f','aa31462a3111d5abc8ded78a4928aaf57b6cd3b8'}
+          s=b.decode('utf8')
+          anchor='#nav h2{margin:0;'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'#nav:not([hidden]){background:rgba(4,8,7,.88);color:#f3f7e4}'+anchor)
+          dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(s.encode('utf8'))
+          PY_PATCH
+          for n in 32 27 509; do python3 contraste.py qa/$n/juego/index.html candidatos/$n.html; done
+          test "$(git hash-object candidatos/32.html)" = c9e7edc95f47b47f0d644ef38ca12738ae693982
+          test "$(git hash-object candidatos/27.html)" = 9d7ce766598c3d59e5aee2b6ad2ce2eb322527a2
+          test "$(git hash-object candidatos/509.html)" = d9e38a0c3c24d20e4352b642ec9ba80dfaec11be
+          cat > qa-contraste.cjs <<'CONTRAST_QA'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+          const root=process.argv[2]||'qa',out=process.argv[3]||'/tmp/contraste32',base='http://127.0.0.1:8970';fs.mkdirSync(out,{recursive:true});
+          const ids=['32','27','509'],anchor='R.render(e ? esp.S : S, e ? esp.cam : cam);',obs=anchor+' window.__contrastQA={frame:(window.__contrastQA?.frame||0)+1,mode:modo,space:e,gl2:R.capabilities.isWebGL2,calls:R.info.render.calls};';
+          const nums=x=>x.match(/[\d.]+/g).map(Number),lum=a=>a.slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((x,v,i)=>x+v*[.2126,.7152,.0722][i],0);
+          (async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});const all=[];
+          try{for(const id of ids){const s=fs.readFileSync(path.join(root,id,'juego/juego.js'),'utf8'),h=fs.readFileSync(path.join('candidatos',id+'.html'),'utf8');assert.equal(s.split(anchor).length,2);
+           const p=await browser.newPage({viewport:id==='32'?{width:800,height:450}:{width:390,height:720},reducedMotion:'reduce',isMobile:id!=='32',hasTouch:id!=='32'}),errors=[],loads=[];
+           p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+           const relevant=u=>u.startsWith(base+'/')&&!/favicon\.ico|\.map(?:\?|$)/.test(u);
+           p.on('response',r=>{if(relevant(r.url())&&r.status()>=400)loads.push(r.status()+' '+r.url())});p.on('requestfailed',r=>{if(relevant(r.url()))loads.push(r.url()+':'+r.failure()?.errorText)});
+           await p.route('**/*',r=>{const u=r.request().url();if(u===base+'/'+id+'/juego/index.html')return r.fulfill({status:200,contentType:'text/html',body:h});if(u===base+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:s.replace(anchor,obs)});return u.startsWith(base+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+           try{
+            await p.goto(base+'/'+id+'/juego/index.html',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);await p.waitForFunction(()=>window.__contrastQA?.mode==='juego',null,{timeout:30000});
+            await p.evaluate(()=>M32.sis.telefono('globo'));await p.getByRole('button',{name:'Subir',exact:true}).click();
+            await p.evaluate(()=>{for(let i=0;i<190&&esp.viajando();i++)window.avanza(.05);window.dibuja()});
+            // Tierra has no distance label; inspect Luna where all three existing text nodes are populated.
+            await p.locator('#gq').fill('Luna');await p.locator('#gf button').click();
+            await p.evaluate(()=>{for(let i=0;i<190&&esp.viajando();i++)window.avanza(.05);window.dibuja()});
+            await p.waitForFunction(()=>window.__contrastQA?.mode==='espacio'&&window.__contrastQA.space&&!document.querySelector('#nav').hidden,null,{timeout:30000});
+            const c=await p.evaluate(()=>{const nav=document.querySelector('#nav'),s=getComputedStyle(nav),textos=['#nom','#dat','#dis'].map(id=>{const e=document.querySelector(id),c=getComputedStyle(e);return{id,color:c.color,opacity:c.opacity,visible:!e.hidden&&e.getBoundingClientRect().height>0,text:e.textContent.trim().length}});return{bg:s.backgroundColor,bgImage:s.backgroundImage,opacity:s.opacity,navVisible:!nav.hidden,items:document.querySelectorAll('#nav').length,textos,frame:window.__contrastQA,viewport:{w:innerWidth,h:innerHeight},focus:esp.est.foco}});
+            const bg=nums(c.bg);assert(bg.length===4&&bg[3]>=.85&&c.bgImage==='none'&&c.opacity==='1'&&c.items===1&&c.navVisible&&c.frame.gl2&&c.frame.calls>1&&c.focus==='Luna');
+            const worst=bg.slice(0,3).map(x=>x*bg[3]+255*(1-bg[3]));
+            const ratios=c.textos.map(t=>{const fg=nums(t.color);assert(t.opacity==='1'&&t.visible&&t.text>0&&fg.length===3);const ratio=(lum(fg)+.05)/(lum(worst)+.05);assert(ratio>=4.5,t.id+' '+ratio);return{id:t.id,ratio}});
+            assert.deepEqual(errors,[]);assert.deepEqual(loads,[]);
+            // Save numeric proof immediately; a compositor screenshot timeout must not erase it.
+            const result={id,...c,ratios,errors,loads,physicalPS4:false,liveHosting:false,screenshot:'pending'};
+            const file=path.join(out,id+'.json');fs.writeFileSync(file,JSON.stringify(result,null,2));console.log('CONTRAST PASS',id,JSON.stringify(ratios));
+            try{await p.screenshot({path:path.join(out,id+'-contraste.png'),timeout:8000});result.screenshot='captured'}catch(e){result.screenshot='optional screenshot unavailable: '+e.message.slice(0,180)}
+            fs.writeFileSync(file,JSON.stringify(result,null,2));all.push(result)
+           }catch(e){fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({error:e.message,errors,loads},null,2));throw e}
+           finally{await p.close()}
+          }}finally{await browser.close()}assert.equal(all.length,3);fs.writeFileSync(path.join(out,'resultados.json'),JSON.stringify(all,null,2))
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          CONTRAST_QA
+          node --check qa-contraste.cjs
+      - name: Actual Chromium WebGL2 and computed contrast (3 editions)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/contraste32-browser-qa
+          python3 -m http.server 8970 --bind 127.0.0.1 --directory qa >/tmp/contraste32-browser-qa/server.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          sleep 1
+          node qa-contraste.cjs qa /tmp/contraste32-browser-qa
+          for n in 32 27 509; do test -z "$(git -C qa/$n status --porcelain)"; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: contraste32-browser-qa
+          path: /tmp/contraste32-browser-qa/
+          retention-days: 1
