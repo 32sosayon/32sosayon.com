@@ -42,6 +42,11 @@ jobs:
           cd qa
           sha256sum -c codigo-sha256.txt
           node --check compatible3d.js
+          # Keep the verified Hostinger snapshot separately; test exact Git main materials.
+          cp activos-sha256.json activos-sha256-hostinger.json
+          cat > activos-sha256.json <<'JSON'
+          {"mundo.json":"8f7b2402d20c3cc06417b6e1d8503b6eeb4239fc75b91fd828583490d51d3530","mundo.bin":"a8281d48eaa4a7705998782c03370962b30c8b5724427bd20a10830c0c8ba38b","luz.png":"892a259d5baf79244a17c9cc391fdf81e7c51f2ef411506e6f08f76a8704caa3","t/asfalto.jpg":"3e68caa34b23fd4c74c5b27ddaaec4fe6b27285aaf8734d8acab23a6c71b6f63","t/cortina.jpg":"bce7c3196e341956428872797c5e2a9ed75f417fd7608be7d3b9f5a053c79045","t/estuco.jpg":"6360f00feb2281cbff43ef725ecc711fab946aff072c0398c6ee4953f95d5f8c","t/hormigon.jpg":"17553685f683ca08a43340620596f96c50941be6e829071b9c05524fbff493ab","t/ladrillo.jpg":"fbac494f60c2602149443e201470edccebe914cafb17dbe884a67c7628471e7e","t/madera.jpg":"f684adfe5ddc7db650578187ecfcbb4a34189498f0e3923670f93b324eb94827","t/marmol.jpg":"47457eca033e9aba24a25f22ab92d5f3535986ba1e3906f04c2e92c97f899aa3","t/pasto.jpg":"79bd21389d37fb58188d28bfc6122e7beab4d8019b6c9355c14a01466fc65386","t/productos.jpg":"9ddc9e90cbf6ec16593d9630f6d55aa3783a82941350e467cab84884832d2d19","t/ventanas.jpg":"76861bd61b0b362284dd0a0d667a3156b7136bfcf5e373c1be09ae05c3d97bcb","t/vereda.jpg":"3f13f86db188838dc06f5ce8ba426ad8e4234f9d5dff6a1d0224bd4a30d66871"}
+          JSON
           python3 preparar-qa.py /tmp/ps4-webgl1-fixture ../base32
           node --check qa-webgl1.cjs
       - name: Install matching Playwright harness
