@@ -47,6 +47,32 @@ def status(home=None, runner=subprocess.run, source=None):
         pass
     return result
 
+def session_status(home=None, runner=subprocess.run, source=None):
+    """Read daemon status only. Never resumes, records, observes or acts."""
+    out={'sesion':'no disponible','pausa':None,'grabacion':'no disponible','modo':'desconocido'}
+    p=local_binary(home)
+    if not p:return out
+    try:
+        q=runner([str(p),'daemon','status','--json'],timeout=5,check=False,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env=safe_env(source))
+        if q.returncode!=0 or not isinstance(q.stdout,bytes) or len(q.stdout)>MAX_REPORT:return out
+        d=json.loads(q.stdout)
+        if not isinstance(d,dict) or not isinstance(d.get('status'),dict):return out
+        s=d['status']; session=s.get('session') or {}; rec=s.get('recording') or {}; settings=s.get('settings') or {}
+        if not all(isinstance(v,dict) for v in (session,rec,settings)):return out
+        state=session.get('state'); out['sesion']=state if state in ('active','paused','terminated','reviewing','idle','stopped') else 'desconocido'
+        cause=session.get('pause_cause'); values=list(cause.values()) if isinstance(cause,dict) else [cause]
+        if 'evidence_unavailable' in values:out['pausa']='Falta evidencia de pantalla; volver a observar y reanudar manualmente.'
+        elif any(v in ('physical_input','physical','user_input') for v in values if isinstance(v,str)):out['pausa']='Tomaste el control físico; reanuda manualmente.'
+        elif out['sesion']=='paused':out['pausa']='Pausa de seguridad o usuario; comprueba DeskDive y reanuda manualmente.'
+        rs=rec.get('state');out['grabacion']=rs if rs in ('idle','recording','unavailable','stopped') else 'desconocido'
+        if rec.get('error_code')=='no_ffmpeg':out['grabacion']='FFmpeg no detectado por servicio'
+        mode=settings.get('mode');out['modo']=mode if mode in ('step_confirm','standard','dry_run','guide') else 'desconocido'
+    except (OSError,ValueError,subprocess.SubprocessError,RecursionError,TypeError):pass
+    return out
+
+def status_report():
+    return {**status(),**session_status()}
+
 def open_ui(home=None, source=None, *, interactive=None, execute=os.execve):
     # A website, scheduler, model output or noninteractive pipe must not trigger a desktop agent.
     if interactive is None:
@@ -60,7 +86,7 @@ def open_ui(home=None, source=None, *, interactive=None, execute=os.execve):
 
 def command_escritorio(args):
     if args.accion == 'estado':
-        print(json.dumps(status(),ensure_ascii=False));return 0
+        print(json.dumps(status_report(),ensure_ascii=False));return 0
     if args.accion == 'abrir':
         n=open_ui()
         if n: print('Abre DeskDive desde una terminal gráfica local e interactiva.',file=sys.stderr)
