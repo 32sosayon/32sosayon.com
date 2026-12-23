@@ -1,0 +1,196 @@
+name: QA Claude nuevo + entrada directa voluntaria + teléfono y mar
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/regresion-claude-nueva32.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 4095d84191744aef24131884af205af23303e86f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 0b1b9e44eca134543b8f4108d2f92881019e1491
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact source hashes and immutable staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/regresion-claude-nueva32
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+            test "$(git -C qa/$n hash-object juego/sistema.js)" = 41f634d3aba81550c9464abdc4cb69f65021305e
+            test "$(git -C qa/$n hash-object juego/mar32.mjs)" = 89f5372c81536e554d7cc79ca7debba4e605191f
+            test "$(git -C qa/$n hash-object juego/touch32.mjs)" = fdb9460954954907409220fb44c8770be2d0256e
+            test "$(git -C qa/$n hash-object juego/telefono-mano32.mjs)" = e80f20cb2b0330cd7f31dde6418c87efa9a7ca1b
+            for f in mundos32.mjs cohete32.mjs marcianos32.mjs galaxia32.mjs espacio.js negocio32.mjs vallas32.mjs ia32.mjs charla32.mjs pantalla32.mjs; do test -s "qa/$n/juego/$f"; node --input-type=module --check < "qa/$n/juego/$f"; done
+            for f in juego.js sistema.js mar32.mjs touch32.mjs telefono-mano32.mjs; do node --input-type=module --check < "qa/$n/juego/$f"; done
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > directo.py <<'DIRECT_PY'
+          from pathlib import Path
+          import sys,hashlib
+          src=Path(sys.argv[1]);dst=Path(sys.argv[2]);b=src.read_bytes();assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()=='0f8727b16df434c11267afb1569c98af81965c88'
+          s=b.decode('utf8')
+          a="if(!foto){$('lug').hidden=false;$('ropb').hidden=false;entradaCine(()=>partir(l))}"
+          z="if(!foto){$('lug').hidden=false;$('ropb').hidden=false;if(new URLSearchParams(location.search).get('cine')==='1')entradaCine(()=>partir(l));else partir(l)}"
+          assert s.count(a)==1
+          dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(s.replace(a,z).encode('utf8'))
+          DIRECT_PY
+          python3 directo.py qa/32/juego/juego.js juego-directo.js
+          test "$(git hash-object juego-directo.js)" = ac4fc1fd9df5518139db396e7b00e097ba79acab
+          node --input-type=module --check < juego-directo.js
+          cat > regresion-nueva.cjs <<'REG_QA'
+          // Actual Chromium CDP multitouch, disposable 3 artist copies only; no PS4 hardware.
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const sourceById=new Map(),originalById=new Map();const ids=['32','27','509'],root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||'touch-artifacts');fs.mkdirSync(out,{recursive:true});
+          const one=(s,a,b)=>{assert.equal(s.split(a).length,2,a.slice(0,80));return s.replace(a,b)};
+          for(const id of ids){let f=path.join(root,id,'juego','juego.js'),original=fs.readFileSync(f,'utf8'),s=fs.readFileSync('juego-directo.js','utf8');originalById.set(id,original);assert(!s.includes('window.__qaTouch='));s=one(s,"for(const n of ['pointerup','pointercancel','lostpointercapture'])",`
+          window.__qaTouch=()=>{const g=J.obj.getObjectByName('Teléfono en mano 32'),h=J.h.RightHand;return {dedos:dd.size,roles:[...dd.values()].map(x=>x.rol),move:[toque.x,toque.y],apunta:apuntaTactil,mira:[mira.y,mira.p],pos:J.pos.toArray(),modo,phone:!!sis?.telefonoAbierto,abierto:!!sis?.abierto,button:!botonTelefono32.hidden,rig:!!h,prop:!!g?.visible,propN:g?.children.length||0,propDist:g&&h?g.getWorldPosition(V3()).distanceTo(h.getWorldPosition(V3())):null,webgl2:R.capabilities.isWebGL2}};
+          for(const n of ['pointerup','pointercancel','lostpointercapture'])`);s=one(s,'R.render(e ? esp.S : S, e ? esp.cam : cam);','R.render(e ? esp.S : S, e ? esp.cam : cam);window.__qaTouchMain={calls:R.info.render.calls,tris:R.info.render.triangles,mode:modo,frame:(window.__qaTouchMain?.frame||0)+1};');sourceById.set(id,s)}
+          if(process.argv.includes('--prepare-only')){console.log('QA observer anchors only; no source writes');process.exit(0)}
+          const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg','.wasm':'application/wasm'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('not found')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+          const b=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});const results=[];
+          async function comprobarEntrada(){
+           const p=await b.newPage({viewport:{width:800,height:450},reducedMotion:'no-preference'});
+           let candidato=false;
+           await p.route('**/*',r=>{const u=r.request().url();if(candidato&&u===origin+'/32/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sourceById.get('32')});return u.startsWith(origin+'/')?r.continue():r.abort()});
+           try{
+            await p.goto(origin+'/32/juego/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+            assert.equal(await p.evaluate(()=>window.estado().modo),'entrada','baseline latest must show newly automatic cinema');
+            const original=await p.evaluate(()=>({mode:window.estado().modo,cinematic:document.body.classList.contains('cine')}));
+            candidato=true;await p.goto(origin+'/32/juego/?cine=1',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+            assert.equal(await p.evaluate(()=>window.estado().modo),'entrada','explicit opt-in cinema');
+            await p.keyboard.press('Escape');await p.waitForFunction(()=>window.estado().modo==='juego'&&document.getElementById('ini').hidden,null,{timeout:30000});
+            const result={baseline:original,explicitOptIn:true,skip:true};fs.writeFileSync(path.join(out,'entrada-original.json'),JSON.stringify(result,null,2));console.log('ENTRADA BASE+OPT PASS',JSON.stringify(result));
+           }finally{await p.close()}
+          }
+          try{await comprobarEntrada();for(const id of ids){
+           const page=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'no-preference'}),errors=[],graphics=[],optional=[],loads=[],modules=new Set();
+           page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('crash'));
+           page.on('console',m=>{const t=m.text();if(m.type()==='warning'&&t==='THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.')optional.push(t);else if(['warning','error'].includes(m.type())&&/GL_INVALID|shader|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(t))graphics.push(t)});
+           const relevant=u=>u.startsWith(origin+'/')&&!/favicon\.ico(?:\?|$)|\.map(?:\?|$)/.test(u);
+           page.on('response',r=>{if(relevant(r.url())&&r.status()>=400)loads.push(r.status()+' '+r.url());if(relevant(r.url())&&r.ok()&&/\.(?:js|mjs)$/.test(r.url()))modules.add(r.url().split('/').pop())});page.on('requestfailed',r=>{if(relevant(r.url()))loads.push(r.url()+' '+r.failure()?.errorText)});
+           await page.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sourceById.get(id)});return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+           const get=()=>page.evaluate(()=>window.__qaTouch());
+           try{
+            await page.goto(origin+'/'+id+'/juego/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.listo===1||window.listo===-1,{},{timeout:150000});assert.equal(await page.evaluate(()=>window.listo),1);
+            await page.waitForFunction(()=>window.estado().modo==='juego'&&document.getElementById('ini').hidden&&window.__qaTouchMain?.calls>3&&window.__qaTouchMain.tris>100,{},{timeout:60000});
+            const place={'32':'La costanera','27':'La bencinera','509':'Bajo la lluvia'}[id];
+            await page.waitForFunction(()=>window.__qaTouch().modo==='juego'&&window.__qaTouch().button,{},{timeout:60000});
+            const base=await get();assert(base.webgl2&&!base.phone&&base.rig);
+            const worldStart=await page.evaluate(()=>({mode:window.estado().modo,hidden:document.getElementById('ini').hidden,lock:!!document.pointerLockElement,auto:!!J.enAuto,pos:J.pos.toArray(),frame:window.__qaTouchMain}));
+            const esperado={'32':[-3.4,-10.6],'27':[-1.5,-11.6],'509':[-33,-12]}[id];
+            assert(worldStart.hidden&&!worldStart.lock&&!worldStart.auto&&worldStart.mode==='juego');assert(await page.locator('#ay[role=status]').count()===1);assert(!await page.evaluate(()=>document.body.classList.contains('cine')));
+            assert(Math.hypot(worldStart.pos[0]-esperado[0],worldStart.pos[2]-esperado[1])<.75,'spawn '+JSON.stringify(worldStart));
+            for(const f of ['juego.js','sistema.js','mar32.mjs','touch32.mjs','telefono-mano32.mjs','mundos32.mjs','cohete32.mjs','marcianos32.mjs','galaxia32.mjs','espacio.js','negocio32.mjs','vallas32.mjs','ia32.mjs','charla32.mjs','pantalla32.mjs'])assert(modules.has(f),'module missing '+f);
+            const pixels=await page.evaluate(()=>{window.dibuja();const c=document.querySelector('canvas[data-mar32-render]')||document.querySelector('canvas'),g=c.getContext('webgl2'),w=g.drawingBufferWidth,h=g.drawingBufferHeight,a=new Uint8Array(64),v=new Set();for(const x of [.2,.4,.6,.8])for(const y of [.2,.4,.6,.8]){g.readPixels(Math.floor(w*x),Math.floor(h*y),4,4,g.RGBA,g.UNSIGNED_BYTE,a);for(let i=0;i<a.length;i+=4)v.add(a[i]+','+a[i+1]+','+a[i+2])}return v.size});assert(pixels>8,'actual world framebuffer empty');
+            const screenshots={};async function shot(name){try{await page.screenshot({path:path.join(out,id+'-'+name+'.png'),timeout:12000});screenshots[name]=true}catch(e){screenshots[name]='optional compositor timeout: '+e.message.slice(0,100)}}
+            await shot('inicio-directo');
+            const cdp=await page.context().newCDPSession(page);const send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+            const p=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:.8});
+            // Exact old trigger: same-side contacts within 85 pixels, near-simultaneous start/end.
+            await send('touchStart',[p(1,270,570),p(2,320,570)]);await page.waitForFunction(()=>window.__qaTouch().dedos===2,{},{timeout:10000});
+            await send('touchEnd',[]);await page.waitForFunction(()=>window.__qaTouch().dedos===0,{},{timeout:10000});
+            assert(!(await get()).phone,'same-side double touch opened phone');
+            // Real CDP two fingers: separate joystick and camera drag while simultaneously held.
+            const start=await get();
+            await send('touchStart',[p(3,75,620),p(4,300,600)]);await page.waitForFunction(()=>window.__qaTouch().dedos===2,{},{timeout:10000});
+            await send('touchMove',[p(3,75,560),p(4,335,608)]);
+            await page.waitForFunction(()=>{const x=window.__qaTouch();return x.dedos===2&&x.apunta&&Math.abs(x.move[1])>.5&&!x.phone},{},{timeout:15000});
+            await page.evaluate(()=>{for(let i=0;i<20;i++)window.avanza(.05)});
+            let moved=await get(),delta=Math.hypot(moved.pos[0]-start.pos[0],moved.pos[2]-start.pos[2]);
+            if(delta<.08){await send('touchMove',[p(3,75,680),p(4,340,608)]);await page.evaluate(()=>{for(let i=0;i<20;i++)window.avanza(.05)});moved=await get();delta=Math.hypot(moved.pos[0]-start.pos[0],moved.pos[2]-start.pos[2])}
+            assert(moved.roles.includes('mover')&&moved.roles.includes('mirar')&&moved.apunta&&!moved.phone);
+            assert(Math.abs(moved.mira[0]-start.mira[0])>.05&&delta>.08,'actual simultaneous movement/aim '+JSON.stringify({delta,start,moved}));
+            await send('touchEnd',[]);await page.waitForFunction(()=>window.__qaTouch().dedos===0,{},{timeout:15000});const released=await get();assert.deepEqual(released.move,[0,0]);assert(!released.apunta&&!released.phone);
+            // Explicit mobile control and actual bone-attached prop while standing.
+            const antesPhoneFrame=await page.evaluate(()=>window.__qaTouchMain.frame);await page.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await page.evaluate(()=>{for(let i=0;i<8;i++)window.avanza(.05)});
+            await page.waitForFunction(n=>window.__qaTouch().phone&&window.__qaTouch().prop&&window.__qaTouchMain.frame>n,antesPhoneFrame,{timeout:60000});const opened=await get();assert(opened.propN===2&&opened.propDist<.25&&!opened.apunta);assert.deepEqual(opened.move,[0,0]);
+            const phoneBox=()=>page.evaluate(()=>{const e=document.querySelector('#tel'),r=e.getBoundingClientRect();return{vista:e.dataset.vista,x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight}}),fit=r=>r.x>=-1&&r.y>=-1&&r.x+r.w<=r.vw+1&&r.y+r.h<=r.vh+1;
+            await page.waitForFunction(()=>{const e=document.querySelector('#tel'),r=e.getBoundingClientRect();return e.dataset.vista==='compacta'&&r.bottom<=innerHeight+1},null,{timeout:10000});
+            const compact=await phoneBox();assert(compact.vista==='compacta'&&fit(compact)&&compact.w<=compact.vw*.51);
+            await page.getByRole('button',{name:'Ampliar teléfono',exact:true}).tap();
+            const wide=await phoneBox();assert(wide.vista==='ampliada'&&fit(wide)&&wide.w>compact.w&&wide.h>compact.h);
+            await shot('telefono-ampliado');
+            await page.getByRole('button',{name:'Vista compacta',exact:true}).tap();const restored=await phoneBox();assert(restored.vista==='compacta'&&fit(restored)&&Math.abs(restored.w-compact.w)<1);
+            await shot('telefono-compacto');
+            await page.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await page.evaluate(()=>window.avanza(.05));assert(!(await get()).phone&&!(await get()).prop);
+            await page.keyboard.press('t');await page.evaluate(()=>window.avanza(.05));assert((await get()).phone);await page.keyboard.press('t');await page.evaluate(()=>window.avanza(.05));assert(!(await get()).phone);
+            // Check contextual sea access after phone is closed; setup only existing authored pier.
+            let marQA={id,noFalseButton:true,atPier:false};
+            assert.equal(await page.getByText('Explorar el mar',{exact:true}).count(),0);
+            await page.evaluate(pos=>{J.sec=J.silla=null;J.enAuto=false;J.pos.set(...pos);J.vel.set(0,0,0);J.alt=J.vy=0;for(let i=0;i<5;i++)window.avanza(.05)},worldStart.pos);
+            assert(!(await page.locator('#ay').innerText()).includes('sumergirse'));
+            if(id==='32'){
+             await page.evaluate(()=>{J.sec=J.silla=null;J.enAuto=false;J.pos.set(3.7,0,12);J.vel.set(0,0,0);J.alt=J.vy=0;for(let i=0;i<12;i++)window.avanza(.05)});
+             await page.waitForFunction(()=>document.querySelector('#ay').textContent.includes('sumergirse'),null,{timeout:8000});
+             const start=await page.evaluate(()=>J.pos.toArray());
+             await page.keyboard.press('KeyE');await page.waitForFunction(()=>window.estado().modo==='mar32',null,{timeout:30000});
+             const triangles=await page.evaluate(()=>{const gl=document.querySelector('[data-mar32-render]').getContext('webgl2');let n=0;const de=gl.drawElements,da=gl.drawArrays;gl.drawElements=function(mode,count,...a){if(mode===gl.TRIANGLES)n+=count/3;return de.call(this,mode,count,...a)};gl.drawArrays=function(mode,first,count){if(mode===gl.TRIANGLES)n+=count/3;return da.call(this,mode,first,count)};try{window.dibuja();return n}finally{gl.drawElements=de;gl.drawArrays=da}});
+             assert(triangles>12);
+             await shot('mar');await page.getByRole('button',{name:'Volver seguro',exact:true}).tap();await page.waitForFunction(()=>window.estado().modo==='juego',null,{timeout:30000});
+             const end=await page.evaluate(()=>J.pos.toArray());assert(Math.hypot(...end.map((v,i)=>v-start[i]))<.35);assert.equal(await page.locator('body.mar32-activo').count(),0);marQA={...marQA,atPier:true,triangles,returned:true};
+            }
+            const gl=await page.evaluate(()=>{const c=document.querySelector('canvas[data-mar32-render]')||document.querySelector('canvas'),g=c?.getContext('webgl2');return g?g.getExtension('KHR_parallel_shader_compile')!==null:null});assert.equal(typeof gl,'boolean');if(gl&&optional.length)graphics.push(...optional);assert.deepEqual(errors,[]);assert.deepEqual(graphics,[]);assert.deepEqual(loads,[]);
+            const result={id,physicalPS4:false,liveHosting:false,place,worldStart,pixels,screenshots,phoneViewport:{compact,wide,restored},modules:[...modules].sort(),marQA,sameSideNoPhone:true,delta,lookDelta:moved.mira[0]-start.mira[0],touchRelease:true,explicitPhone:true,keyboardT:true,prop:{meshes:opened.propN,handDistance:opened.propDist},main:await page.evaluate(()=>window.__qaTouchMain),errors,graphics,loads,optional,parallelExtensionSupported:gl};results.push(result);fs.writeFileSync(path.join(out,id+'-touch.json'),JSON.stringify(result,null,2));console.log('TOUCH PASS',JSON.stringify(result))
+           }catch(e){let diag=null;try{diag=await get()}catch{};fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({id,error:String(e),diag,errors,graphics,loads,optional},null,2));throw e}finally{await page.close()}
+           }}finally{await b.close();server.close()}
+           fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          REG_QA
+          node --check regresion-nueva.cjs
+          node regresion-nueva.cjs qa /tmp/regresion-claude-nueva32 --prepare-only
+      - name: Chromium 3D exact latest + candidate (no external AI, no production)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node regresion-nueva.cjs qa /tmp/regresion-claude-nueva32
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+            test -z "$(git -C qa/$n status --porcelain)"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: regresion-claude-nueva32
+          path: /tmp/regresion-claude-nueva32/
+          retention-days: 1
