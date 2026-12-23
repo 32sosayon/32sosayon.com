@@ -1,0 +1,58 @@
+name: QA 3D clásico Claude · 32SOSAYON (sin importmap)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/claude-classic3d-combined-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 630e5f76c1fd3d9e8730d8e58b3cc77aa19fa803
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verify exact source, preserve Claude classic route and build 26 modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          recipe=candidato/coordination/candidatos/claude-classic3d-combined-qa.json
+          test "$(git hash-object "$recipe")" = f809ab5ecb04ee78dfa825d3a6e5ecc4d155c4b1
+          node -e 'const fs=require("fs"),r=JSON.parse(fs.readFileSync(process.argv[1]));fs.writeFileSync("preparar-classic.cjs",r.scripts["preparar-classic.cjs"])' "$recipe"
+          mkdir -p /tmp/claude-classic-artifact/bundle /tmp/claude-classic-artifact/browser
+          node preparar-classic.cjs "$recipe" qa/32/juego /tmp/claude-classic-artifact/bundle
+          asset=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$asset")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$asset" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          node --check qa-classic-claude.cjs
+      - name: Forced missing importmap, actual 3D, touch, Mar, civil space, return, worker and recovery
+        shell: bash
+        run: node qa-classic-claude.cjs qa /tmp/claude-classic-artifact/browser
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: claude-classic3d-combined-qa
+          path: /tmp/claude-classic-artifact/
+          retention-days: 1
