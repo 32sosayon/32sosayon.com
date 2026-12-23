@@ -1,0 +1,719 @@
+{
+  "id": "32",
+  "scope": "static sampled walkable floor+boxes; no runtime traversal yet",
+  "step": 0.75,
+  "radio": 0.38,
+  "bounds": {
+    "loX": -60,
+    "hiX": 60,
+    "loZ": -38,
+    "hiZ": 25.799999237060547
+  },
+  "grid": 13846,
+  "walkableNodes": 4250,
+  "missingFloor": 3996,
+  "blocked": 5600,
+  "seamNodes": 0,
+  "links": 8125,
+  "reachableNodes": 4121,
+  "disconnectedNodes": 129,
+  "start": [
+    -3.75,
+    -10.25
+  ],
+  "components": [
+    {
+      "id": 0,
+      "points": 4121,
+      "representative": [
+        -33,
+        -23.75
+      ],
+      "reachable": true
+    },
+    {
+      "id": 1,
+      "points": 129,
+      "representative": [
+        -3.75,
+        -20.75
+      ],
+      "reachable": false
+    }
+  ],
+  "deadEndSamples": [
+    [
+      27,
+      -13.25
+    ],
+    [
+      26.25,
+      -21.5
+    ]
+  ],
+  "floorEdgeSamples": 0,
+  "doorChecks": [
+    {
+      "centre": [
+        -4.4,
+        -12.6
+      ],
+      "approaches": [
+        {
+          "side": -1,
+          "point": [
+            -4.4,
+            -13.25
+          ],
+          "reachable": false
+        },
+        {
+          "side": 1,
+          "point": [
+            -4.4,
+            -11.95
+          ],
+          "reachable": true
+        }
+      ],
+      "assessment": "sampled approach exists"
+    }
+  ],
+  "routes": [
+    {
+      "node": 77,
+      "label": "sampled-dead-end",
+      "target": [
+        26.25,
+        -21.5
+      ],
+      "route": {
+        "puntos": [
+          [
+            -3.4,
+            -10.6
+          ],
+          [
+            13,
+            -11.5
+          ],
+          [
+            15.75,
+            -12
+          ],
+          [
+            22.25,
+            -16.25
+          ],
+          [
+            26.25,
+            -21.5
+          ]
+        ],
+        "distancia": 33.58606320353844,
+        "visitados": 2185,
+        "goal": 0.18,
+        "seams": 0
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            26.25,
+            -21.5
+          ],
+          [
+            21.75,
+            -15.75
+          ],
+          [
+            15.25,
+            -11.75
+          ],
+          [
+            -3.25,
+            -10.75
+          ]
+        ],
+        "distancia": 33.46071700814089,
+        "visitados": 2040,
+        "goal": 0.22,
+        "seams": 0
+      }
+    },
+    {
+      "node": 591,
+      "label": "sampled-dead-end",
+      "target": [
+        27,
+        -13.25
+      ],
+      "route": {
+        "puntos": [
+          [
+            26.25,
+            -21.5
+          ],
+          [
+            26,
+            -20.25
+          ],
+          [
+            26.25,
+            -14
+          ],
+          [
+            27,
+            -13.25
+          ]
+        ],
+        "distancia": 8.590413051776421,
+        "visitados": 219,
+        "goal": 0.18,
+        "seams": 0
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            27,
+            -13.25
+          ],
+          [
+            16.75,
+            -13
+          ],
+          [
+            15.75,
+            -12
+          ],
+          [
+            10.75,
+            -11.5
+          ],
+          [
+            -3.25,
+            -10.75
+          ]
+        ],
+        "distancia": 30.712274592948432,
+        "visitados": 1293,
+        "goal": 0.22,
+        "seams": 0
+      }
+    },
+    {
+      "node": 3832,
+      "label": "coverage",
+      "target": [
+        -60,
+        4.75
+      ],
+      "route": {
+        "puntos": [
+          [
+            27,
+            -13.25
+          ],
+          [
+            19.5,
+            -13
+          ],
+          [
+            -51,
+            4.5
+          ],
+          [
+            -60,
+            4.75
+          ]
+        ],
+        "distancia": 89.14715798611671,
+        "visitados": 21722,
+        "goal": 0.18,
+        "seams": 16
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            -60,
+            4.75
+          ],
+          [
+            -3.5,
+            -10.5
+          ]
+        ],
+        "distancia": 58.52189761106521,
+        "visitados": 11772,
+        "goal": 0.22,
+        "seams": 16
+      }
+    },
+    {
+      "node": 4249,
+      "label": "coverage",
+      "target": [
+        3.75,
+        25
+      ],
+      "route": {
+        "puntos": [
+          [
+            -60,
+            4.75
+          ],
+          [
+            -4.75,
+            5
+          ],
+          [
+            -4.25,
+            5.75
+          ],
+          [
+            0.25,
+            21.25
+          ],
+          [
+            3.75,
+            25
+          ]
+        ],
+        "distancia": 77.42153695057037,
+        "visitados": 10327,
+        "goal": 0.18,
+        "seams": 0
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            3.75,
+            25
+          ],
+          [
+            0.25,
+            21.25
+          ],
+          [
+            -3.25,
+            -10.5
+          ]
+        ],
+        "distancia": 37.07190198012239,
+        "visitados": 3086,
+        "goal": 0.22,
+        "seams": 4
+      }
+    },
+    {
+      "node": 3224,
+      "label": "coverage",
+      "target": [
+        60,
+        0.25
+      ],
+      "route": {
+        "puntos": [
+          [
+            3.75,
+            25
+          ],
+          [
+            0.25,
+            21.25
+          ],
+          [
+            0.25,
+            18.25
+          ],
+          [
+            4.5,
+            5.25
+          ],
+          [
+            29,
+            -0.25
+          ],
+          [
+            59.5,
+            0
+          ],
+          [
+            60,
+            0.25
+          ]
+        ],
+        "distancia": 77.97645112507003,
+        "visitados": 6035,
+        "goal": 0.18,
+        "seams": 0
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            60,
+            0.25
+          ],
+          [
+            -3.25,
+            -10.5
+          ]
+        ],
+        "distancia": 64.15703390899552,
+        "visitados": 10588,
+        "goal": 0.22,
+        "seams": 24
+      }
+    },
+    {
+      "node": 0,
+      "label": "coverage",
+      "target": [
+        -33,
+        -23.75
+      ],
+      "route": {
+        "puntos": [
+          [
+            60,
+            0.25
+          ],
+          [
+            -23.25,
+            -11.75
+          ],
+          [
+            -29.5,
+            -21
+          ],
+          [
+            -33,
+            -23.75
+          ]
+        ],
+        "distancia": 99.72509873311701,
+        "visitados": 20820,
+        "goal": 0.18,
+        "seams": 28
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            -33,
+            -23.75
+          ],
+          [
+            -29.25,
+            -20.75
+          ],
+          [
+            -23.25,
+            -11.75
+          ],
+          [
+            -3.5,
+            -10.75
+          ]
+        ],
+        "distancia": 35.3942972550317,
+        "visitados": 2911,
+        "goal": 0.22,
+        "seams": 0
+      }
+    },
+    {
+      "node": 3874,
+      "label": "coverage",
+      "target": [
+        -28.5,
+        4.75
+      ],
+      "route": {
+        "puntos": [
+          [
+            -33,
+            -23.75
+          ],
+          [
+            -32.75,
+            -19.5
+          ],
+          [
+            -29.25,
+            -16
+          ],
+          [
+            -26.5,
+            -12.75
+          ],
+          [
+            -28.5,
+            4.75
+          ]
+        ],
+        "distancia": 31.07835560507757,
+        "visitados": 2102,
+        "goal": 0.18,
+        "seams": 4
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            -28.5,
+            4.75
+          ],
+          [
+            -3.5,
+            -10.5
+          ]
+        ],
+        "distancia": 29.28416807764906,
+        "visitados": 3500,
+        "goal": 0.22,
+        "seams": 8
+      }
+    },
+    {
+      "node": 3930,
+      "label": "coverage",
+      "target": [
+        13.5,
+        4.75
+      ],
+      "route": {
+        "puntos": [
+          [
+            -28.5,
+            4.75
+          ],
+          [
+            13.5,
+            4.75
+          ]
+        ],
+        "distancia": 42,
+        "visitados": 715,
+        "goal": 0.18,
+        "seams": 0
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            13.5,
+            4.75
+          ],
+          [
+            -3.25,
+            -10.5
+          ]
+        ],
+        "distancia": 22.652262580148587,
+        "visitados": 918,
+        "goal": 0.22,
+        "seams": 6
+      }
+    },
+    {
+      "node": 3964,
+      "label": "coverage",
+      "target": [
+        39,
+        4.75
+      ],
+      "route": {
+        "puntos": [
+          [
+            13.5,
+            4.75
+          ],
+          [
+            39,
+            4.75
+          ]
+        ],
+        "distancia": 25.5,
+        "visitados": 414,
+        "goal": 0.18,
+        "seams": 0
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            39,
+            4.75
+          ],
+          [
+            26.25,
+            3
+          ],
+          [
+            -3.25,
+            -10.5
+          ]
+        ],
+        "distancia": 45.31179407125042,
+        "visitados": 5603,
+        "goal": 0.22,
+        "seams": 10
+      }
+    },
+    {
+      "node": 1493,
+      "label": "coverage",
+      "target": [
+        -44.25,
+        -7.25
+      ],
+      "route": {
+        "puntos": [
+          [
+            39,
+            4.75
+          ],
+          [
+            20.5,
+            2.25
+          ],
+          [
+            -44.25,
+            -7.25
+          ]
+        ],
+        "distancia": 84.1113552661366,
+        "visitados": 14460,
+        "goal": 0.18,
+        "seams": 27
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            -44.25,
+            -7.25
+          ],
+          [
+            -3.5,
+            -10.5
+          ]
+        ],
+        "distancia": 40.879395788098435,
+        "visitados": 3678,
+        "goal": 0.22,
+        "seams": 0
+      }
+    },
+    {
+      "node": 4011,
+      "label": "coverage",
+      "target": [
+        -3.75,
+        8.5
+      ],
+      "route": {
+        "puntos": [
+          [
+            -44.25,
+            -7.25
+          ],
+          [
+            -4.5,
+            5.25
+          ],
+          [
+            -3.75,
+            8.5
+          ]
+        ],
+        "distancia": 45.00449927928565,
+        "visitados": 8818,
+        "goal": 0.18,
+        "seams": 13
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            -3.75,
+            8.5
+          ],
+          [
+            -3.5,
+            -10.5
+          ]
+        ],
+        "distancia": 19.001644665659864,
+        "visitados": 457,
+        "goal": 0.22,
+        "seams": 4
+      }
+    },
+    {
+      "node": 719,
+      "label": "coverage",
+      "target": [
+        -21,
+        -11
+      ],
+      "route": {
+        "puntos": [
+          [
+            -3.75,
+            8.5
+          ],
+          [
+            -4.5,
+            5.25
+          ],
+          [
+            -21,
+            -11
+          ]
+        ],
+        "distancia": 26.49383781027309,
+        "visitados": 777,
+        "goal": 0.18,
+        "seams": 6
+      },
+      "returnRoute": {
+        "puntos": [
+          [
+            -21,
+            -11
+          ],
+          [
+            -3.5,
+            -10.75
+          ]
+        ],
+        "distancia": 17.501785623187136,
+        "visitados": 422,
+        "goal": 0.22,
+        "seams": 0
+      }
+    }
+  ],
+  "finalReturn": {
+    "puntos": [
+      [
+        -21,
+        -11
+      ],
+      [
+        -3.5,
+        -10.75
+      ]
+    ],
+    "distancia": 17.501785623187136,
+    "visitados": 422,
+    "goal": 0.22,
+    "seams": 0
+  },
+  "doorsOpen": [
+    {
+      "id": 0,
+      "points": 4251,
+      "representative": [
+        -33,
+        -23.75
+      ],
+      "reachable": true
+    }
+  ]
+}
