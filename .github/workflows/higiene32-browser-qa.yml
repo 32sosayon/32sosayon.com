@@ -1,0 +1,84 @@
+name: Higiene32 - interaction QA (no deploy)
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/higiene32-browser-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: higiene32-browser-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f728e4c9abeb2e90f8799817fce2f77988b92cd6
+          path: qa/base
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d8c73fe296b7d9f2a4d3496027fd8198ecaa8869
+          path: qa/recipe
+          persist-credentials: false
+          sparse-checkout: coordination/candidatos/higiene32-descenso-rebase.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f70542b43f93b20268dc730f18247225043b96f3
+          path: qa/fixture
+          persist-credentials: false
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+      - name: Reproduce exact candidate and run local tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/qa/base/juego"
+          work="$RUNNER_TEMP/higiene32qa"
+          recipe="$GITHUB_WORKSPACE/qa/recipe/coordination/candidatos/higiene32-descenso-rebase.json"
+          fixture="$GITHUB_WORKSPACE/qa/fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64"
+          test "$(git hash-object "$recipe")" = 789075c750890d567bc652a3d30a20347dfa7adb
+          test "$(git hash-object "$fixture")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          test "$(git hash-object "$base/juego.js")" = 15855fbf75c43759ddf44c45fddfb7004960bfcb
+          test "$(git hash-object "$base/sistema.js")" = 0df7ec4badb84c11ba557df024c33e67ab07c717
+          test "$(git hash-object "$base/real.js")" = b9feb8df0edd9dab5e8e05e2a9db22709ad22bad
+          test "$(git hash-object "$base/espacio.js")" = b64d00bc167784e954d1cd7a11abeca6c3ae13fa
+          test "$(git hash-object "$base/mar32.mjs")" = bcf3eac59a5d3a58c93c573dfdfb2a18c0419f33
+          mkdir -p "$work/site/32/juego"
+          cd "$work"
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          data=pathlib.Path(sys.argv[1]).read_bytes()
+          assert hashlib.sha256(data).hexdigest()=="01db2d6861abfc8f149340504d51efec20ab445cca5cff1c4785af46790c509f"
+          for name,content in json.loads(data)["files"].items():
+              p=pathlib.Path(name)
+              assert not p.is_absolute() and ".." not in p.parts
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(content.encode())
+          PY
+          python3 preparar.py "$base" "$work"
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          for name,expected in json.loads(pathlib.Path(sys.argv[1]).read_bytes())["generated_hashes"].items():
+              data=pathlib.Path(name).read_bytes()
+              assert len(data)==expected["bytes"] and hashlib.sha256(data).hexdigest()==expected["sha256"],name
+          PY
+          M32_SOURCE="$base" node --test higiene32.test.mjs polvo-three.test.mjs integrado/hogar-regression.test.mjs integrado/salud-regression.test.mjs
+          cp -a "$base/." site/32/juego/
+          for n in juego.js sistema.js hogar32.mjs salud32.mjs polvo32.mjs; do cp "integrado/$n" "site/32/juego/$n"; done
+          base64 -d "$fixture" > site/32sosayon-bahia-portada.webp
+          test "$(git hash-object site/32/juego/juego.js)" = c1d57b115961f2596ab28edbeb252c688a46cdc3
+          test "$(git hash-object site/32/juego/sistema.js)" = 41e802c24a8c87a05c489ae9d10adef5aecd8015
+          test "$(git hash-object site/32/juego/hogar32.mjs)" = 07930d43eae0a0c478b76115ebc48963d3adf441
+          test "$(git hash-object site/32/juego/salud32.mjs)" = 26b2fbbac7fa32395a4d4f3486a6dca8397489b1
+          test "$(git hash-object site/32/juego/polvo32.mjs)" = 82780a0fe8ce6fada4edcf3641112b0882eae733
+          npm install --no-audit --no-fund --ignore-scripts --no-save --no-package-lock playwright@1.62.1
+          HIG32_ENTRY=/32/juego/ node browser-higiene.cjs site
