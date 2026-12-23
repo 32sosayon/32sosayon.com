@@ -1,0 +1,23 @@
+name: QA reloj musical original sin audio ni escena
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/clock-concierto32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: af6b7fde591e46da403d4e9fcfc93b694c38c60f
+          sparse-checkout: coordination/candidatos/puente-concierto32
+          persist-credentials: false
+      - run: |
+          cd coordination/candidatos/puente-concierto32
+          echo 'b61434c9a90f71866d134ba9a12015f93d8d71dc7edb0ba1a24a515feb82861d  concert-clock32.mjs' | sha256sum -c -
+          node --check concert-clock32.mjs
+          node concert-clock32.test.mjs
