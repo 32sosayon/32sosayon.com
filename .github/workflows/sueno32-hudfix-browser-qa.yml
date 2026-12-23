@@ -1,0 +1,108 @@
+name: Sueño32 authored city no phone overlay QA
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/sueno32-hudfix-browser-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sueno32-hudfix-browser-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa/32
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 4095d84191744aef24131884af205af23303e86f
+          path: qa/27
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 0b1b9e44eca134543b8f4108d2f92881019e1491
+          path: qa/509
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a6e79656fdea5162219909f2f3777c9633d50740
+          path: qa/recipe
+          persist-credentials: false
+          sparse-checkout: coordination/candidatos/sueno32-ciudad-claude-hudfix.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f70542b43f93b20268dc730f18247225043b96f3
+          path: qa/fixture
+          persist-credentials: false
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+      - name: Exact candidate and game sessions with no telephone overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$GITHUB_WORKSPACE/qa"
+          work="$RUNNER_TEMP/sueno32-hudfix"
+          recipe="$qa/recipe/coordination/candidatos/sueno32-ciudad-claude-hudfix.json"
+          mkdir -p "$work/base" "$work/integrado" "$work/artifacts"
+          cd "$work"
+          test "$(git hash-object "$recipe")" = d3e5d42efa2e03a654d4016f7c0a41a9feacc1b6
+          for id in 32 27 509; do
+            test "$(git hash-object "$qa/$id/juego/juego.js")" = 0f8727b16df434c11267afb1569c98af81965c88
+            test "$(git hash-object "$qa/$id/juego/sistema.js")" = 41f634d3aba81550c9464abdc4cb69f65021305e
+            test "$(git hash-object "$qa/$id/juego/apps32.mjs")" = 782b9b656abb8758dbe39f41885678145382f734
+            test "$(git hash-object "$qa/$id/juego/mar32.mjs")" = 89f5372c81536e554d7cc79ca7debba4e605191f
+          done
+          test "$(git hash-object "$qa/32/juego/index.html")" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git hash-object "$qa/27/juego/index.html")" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git hash-object "$qa/509/juego/index.html")" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          fixture="$qa/fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64"
+          test "$(git hash-object "$fixture")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          cp "$qa/32/juego/juego.js" "$qa/32/juego/sistema.js" base/
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          data=pathlib.Path(sys.argv[1]).read_bytes()
+          assert hashlib.sha256(data).hexdigest()=="7bb62a7ce459e4c9664efb3eb8e5a4ae9c874065ab1d44abe6eee0ee68713c5a"
+          for name,content in json.loads(data)["files"].items():
+              p=pathlib.Path(name)
+              assert not p.is_absolute() and ".." not in p.parts
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(content.encode())
+          PY
+          python3 integrar.py base integrado
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          for n,e in json.loads(pathlib.Path(sys.argv[1]).read_bytes())["generated"].items():
+              b=(pathlib.Path("integrado")/n).read_bytes()
+              assert hashlib.sha256(b).hexdigest()==e["sha256"]
+              assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==e["blob"]
+          PY
+          M32_THREE="$qa/32/juego/lib/three.module.min.js" node --test logic.test.mjs respaldo.test.mjs visual.test.mjs hud.test.mjs
+          for id in 32 27 509; do
+            mkdir -p "site/$id/juego";cp -a "$qa/$id/juego/." "site/$id/juego/"
+            for n in juego.js sistema.js sueno32.mjs; do cp "integrado/$n" "site/$id/juego/$n"; done
+            for n in index.html mar32.mjs apps32.mjs; do cmp "site/$id/juego/$n" "$qa/$id/juego/$n"; done
+          done
+          base64 -d "$fixture" > site/32sosayon-bahia-portada.webp
+          npm install --no-audit --no-fund --ignore-scripts --no-save --no-package-lock playwright@1.62.1
+          node browser-hud-fix.cjs site artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sueno32-ciudad-hudfix
+          path: ${{ runner.temp }}/sueno32-hudfix/artifacts
+          retention-days: 1
