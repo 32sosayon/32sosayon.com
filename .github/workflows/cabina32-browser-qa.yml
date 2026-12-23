@@ -167,13 +167,15 @@ jobs:
            const a='const retrovisor32=crearRetrovisor32(T,R,S,C.obj);';
            j=one(j,a,a+`
            R.domElement.dataset.qaCabinaCanvas='1';
-           window.__qaCabina={get estado(){const local=C.obj.worldToLocal(cam.position.clone());return {modo,enEsp,auto:!!J.enAuto,sec:!!J.sec,visible:J.obj.visible,activa:estadoCabina32.activa,prefer:AJ.cabina===true,preferRetro:AJ.retrovisor===true,retro:retrovisor32.habilitado,fallo:retrovisor32.fallo,plano:!!C.obj.getObjectByName('Retrovisor cámara 32')?.visible,near:cam.near,fov:cam.fov,local:local.toArray(),cpos:C.pos.toArray(),dir:C.dir,jpos:J.pos.toArray(),webgl2:R.capabilities.isWebGL2}},
+           window.__qaCabina={get estado(){const local=C.obj.worldToLocal(cam.position.clone());return {modo,enEsp,auto:!!J.enAuto,sec:!!J.sec,secBaja:J.sec?.baja||0,secT:J.sec?.t??null,cSpeed:C.v,phone:!!sis?.abierto,visible:J.obj.visible,activa:estadoCabina32.activa,prefer:AJ.cabina===true,preferRetro:AJ.retrovisor===true,retro:retrovisor32.habilitado,fallo:retrovisor32.fallo,plano:!!C.obj.getObjectByName('Retrovisor cámara 32')?.visible,near:cam.near,fov:cam.fov,local:local.toArray(),cpos:C.pos.toArray(),dir:C.dir,jpos:J.pos.toArray(),webgl2:R.capabilities.isWebGL2}},
            estadoR(){return {target:R.getRenderTarget()?.texture?.uuid||null,cara:R.getActiveCubeFace(),mip:R.getActiveMipmapLevel(),auto:R.autoClear,v:R.getViewport(new T.Vector4()).toArray(),s:R.getScissor(new T.Vector4()).toArray(),st:R.getScissorTest(),color:R.getClearColor(new T.Color()).getHex(),alpha:R.getClearAlpha(),xr:R.xr.enabled,shadow:R.shadowMap.autoUpdate}},
-           frameRetro:0,restoreFailures:0,hiddenChecks:0,fail:false,
+           frameRetro:0,restoreFailures:0,hiddenChecks:0,fail:false,exitStarts:0,exitStart:null,
            mirrorProjection(){const m=C.obj.getObjectByName('Retrovisor cámara 32');if(!m)return null;m.updateWorldMatrix(true,false);const v=m.getWorldPosition(new T.Vector3()).project(cam),corners=[];for(const x of [-m.geometry.parameters.width/2,m.geometry.parameters.width/2])for(const y of [-m.geometry.parameters.height/2,m.geometry.parameters.height/2]){const p=m.localToWorld(new T.Vector3(x,y,0)).project(cam);corners.push(p.toArray())}return {x:v.x,y:v.y,z:v.z,centerInView:Math.abs(v.x)<1&&Math.abs(v.y)<1&&Math.abs(v.z)<1,allCorners:corners.every(p=>p.every(x=>Math.abs(x)<1)),corners,visible:m.visible,mapMatches:!!window.__qaRetroRT&&m.material.map===window.__qaRetroRT.texture}},
           
            pixeles(){const rt=window.__qaRetroRT;if(!rt)return null;const buf=new Uint8Array(rt.width*rt.height*4);R.readRenderTargetPixels(rt,0,0,rt.width,rt.height,buf);const sample=[];for(let y=0;y<rt.height;y+=2)for(let x=0;x<rt.width;x+=2){const i=(y*rt.width+x)*4;sample.push(buf[i],buf[i+1],buf[i+2])}return {width:rt.width,height:rt.height,total:sample.length/3,sample}}};
            `);
+           const exitAnchor='J.sec = { t: 0, baja: 1, s: libreL ? 1 : -1 }; return }';
+           j=one(j,exitAnchor,'J.sec = { t: 0, baja: 1, s: libreL ? 1 : -1 };window.__qaCabina.exitStarts++;window.__qaCabina.exitStart={t:J.sec.t,baja:J.sec.baja,auto:!!J.enAuto,speed:C.v}; return }');
            const m='R.render(e ? esp.S : S, e ? esp.cam : cam);';
            j=one(j,m,m+`window.__qaCabinaMain={calls:R.info.render.calls,triangles:R.info.render.triangles,frame:(window.__qaCabinaMain?.frame||0)+1,space:e,mode:modo};`);
            const r='retrovisor32.actualizar(estadoCabina32.activa&&!enEsp,AJ.retrovisor===true,dt);';
@@ -265,15 +267,34 @@ jobs:
              const ff=await frame(),fm=await page.evaluate(()=>window.__qaCabinaMain.frame);await page.waitForFunction(n=>window.__qaCabinaMain.frame>=n+4,fm,{timeout:30000});assert.equal(await frame(),ff);
              if(mobile)await btn.tap();else await page.keyboard.press('v');await page.waitForFunction(()=>!window.__qaCabina.estado.activa&&window.__qaCabina.estado.visible,{},{timeout:30000});
              const exterior=await state();assert(Math.abs(exterior.near-base.near)<1e-6);assert(Math.hypot(...exterior.local.map((x,i)=>x-[.4,.93,.05][i]))>1.0);
-             // Restore known fixture orientation and exit via existing terrestrial interaction.
-             await page.evaluate(dir=>{C.dir=dir;C.v=0},oldDir);await page.keyboard.press('e');
-             await page.waitForFunction(()=>window.__qaCabina.estado.modo==='juego'&&!window.__qaCabina.estado.auto&&!window.__qaCabina.estado.sec,{},{timeout:60000});
+             // Restore fixture orientation. Assert actual input reaches subir(), then use only
+             // existing deterministic game ticks to finish the real exit animation despite slow software GPU.
+             await page.evaluate(dir=>{C.dir=dir;C.v=0;document.activeElement?.blur()},oldDir);
+             const preExit=await state();assert(preExit.modo==='juego'&&preExit.auto&&!preExit.sec&&!preExit.phone&&Math.abs(preExit.cSpeed)<2,'exit precondition '+JSON.stringify(preExit));
+             const countExit=await page.evaluate(()=>window.__qaCabina.exitStarts);
+             await page.keyboard.press('e');
+             await page.waitForFunction(n=>window.__qaCabina.exitStarts===n+1,countExit,{timeout:15000});
+             const inicioSalida=await page.evaluate(()=>window.__qaCabina.exitStart);
+             assert(inicioSalida.baja===1&&inicioSalida.auto&&inicioSalida.speed===0,'actual E did not start seat exit');
+             const salida=await page.evaluate(()=>{
+               const antes=J.sec?.t??null;let ticks=0;
+               // Each step is game physics via window.avanza, never sets J.sec or J.enAuto.
+               while(J.sec&&ticks<60){window.avanza(.05);ticks++}
+               return {antes,ticks,auto:!!J.enAuto,sec:!!J.sec,secT:J.sec?.t??null,modo:window.estado().modo,dist:Math.hypot(J.pos.x-C.pos.x,J.pos.z-C.pos.z)}
+             });
+             assert(!salida.auto&&!salida.sec&&salida.modo==='juego'&&salida.dist>1&&salida.dist<4,'exit simulation failed '+JSON.stringify(salida));
+             const frameAfterExit=await page.evaluate(()=>window.__qaCabinaMain.frame);
+             console.log('EXIT REAL',id,JSON.stringify({preExit,inicioSalida,salida,frameAfterExit}));
+             await page.waitForFunction(n=>window.__qaCabinaMain.frame>n&&window.__qaCabinaMain.mode==='juego'&&!window.__qaCabinaMain.space&&window.__qaCabina.estado.modo==='juego'&&!window.__qaCabina.estado.auto&&!window.__qaCabina.estado.sec,frameAfterExit,{timeout:60000});
              const fin=await state();assert(!fin.enEsp&&!fin.activa&&fin.visible&&!fin.plano);
              const main=await page.evaluate(()=>window.__qaCabinaMain);assert(main.mode==='juego'&&!main.space&&main.calls>3&&main.triangles>100);
              const hidden=await page.evaluate(()=>window.__qaCabina.hiddenChecks);assert(hidden>=4);
              assert.deepEqual(errors,[]);assert.deepEqual(shader,[]);assert.deepEqual(loadErrors,[]);
-             const result={id,physicalPS4:false,webgl2:true,touchToggle:mobile,keyboardToggle:!mobile,seat:cabin.local,main,mainPixels,rearBefore:pa,rearAfter:pb,difference:diff,projectionDefault,projectionAimed,rendererRestored:true,hiddenChecks:hidden,fallback:true,terrestrialReturn:true,errors,shader,loadErrors,blockedExternal:[...external]};
+             const result={id,physicalPS4:false,webgl2:true,touchToggle:mobile,keyboardToggle:!mobile,seat:cabin.local,main,mainPixels,rearBefore:pa,rearAfter:pb,difference:diff,projectionDefault,projectionAimed,rendererRestored:true,hiddenChecks:hidden,fallback:true,terrestrialReturn:true,exitStart:inicioSalida,exitSimulation:salida,errors,shader,loadErrors,blockedExternal:[...external]};
              results.push(result);fs.writeFileSync(path.join(out,id+'-qa.json'),JSON.stringify(result,null,2));console.log('CABINA PASS',JSON.stringify(result));
+            }catch(e){
+             let diag=null;try{diag=await page.evaluate(()=>({game:window.estado?.(),cabina:window.__qaCabina?.estado,exitStarts:window.__qaCabina?.exitStarts,exitStart:window.__qaCabina?.exitStart,main:window.__qaCabinaMain,frameRetro:window.__qaCabina?.frameRetro,restoreFailures:window.__qaCabina?.restoreFailures,player:window.J?.pos?.toArray(),car:window.C?.pos?.toArray(),active:document.activeElement?.outerHTML?.slice(0,300)}))}catch(err){diag={error:String(err)}}
+             const failure={id,physicalPS4:false,error:String(e),diag,errors,shader,loadErrors,blockedExternal:[...external]};fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify(failure,null,2));console.error('CABINA FAIL',JSON.stringify(failure));throw e;
             }finally{await page.close()}
            }}finally{await browser.close();server.close()}
            fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2))
@@ -288,3 +309,4 @@ jobs:
           path: cabina-artifacts/
           retention-days: 7
           if-no-files-found: warn
+
