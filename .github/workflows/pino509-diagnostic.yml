@@ -1,0 +1,82 @@
+name: Diagnóstico visual pinos FN (sin cambios)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/pino509-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 03029775e6286f398808dd42ef4a907639bc5d6f
+          path: candidate
+          sparse-checkout: coordination/candidatos/regresion-combinada-claude32.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Stage exact source and diagnosis
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object candidate/coordination/candidatos/regresion-combinada-claude32.json)" = 51370ef44fda7daccfafe5814de3a982b8195a27
+          node <<'PREP'
+          const fs=require('fs'),crypto=require('crypto'),z=require('zlib'),assert=require('assert/strict');
+          const r=JSON.parse(fs.readFileSync('candidate/coordination/candidatos/regresion-combinada-claude32.json'));
+          const blob=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+          for(const [f,sha] of Object.entries(r.baseBlobs['509']))assert.equal(blob(fs.readFileSync('qa/509/juego/'+f)),sha);
+          for(const f of ['juego.js','sistema.js']){const a=r.outputs[f],b=z.gunzipSync(Buffer.from(a.gzipBase64,'base64'));assert.equal(blob(b),a.blob);fs.writeFileSync('qa/509/juego/'+f,b)}
+          PREP
+          cat > qa-pino509.cjs <<'PINO'
+          'use strict';
+          // Private staged exact FN scene: identify silhouette geometry, not a production patch.
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const dir=path.resolve(process.argv[2]),url=process.argv[3],out=path.resolve(process.argv[4]||'pino-qa');
+          if(!/^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(url))throw Error('localhost fixture required');
+          const juego=path.join(dir,'juego.js'),original=fs.readFileSync(juego,'utf8'),blob=x=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(x)+'\0').update(x).digest('hex');
+          assert.equal(blob(original),'33fc4fbcf05676f4244f0ea8f9e4bf48c31d3717','usar exactamente candidato teléfono de captura');
+          function one(s,a,b){assert.equal(s.split(a).length,2,a);return s.replace(a,b)}
+          let code=one(original,'const q = new T.Mesh(g, m); q.matrixAutoUpdate = false; (e.suelo ? suelos : muros).add(q)','const q = new T.Mesh(g, m); q.userData.qaMundoMaterial=e.m; q.matrixAutoUpdate = false; (e.suelo ? suelos : muros).add(q)');
+          code=one(code,'window.entrarReal = entrarReal;',`window.__pinoQA={info(){return {pos:J.pos.toArray(),cam:cam.position.toArray(),q:cam.quaternion.toArray(),mode:modo}},ray(x,y){const r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),cam);return r.intersectObjects([...muros.children,...suelos.children],false).slice(0,3).map(q=>({material:q.object.userData.qaMundoMaterial,d:q.distance,point:q.point.toArray()}))},vis(v){for(const o of muros.children)if(o.userData.qaMundoMaterial==='pino')o.visible=v;window.dibuja()}};window.entrarReal = entrarReal;`);
+          fs.mkdirSync(out,{recursive:true});fs.writeFileSync(juego,code);
+          (async()=>{let b;try{
+           b=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+           const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),errors=[];
+           p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram|GL_INVALID/i.test(m.text()))errors.push(m.text())});
+           const origin=new URL(url).origin;await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+           await p.goto(url,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,{},{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+           await p.waitForFunction(()=>window.estado().modo==='juego',{},{timeout:50000});
+           const spawn=await p.evaluate(()=>J.pos.toArray());assert(Math.hypot(spawn[0]+33,spawn[2]+12)<.75,'spawn FN diferente');
+           await p.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await p.evaluate(()=>{for(let i=0;i<20;i++)window.avanza(.05);window.dibuja()});await p.waitForFunction(()=>M32.sis.telefonoAbierto);
+           const before=await p.evaluate(()=>{const q=window.__pinoQA,meta=q.info(),samples=[];for(let y=5;y<250;y+=4)for(let x=5;x<390;x+=4){const r=q.ray(x,y)[0];if(r?.material==='pino')samples.push({x,y,hit:r})}return{meta,samples}});
+           assert(before.samples.length>10,'No se intersectan pinos en zona de picos; hipótesis no confirmada');
+           // Same camera, all scene assets retained, isolate only pino to identify silhouettes.
+           await p.screenshot({path:path.join(out,'pinos-visibles.png')});await p.evaluate(()=>window.__pinoQA.vis(false));await p.screenshot({path:path.join(out,'pinos-ocultos-prueba.png')});await p.evaluate(()=>window.__pinoQA.vis(true));
+           const after=await p.evaluate(()=>window.__pinoQA.info());assert(Math.hypot(...after.pos.map((v,i)=>v-before.meta.pos[i]))<.05);assert(Math.hypot(...after.cam.map((v,i)=>v-before.meta.cam[i]))<.05);
+           assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'rays.json'),JSON.stringify({before,after,errors},null,2));console.log('PINO_DIAGNOSTIC '+JSON.stringify({count:before.samples.length,first:before.samples.slice(0,8),meta:before.meta,scope:'identification only, no material patch'}))
+           }finally{if(b)await b.close();fs.writeFileSync(juego,original)}})().catch(e=>{console.error(e);process.exit(1)});
+          PINO
+          node --check qa-pino509.cjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          python3 -m http.server 8959 --bind 127.0.0.1 --directory qa >/tmp/pino-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8959/509/juego/index.html >/dev/null && break; sleep .5; done
+          node qa-pino509.cjs qa/509/juego http://127.0.0.1:8959/509/juego/ /tmp/pino-artifact
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pino509-diagnostic
+          path: /tmp/pino-artifact/
+          retention-days: 1
