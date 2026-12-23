@@ -1,0 +1,15 @@
+# El juego cambia seguido: el navegador siempre pregunta si hay version nueva.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|mjs|json|glb|bin)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/javascript .mjs
+  AddType image/webp .webp
+  AddType model/gltf-binary .glb
+  AddType "text/plain; charset=utf-8" .md
+</IfModule>
+<IfModule mod_alias.c>
+  RedirectMatch 404 /\.git
+</IfModule>
