@@ -1,0 +1,85 @@
+--- a/juego.js
++++ b/juego.js
+@@ -372,5 +372,5 @@
+ ;(async () => { const est = t => { $('est').textContent = t; return new Promise(f => setTimeout(f, 30)) }, foto = location.hash === '#foto'
+   try { talla(); mostrar(); for (const k in LUG) { const b = document.createElement('button'); b.textContent = LUG[k].n; b.disabled = true; b.onclick = () => ir(k); $('lug').append(b) } esp.paso(.016); enEsp = true; dibuja(); enEsp = false; if (!foto) requestAnimationFrame(bucle)
+     // el barrio carga por detras mientras se mira o se vuela por el espacio
+-    await est('Preparando la noche…'); await mundo(); await cargar(); cosas = crearCosas({ T, S, CFG, NUM, tex, uZ, U, uT: uL_.t, suelos, J, cubo, camara: cam }); C.obj.position.copy(C.pos); await R.compileAsync(S, cam); J.obj.visible = C.obj.visible = false; const cc = new T.CubeCamera(.1, 200, cubo); cc.position.set(...(CFG.ref || [1, 2, -7])); S.add(cc); cc.update(R, S); S.remove(cc); J.obj.visible = C.obj.visible = true; cargado = true; $('ropb').disabled = false; for (const b of $('lug').children) b.disabled = false; document.body.classList.add('listo')
++    await est('Preparando la noche…'); await mundo(); await cargar(); cosas = crearCosas({ T, S, CFG, NUM, tex, uZ, U, uT: uL_.t, suelos, J, cubo, camara: cam, abrirBiblioteca:()=>{if(!REAL&&!J.enAuto&&!enEsp&&!sis?.abierto&&modo==='juego') sis?.telefono('biblioteca')} }); C.obj.position.copy(C.pos); await R.compileAsync(S, cam); J.obj.visible = C.obj.visible = false; const cc = new T.CubeCamera(.1, 200, cubo); cc.position.set(...(CFG.ref || [1, 2, -7])); S.add(cc); cc.update(R, S); S.remove(cc); J.obj.visible = C.obj.visible = true; cargado = true; $('ropb').disabled = false; for (const b of $('lug').children) b.disabled = false; document.body.classList.add('listo')
+     { const l = LUG[Object.keys(LUG)[0]]; J.pos.set(l.j[0], 0, l.j[1]); J.dir = l.j[2]; cp.set(J.pos.x + 3, 1.6, J.pos.z + 4); cm.set(J.pos.x, 1.2, J.pos.z) } await est('Elige dónde partir. Todo está en el mismo lugar.'); if (!foto) introducir(); if (sis && foto) { $('ini').hidden = true; modo = 'juego' } window.listo = 1 } catch (e) { $('est').textContent = 'No se pudo abrir el juego: ' + e.message; window.listo = -1; console.error(e) } })()
+--- a/cosas.js
++++ b/cosas.js
+@@ -1,5 +1,6 @@
++import {instalaConsola32} from './consola32.mjs'
+ // Mar y cosas que se usan: puertas, lamparas, asientos, tele, radio y escenario. Todo hecho aqui, sin archivos ajenos.
+-export function crearCosas({ T, S, CFG, NUM, tex, uZ, U, uT, suelos, J, cubo }) {
++export function crearCosas({ T, S, CFG, NUM, tex, uZ, U, uT, suelos, J, cubo, abrirBiblioteca }) {
+   const lista = [], cajas = [], pasos = [], V = (x, y, z) => new T.Vector3(x, y, z)
+   if (CFG.mar) { // olas con espuma y el reflejo real de la ciudad
+     const g = new T.PlaneGeometry(420, 260, 210, 150); g.rotateX(-Math.PI / 2); g.translate(0, 0, 136)
+@@ -33,5 +34,6 @@
+       pasos.push((dt, f, t) => { m.material.color.setScalar(e.on ? 1.5 : .03); if (e.on) prende = true; const p = ac ? Math.max(0, 1 - (ac.currentTime - golpe) * 4) : 0; ha.forEach((q, i) => { q.visible = e.on; q.material.uniforms.k.value = .55 + .9 * p; q.material.uniforms.c.value.set(...(i % 2 ? [.2, .7, 1] : [1, .22, .65])); q.rotation.set(.45 * Math.sin(t * 1.1 + i) + .25, 0, .5 * Math.sin(t * .8 + i * 1.7)) }); l.forEach(q => q.intensity = e.on ? 18 + 40 * p : 0) }) }
+     lista.push(e)
+   }
++  instalaConsola32({T,S,CFG,cajas,lista,J,abrir:abrirBiblioteca})
+   return { cajas, lista, cerca: p => lista.filter(e => e.usar && lejos(p, e.p) < e.r).sort((a, b) => lejos(p, a.p) - lejos(p, b.p))[0], paso(dt, f) { const t = performance.now() / 1000; prende = false; for (const q of pasos) q(dt, f, t); if (prende) visual(t); if (ac) { let v = 0; for (const q of Object.values(suena)) if (q?.e.on) v = Math.max(v, Math.max(0, 1 - lejos(f, q.p) / q.a) ** 1.4 * .6); vol.gain.setTargetAtTime(v, ac.currentTime, .08); if (v > 0) ritmo(); else prox = ac.currentTime + .05 } } }
+ }
+--- a/index.html
++++ b/index.html
+@@ -26,6 +26,7 @@
+ [-34.2,-12.65,-27,-12.2,1],[-23,-12.65,-15.8,-12.2,1],[-28.2,-23.6,-21.8,-22.4,1],[-32.2,-15.9,-29.8,-14.9,1],[-32.2,-20.7,-29.8,-19.7,1],[-20.2,-15.9,-17.8,-14.9,1],[-20.2,-20.9,-17.8,-19.9,1],
+ [-6.2,-24,6.2,-21.45],[-6.2,-12.75,-4.9,-12.45],[-3.9,-12.75,6.2,-12.45],[-.95,-18.45,1.95,-17.45,1],[-.2,-16.45,1.2,-15.75,1],[-.85,-13.6,1.85,-13,1],[3.4,-21.5,5.5,-18.95,1],[-5.95,-20.55,-4.5,-18.25,1],
+ [13,-24,28,-22.35],[12.9,-12.8,15.5,-12.4],[25.5,-12.8,28.1,-12.4],[13.3,-21.4,14.6,-17.6,1],[26.7,-17,27.8,-14.1,1],[26.6,-21.3,27.6,-20.3,1]],
++consola32:{p:[2.52,-13.94],usa:[2.8,-14.94],ruta:[2.8,-17],zona:[-6,-21.45,6,-12.75]},
+ cosas:[{t:'puerta',p:[-4.87,-12.6],w:.94,h:2.13},{t:'luz',zona:[-6,-21.6,6,-12.6],p:[-5.7,-13.6],n:'la lámpara'},{t:'silla',p:[.5,-17.55],dir:Math.PI*0,y:-.40,sale:[.5,0,-16.95],n:'el sillón'},{t:'silla',p:[-4.1,-19.3],dir:-Math.PI/2,y:-.36,sale:[-3.3,0,-19.3],n:'el computador'},{t:'tele',p:[.5,1.05,-13.36],w:1.82,h:1.0,ry:Math.PI,usa:[.5,-14.3]},{t:'radio',p:[-5.1,-20.2],usa:[-4.2,-20.7]},{t:'silla',p:[-25.7,-21.9],dir:Math.PI,y:-.12,sale:[-25.7,0,-21.2],n:'la barra'},{t:'silla',p:[-30.2,-15.4],dir:-Math.PI/2,y:-.42,sale:[-29.4,0,-15.4],n:'la mesa'},{t:'show',p:[0,22.6],pant:[0,3.6,25.0,7.6,4.6]}],
+ letreros:[['32 TALLER',5.6,.9,[20.5,3.85,-12.45],0,'#ff4fa8',4,null,.9],['DE PARISEO',3.2,.6,[-25,2.95,-24.2],0,'#ffb35c',2.6,null,.9]],
+ lugares:{muelle:{n:'La costanera',j:[-3.4,-10.6,.5],y:.5,cam:[[14,7,18],[7,3,6],[-1.6,1.7,-7.6]],ver:[[0,2,-10],[-2,2,-12],[-3.4,1.4,-10.6]]},pariseo:{n:'De Pariseo',j:[-25,-15.5,0],y:.35,cam:[[-25,5,2],[-25,2.6,-7],[-24.4,1.7,-12.6]],ver:[[-25,2.6,-20],[-25,2,-20],[-25,1.5,-16]]},juego:{n:'Tu Juego',j:[-2.6,-15.6,Math.PI],y:Math.PI*.86,cam:[[4,1.8,-20.4],[1,1.7,-19.4],[-2,1.7,-18]],ver:[[0,1.6,-6],[-1,1.5,-8],[-2.6,1.4,-14]]},matas:{n:'Y Es Que Me Matas',auto:1,j:[20.5,-17.4,0],cam:[[16.2,.6,-13.8],[18,.9,-20.6],[20.5,1.5,-21.6]],ver:[[20.5,.8,-17.4],[20.5,.8,-17],[20.5,.9,-14]]},escenario:{n:'El escenario',j:[0,16.5,0],y:.2,cam:[[12,6,8],[6,3,12],[.6,1.8,13.4]],ver:[[0,3,22],[0,3,22],[0,2.2,20]]}}}</script>
+--- /dev/null
++++ b/consola32.mjs
+@@ -0,0 +1,46 @@
++const finite=(a,n)=>Array.isArray(a)&&a.length>=n&&a.slice(0,n).every(Number.isFinite);
++const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
++const rect=(a)=>finite(a,4)&&a[0]<a[2]&&a[1]<a[3];
++const inside=(p,b,m=0)=>p[0]>=b[0]+m&&p[0]<=b[2]-m&&p[1]>=b[1]+m&&p[1]<=b[3]-m;
++const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
++function viaLibre(a,b,c,r){
++ let low=0,high=1;
++ for(let i=0;i<2;i++){
++  const d=b[i]-a[i],p=c[i]-r,q=c[i+2]+r;
++  if(Math.abs(d)<1e-8){if(a[i]<p||a[i]>q)return true;continue;}
++  const t0=(p-a[i])/d,t1=(q-a[i])/d;
++  low=Math.max(low,Math.min(t0,t1));high=Math.min(high,Math.max(t0,t1));
++  if(low>high)return true;
++ }
++ return false;
++}
++export function validaConsola32(c,tele,cajas){
++ if(!c||!tele||!finite(c.p,2)||!finite(c.usa,2)||!finite(c.ruta,2)||!rect(c.zona)||
++  !finite(tele.p,3)||!finite(tele.usa,2)||!Array.isArray(cajas))return null;
++ const w=.48,d=.42,box=[c.p[0]-w/2,c.p[1]-d/2,c.p[0]+w/2,c.p[1]+d/2];
++ if(!inside(c.p,c.zona,.3)||!inside(c.usa,c.zona,.32)||!inside(c.ruta,c.zona,.32)||
++  dist(c.p,[tele.p[0],tele.p[2]])>2.5||dist(c.usa,tele.usa)<=2.2||
++  dist(c.p,c.usa)>1.25||dist(c.p,c.usa)<.66)return null;
++ const r=.32;
++ for(const b of [...cajas,box]){
++  if(!rect(b))continue;
++  if((b!==box&&overlap(b,box))||!viaLibre(c.ruta,c.usa,b,r))return null;
++ }
++ return box;
++}
++export function instalaConsola32({T,S,CFG,cajas,lista,J,abrir}){
++ if(typeof abrir!=='function'||!Array.isArray(CFG.cajas))return null;
++ const c=CFG.consola32, tele=CFG.cosas?.find(a=>a.t==='tele');
++ const box=validaConsola32(c,tele,CFG.cajas.concat(cajas));if(!box)return null;
++ const grupo=new T.Group();
++ const caja=(w,h,d,y,color,roughness)=>{
++  const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness}));
++  m.position.y=y;grupo.add(m);
++ };
++ caja(.39,.61,.37,.305,0x222028,.85);
++ caja(.48,.10,.42,.66,0x685b83,.56);
++ grupo.position.set(c.p[0],0,c.p[1]);S.add(grupo);
++ cajas.push([...box,1]);lista.push({p:c.usa,r:.85,texto:()=> 'Usar consola de juegos',
++  usar:()=>Math.hypot(J.pos.x-c.usa[0],J.pos.z-c.usa[1])<.85&&abrir()});
++ return {grupo,box};
++}
