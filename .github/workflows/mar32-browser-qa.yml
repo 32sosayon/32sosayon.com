@@ -190,25 +190,43 @@ jobs:
              const comienzo=await page.evaluate(()=>({pos:J.pos.toArray(),auto:C.pos.toArray(),num:String(CFG.num||'27')}));
              assert.equal(comienzo.num,id);
              const hud=page.locator('[data-mar32-root] [role=status]');
-             const pixels=await page.evaluate(()=>{window.dibuja();const c=document.querySelector('[data-mar32-render]'),gl=c.getContext('webgl2'),p=new Uint8Array(4),set=new Set();if(!gl)return 0;for(let i=1;i<8;i++)for(let j=1;j<8;j++){gl.readPixels(Math.floor(c.width*i/8),Math.floor(c.height*j/8),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);set.add(p.join(','))}return set.size});
-             assert(pixels>=4,'render did not produce visible 3D scene: '+pixels);
+             // Observe only the synchronous actual marine render, not unrelated postprocess.
+             const cuadroMar=()=>page.evaluate(()=>{
+              const c=document.querySelector('[data-mar32-render]'),gl=c.getContext('webgl2');if(!gl)return null;
+              let draws=0,triangles=0;const de=gl.drawElements,da=gl.drawArrays;
+              gl.drawElements=function(mode,count,...args){if(mode===gl.TRIANGLES){draws++;triangles+=count/3}return de.call(this,mode,count,...args)};
+              gl.drawArrays=function(mode,first,count){if(mode===gl.TRIANGLES){draws++;triangles+=count/3}return da.call(this,mode,first,count)};
+              try{
+               window.dibuja();
+               const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,p=new Uint8Array(w*h*4),colors=new Set();
+               gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,p);
+               // Dense sampling, quantized colors; a small 7x7 grid misses fish and balizas.
+               for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){let i=(y*w+x)*4;colors.add((p[i]>>3)*1024+(p[i+1]>>3)*32+(p[i+2]>>3))}
+               return {draws,triangles,colors:colors.size};
+              }finally{gl.drawElements=de;gl.drawArrays=da}
+             });
+             const inicioRender=await cuadroMar();assert(inicioRender&&inicioRender.draws>=3&&inicioRender.triangles>12,'marine render has no 3D drawcalls: '+JSON.stringify(inicioRender));
              async function mover(k,n){await page.keyboard.down(k);await page.evaluate(n=>{for(let i=0;i<n;i++)window.avanza(.1)},n);await page.keyboard.up(k)}
              // Actual touch event holding button in mobile cases.
              if(id!=='32'){
               const antesTouch=await page.locator('[data-mar32-root] div').filter({hasText:/Oxígeno.*Prof/}).last().textContent();const b=await page.getByRole('button',{name:'↑ Avanzar',exact:true}).boundingBox();const cdp=await page.context().newCDPSession(page);const p={x:b.x+b.width/2,y:b.y+b.height/2,id:1};
               await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});await page.evaluate(()=>{for(let i=0;i<10;i++)window.avanza(.1)});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});const despuesTouch=await page.locator('[data-mar32-root] div').filter({hasText:/Oxígeno.*Prof/}).last().textContent();assert.notEqual(antesTouch,despuesTouch,'touch hold did not move');await mover('KeyS',10);await cdp.detach();
              }
-             await mover('KeyA',24);await mover('KeyW',40);await mover('KeyC',17);
+             await mover('KeyA',24);await mover('KeyW',30);await mover('KeyC',17);
+             // The marker is ahead at ~5 m and therefore actually in view.
+             const visible=await cuadroMar();assert(visible&&visible.draws>=3&&visible.triangles>12&&visible.colors>=4,'marine landmark was not rendered in 3D: '+JSON.stringify(visible));
+             await page.screenshot({path:path.join(out,id+'-mar-escena.png')});
+             await mover('KeyW',10);
              await page.getByRole('button',{name:'Examinar',exact:true}).click();
              await page.waitForFunction(()=>document.querySelector('[data-mar32-root] [role=status]').textContent.includes('Registrado.'),{},{timeout:3000});
              assert((await hud.textContent()).includes('Caleuche'));assert.deepEqual(await page.evaluate(id=>JSON.parse(localStorage.getItem('motor32.mar.v1.'+id)),id),['eco']);await page.screenshot({path:path.join(out,id+'-mar.png')});
              assert.deepEqual(await page.evaluate(()=>({pos:J.pos.toArray(),auto:C.pos.toArray(),num:String(CFG.num||'27')})),comienzo);
              await page.getByRole('button',{name:'Volver seguro',exact:true}).click();await page.waitForFunction(()=>window.estado().modo==='juego');
              const fin=await page.evaluate(()=>J.pos.toArray());assert(Math.hypot(...fin.map((x,i)=>x-comienzo.pos[i]))<.35);
-             await abrir.click();await page.waitForFunction(()=>window.estado().modo==='mar32');assert((await page.locator('[data-mar32-root]').textContent()).includes('1/3'));
+             await abrir.click();await page.waitForFunction(()=>window.estado().modo==='mar32');await page.waitForFunction(()=>document.querySelector('[data-mar32-root]').textContent.includes('1/3'),{},{timeout:3000});
              await page.keyboard.press('Escape');await page.waitForFunction(()=>window.estado().modo==='juego');assert.equal(await page.locator('body.mar32-activo').count(),0);
              assert.deepEqual(errores,[]);assert.deepEqual(shaderErrors,[]);
-             resultados.push({artist:id,pixels,descubrimiento:true,regreso:true,touch:id!=='32'});await page.close();
+             resultados.push({artist:id,inicioRender,landmarkRender:visible,descubrimiento:true,regreso:true,touch:id!=='32'});await page.close();
             }
             fs.writeFileSync(path.join(out,'resultados.json'),JSON.stringify(resultados,null,2));console.log(JSON.stringify(resultados));
            }finally{await browser.close();server.close();}
