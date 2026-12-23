@@ -16,7 +16,7 @@ class DesktopTests(unittest.TestCase):
         self.bin.chmod(0o777);self.assertIsNone(local_binary(self.home))
     def test_env_no_tokens(self):
         e=safe_env({'DISPLAY':':1','OPENAI_API_KEY':'fake','SOSAYON_AGENT_TOKEN':'fake','PATH':'/evil','LD_PRELOAD':'evil'})
-        self.assertEqual(e,{'DISPLAY':':1','PATH':'/usr/bin:/bin'})
+        self.assertEqual(e,{'DISPLAY':':1','PATH':'/usr/bin:/bin:'+str(Path.home()/'.local/bin')})
     def test_doctor_fixed_args_and_summary(self):
         def run(argv,**kw):
             self.assertEqual(argv,[str(self.bin),'doctor','--json']);self.assertEqual(kw['timeout'],8)
@@ -40,7 +40,7 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(open_ui(self.home,{},interactive=True,execute=forbidden),2)
     def test_open_exact_manual_ui(self):
         calls=[];s=open_ui(self.home,{'WAYLAND_DISPLAY':'wayland-0','API_KEY':'fake'},interactive=True,execute=lambda *a:calls.append(a))
-        self.assertEqual(s,0); self.assertEqual(calls,[(str(self.bin),[str(self.bin),'ui'],{'WAYLAND_DISPLAY':'wayland-0','PATH':'/usr/bin:/bin'})])
+        self.assertEqual(s,0); self.assertEqual(calls,[(str(self.bin),[str(self.bin),'ui'],{'WAYLAND_DISPLAY':'wayland-0','PATH':'/usr/bin:/bin:'+str(Path.home()/'.local/bin')})])
     def test_cli_parser_preserved(self):
         spec=importlib.util.spec_from_file_location('cli32',Path(__file__).with_name('32ai.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
         p=m.build_parser();self.assertEqual(p.parse_args(['escritorio','estado']).accion,'estado');self.assertEqual(p.parse_args(['chat','hola']).prompt,'hola');self.assertFalse(p.parse_args(['chat','hola']).permitir_colab);self.assertTrue(p.parse_args(['--permitir-colab','chat','hola']).permitir_colab)
