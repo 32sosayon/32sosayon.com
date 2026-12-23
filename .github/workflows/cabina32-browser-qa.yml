@@ -119,7 +119,7 @@ jobs:
           }
           RECIPE_EOF
           echo "17a64390a610740d6a486d30f53a995bdb05fb0149a0521019fa50fbf7eef6de  $CAND" | sha256sum -c -
-          python - "$CAND" "$RUNNER_TEMP/cabinaqa" <<'PY_QA'
+          python3 - "$CAND" "$RUNNER_TEMP/cabinaqa" <<'PY_QA'
           import hashlib,json,pathlib,sys
           d=json.loads(pathlib.Path(sys.argv[1]).read_text())
           assert d['id']=='cabina32'
