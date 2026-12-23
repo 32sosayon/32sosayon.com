@@ -1,0 +1,223 @@
+name: Sueño32 3D recovery exact freeze retry (no deploy)
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/sueno32-retry-browser-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sueno32-retry-browser-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 630e5f76c1fd3d9e8730d8e58b3cc77aa19fa803
+          path: qa/32
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 8f1f117f3c3c178b23a5011ad23dfdea71150c6d
+          path: qa/27
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a
+          path: qa/509
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f70542b43f93b20268dc730f18247225043b96f3
+          path: qa/fixture
+          persist-credentials: false
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fcefa46af9df90bb1fa1f1fee48e22590f786ece
+          path: qa/previous
+          persist-credentials: false
+          sparse-checkout: .github/workflows/sueno32-browser-qa.yml
+          sparse-checkout-cone-mode: false
+      - name: Reproduce exact source and test three games
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$GITHUB_WORKSPACE/qa"
+          work="$RUNNER_TEMP/sueno32qa"
+          mkdir -p "$work/base" "$work/integrado" "$work/artifacts"
+          cd "$work"
+          recipe="$work/recipe.json"
+          previous="$qa/previous/.github/workflows/sueno32-browser-qa.yml"
+          test "$(git hash-object "$previous")" = 4b935ccf544fc2ae2779a207d529103f90f66181
+          python3 - "$previous" "$recipe" <<'PY'
+          import pathlib,base64,sys,hashlib
+          s=pathlib.Path(sys.argv[1]).read_text()
+          a=s.split("<<'RECIPE_B64'\n")[1].split("\n          RECIPE_B64")[0]
+          b=base64.b64decode(a)
+          assert hashlib.sha256(b).hexdigest()=="08309bf81b1b3e9d2ea46ede2e2c0a540f920b6fc0cd861c9f02aedeab925f5d"
+          pathlib.Path(sys.argv[2]).write_bytes(b)
+          PY
+          test "$(git hash-object "$recipe")" = 67685104810d60ce8c2d41d8e7667546810af810
+          for id in 32 27 509; do
+            test "$(git hash-object "$qa/$id/juego/juego.js")" = 2e32ec435e1c38dd41326ab7ace04f7514586ff0
+            test "$(git hash-object "$qa/$id/juego/sistema.js")" = 428d8e085eadffa93797f4c211db128edabdb9aa
+            test "$(git hash-object "$qa/$id/juego/mar32.mjs")" = 22ac9342d5710a1f5637f09d7dc8377474fc70fc
+          done
+          test "$(git hash-object "$qa/32/juego/index.html")" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git hash-object "$qa/27/juego/index.html")" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git hash-object "$qa/509/juego/index.html")" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          fixture="$qa/fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64"
+          test "$(git hash-object "$fixture")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          cp "$qa/32/juego/juego.js" "$qa/32/juego/sistema.js" base/
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          data=pathlib.Path(sys.argv[1]).read_bytes()
+          assert hashlib.sha256(data).hexdigest()=="08309bf81b1b3e9d2ea46ede2e2c0a540f920b6fc0cd861c9f02aedeab925f5d"
+          for name,content in json.loads(data)["files"].items():
+              p=pathlib.Path(name)
+              assert not p.is_absolute() and ".." not in p.parts
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(content.encode())
+          PY
+          python3 integrar.py base integrado
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          for n,e in json.loads(pathlib.Path(sys.argv[1]).read_bytes())["generated"].items():
+              b=(pathlib.Path("integrado")/n).read_bytes()
+              assert hashlib.sha256(b).hexdigest()==e["sha256"]
+              assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==e["blob"]
+          PY
+          M32_THREE="$qa/32/juego/lib/three.module.min.js" node --test sueno.test.mjs respaldo.test.mjs
+          for id in 32 27 509; do
+            mkdir -p "site/$id/juego";cp -a "$qa/$id/juego/." "site/$id/juego/"
+            for n in juego.js sistema.js sueno32.mjs; do cp "integrado/$n" "site/$id/juego/$n"; done
+            cmp "site/$id/juego/index.html" "$qa/$id/juego/index.html"
+            cmp "site/$id/juego/mar32.mjs" "$qa/$id/juego/mar32.mjs"
+          done
+          base64 -d "$fixture" > site/32sosayon-bahia-portada.webp
+          npm install --no-audit --no-fund --ignore-scripts --no-save --no-package-lock playwright@1.62.1
+          base64 -d > browser-sueno-retry.cjs <<'RETRY_B64'
+          Y29uc3Qge2Nocm9taXVtfT1yZXF1aXJlKCdwbGF5d3JpZ2h0JyksZnM9cmVxdWlyZSgnbm9kZTpmcycpLHBhdGg9cmVxdWlyZSgn
+          bm9kZTpwYXRoJyksaHR0cD1yZXF1aXJlKCdub2RlOmh0dHAnKSxhc3NlcnQ9cmVxdWlyZSgnbm9kZTphc3NlcnQvc3RyaWN0Jyk7
+          CmNvbnN0IHJvb3Q9cGF0aC5yZXNvbHZlKHByb2Nlc3MuYXJndlsyXSksb3V0PXBhdGgucmVzb2x2ZShwcm9jZXNzLmFyZ3ZbM118
+          fCdzdWVubzMyLWFydGlmYWN0cycpO2ZzLm1rZGlyU3luYyhvdXQse3JlY3Vyc2l2ZTp0cnVlfSk7CmNvbnN0IHR5cGVzPXsnLmh0
+          bWwnOid0ZXh0L2h0bWwnLCcuanMnOidhcHBsaWNhdGlvbi9qYXZhc2NyaXB0JywnLm1qcyc6J2FwcGxpY2F0aW9uL2phdmFzY3Jp
+          cHQnLCcuanNvbic6J2FwcGxpY2F0aW9uL2pzb24nLCcucG5nJzonaW1hZ2UvcG5nJywnLndlYnAnOidpbWFnZS93ZWJwJywnLmpw
+          Zyc6J2ltYWdlL2pwZWcnLCcuZ2xiJzonbW9kZWwvZ2x0Zi1iaW5hcnknLCcuYmluJzonYXBwbGljYXRpb24vb2N0ZXQtc3RyZWFt
+          JywnLm1wMyc6J2F1ZGlvL21wZWcnfTsKY29uc3Qgc2VydmVyPWh0dHAuY3JlYXRlU2VydmVyKChyZXEscmVzKT0+e3RyeXtsZXQg
+          cD1wYXRoLnJlc29sdmUocm9vdCwnLicrZGVjb2RlVVJJQ29tcG9uZW50KG5ldyBVUkwocmVxLnVybCwnaHR0cDovLzEyNy4wLjAu
+          MScpLnBhdGhuYW1lKSk7aWYoIXAuc3RhcnRzV2l0aChyb290K3BhdGguc2VwKSl0aHJvdyAwO2lmKGZzLnN0YXRTeW5jKHApLmlz
+          RGlyZWN0b3J5KCkpcD1wYXRoLmpvaW4ocCwnaW5kZXguaHRtbCcpO2lmKCFmcy5zdGF0U3luYyhwKS5pc0ZpbGUoKSl0aHJvdyAw
+          O3Jlcy53cml0ZUhlYWQoMjAwLHsnQ29udGVudC1UeXBlJzp0eXBlc1twYXRoLmV4dG5hbWUocCldfHwnYXBwbGljYXRpb24vb2N0
+          ZXQtc3RyZWFtJ30pO2ZzLmNyZWF0ZVJlYWRTdHJlYW0ocCkucGlwZShyZXMpfWNhdGNoe3Jlcy53cml0ZUhlYWQoNDA0KTtyZXMu
+          ZW5kKCl9fSk7Cihhc3luYygpPT57YXdhaXQgbmV3IFByb21pc2Uocj0+c2VydmVyLmxpc3RlbigwLCcxMjcuMC4wLjEnLHIpKTtj
+          b25zdCBvcmlnaW49J2h0dHA6Ly8xMjcuMC4wLjE6JytzZXJ2ZXIuYWRkcmVzcygpLnBvcnQsYnJvd3Nlcj1hd2FpdCBjaHJvbWl1
+          bS5sYXVuY2goe2hlYWRsZXNzOnRydWUsYXJnczpbJy0tdXNlLWFuZ2xlPXN3aWZ0c2hhZGVyJywnLS1lbmFibGUtdW5zYWZlLXN3
+          aWZ0c2hhZGVyJywnLS1uby1zYW5kYm94JywnLS1kaXNhYmxlLWRldi1zaG0tdXNhZ2UnXX0pO2NvbnN0IHJlc3VsdHM9W107CnRy
+          eXtmb3IoY29uc3QgaWQgb2YgWyczMicsJzI3JywnNTA5J10pewogY29uc3QgcGFnZT1hd2FpdCBicm93c2VyLm5ld1BhZ2Uoe3Zp
+          ZXdwb3J0Ont3aWR0aDo5MDAsaGVpZ2h0OjYwMH0scmVkdWNlZE1vdGlvbjoncmVkdWNlJ30pLGVycm9ycz1bXSxzaGFkZXJzPVtd
+          OwogcGFnZS5vbigncGFnZWVycm9yJyxlPT5lcnJvcnMucHVzaChTdHJpbmcoZSkpKTtwYWdlLm9uKCdjb25zb2xlJyxtPT57aWYo
+          Wyd3YXJuaW5nJywnZXJyb3InXS5pbmNsdWRlcyhtLnR5cGUoKSkmJi9HTF9JTlZBTElEfHNoYWRlciBlcnJvcnxwcm9ncmFtLips
+          aW5rfFdlYkdMUHJvZ3JhbXxJTlZBTElEX0ZSQU1FQlVGRkVSL2kudGVzdChtLnRleHQoKSkpc2hhZGVycy5wdXNoKG0udGV4dCgp
+          KX0pOwogYXdhaXQgcGFnZS5yb3V0ZSgnKiovKicscj0+ci5yZXF1ZXN0KCkudXJsKCkuc3RhcnRzV2l0aChvcmlnaW4rJy8nKXx8
+          ci5yZXF1ZXN0KCkudXJsKCkuc3RhcnRzV2l0aCgnYmxvYjonKXx8ci5yZXF1ZXN0KCkudXJsKCkuc3RhcnRzV2l0aCgnZGF0YTon
+          KT9yLmNvbnRpbnVlKCk6ci5hYm9ydCgpKTsKIGF3YWl0IHBhZ2UuZ290byhvcmlnaW4rJy8nK2lkKycvanVlZ28vJyx7d2FpdFVu
+          dGlsOidkb21jb250ZW50bG9hZGVkJ30pO2F3YWl0IHBhZ2Uud2FpdEZvckZ1bmN0aW9uKCgpPT53aW5kb3cubGlzdG89PT0xfHx3
+          aW5kb3cubGlzdG89PT0tMSxudWxsLHt0aW1lb3V0OjE1MDAwMH0pO2Fzc2VydC5lcXVhbChhd2FpdCBwYWdlLmV2YWx1YXRlKCgp
+          PT53aW5kb3cubGlzdG8pLDEpOwogY29uc3QgbW9kbz1hc3luYyBtPT5wYWdlLndhaXRGb3JGdW5jdGlvbih4PT53aW5kb3cuZXN0
+          YWRvKCkubW9kbz09PXgsbSx7dGltZW91dDozMDAwMH0pOwogYXdhaXQgcGFnZS53YWl0Rm9yRnVuY3Rpb24oKCk9PlsnaW50cm8n
+          LCdqdWVnbyddLmluY2x1ZGVzKHdpbmRvdy5lc3RhZG8oKS5tb2RvKSxudWxsLHt0aW1lb3V0OjMwMDAwfSk7aWYoYXdhaXQgcGFn
+          ZS5ldmFsdWF0ZSgoKT0+d2luZG93LmVzdGFkbygpLm1vZG8pPT09J2ludHJvJyl7Y29uc3QgbmFtZT1hd2FpdCBwYWdlLmV2YWx1
+          YXRlKCgpPT5PYmplY3QudmFsdWVzKENGRy5sdWdhcmVzfHx7fSkuZmluZCh4PT4heC5hdXRvKT8ubnx8J0xhIGJlbmNpbmVyYScp
+          O2F3YWl0IHBhZ2UuZ2V0QnlSb2xlKCdidXR0b24nLHtuYW1lLGV4YWN0OnRydWV9KS5jbGljaygpO2F3YWl0IG1vZG8oJ2p1ZWdv
+          Jyl9CiBjb25zdCBhbmNob3I9YXdhaXQgcGFnZS5ldmFsdWF0ZShpZD0+e2NvbnN0IGw9Q0ZHLmx1Z2FyZXN8fHt9O3JldHVybiBp
+          ZD09PSczMic/e2hvbWU6KGwuaG90ZWx8fGwubW90ZWx8fGwubXVlbGxlKS5qLGZhcjpsLnBhcmlzZW8uan06aWQ9PT0nNTA5Jz97
+          aG9tZTpsLm1vdGVsLmosZmFyOmwuY2FsbGVqb24uan06e2hvbWU6Wy0xNC41LDEuNl0sZmFyOlstMS41LC0xMS42XX19LGlkKTsK
+          IC8vIERldGVybWluaXN0aWMgc2V0dXAgb25seSBvbiBleGlzdGluZyBhdXRob3JlZCBsb2NhdGlvbnMuIEludGVyYWN0aW9ucyBh
+          cmUgYWN0dWFsIFVJIGJ1dHRvbnMuCiBjb25zdCBwbGFjZT1hc3luYyBxPT5wYWdlLmV2YWx1YXRlKHE9PntKLnNlYz1KLnNpbGxh
+          PW51bGw7Si5lbkF1dG89ZmFsc2U7Si5wb3Muc2V0KHFbMF0sMCxxWzFdKTtKLnZlbC5zZXQoMCwwLDApO0ouYWx0PUoudnk9MDtm
+          b3IobGV0IGk9MDtpPDg7aSsrKXdpbmRvdy5hdmFuemEoLjA1KX0scSk7CiBjb25zdCBvcGVuPWFzeW5jKCk9Pnthd2FpdCBwYWdl
+          LmtleWJvYXJkLnByZXNzKCd0Jyk7YXdhaXQgcGFnZS53YWl0Rm9yRnVuY3Rpb24oKCk9PndpbmRvdy5NMzIuc2lzLnRlbGVmb25v
+          QWJpZXJ0byk7Y29uc3QgbmFtZT1pZD09PSczMic/J0hvZ2FyIHkgaHVlcnRvJzphd2FpdCBwYWdlLmV2YWx1YXRlKCgpPT5DRkcu
+          dGVtYS5jYXNhKTthd2FpdCBwYWdlLmdldEJ5Um9sZSgnYnV0dG9uJyx7bmFtZSxleGFjdDp0cnVlfSkuY2xpY2soKX07CiBjb25z
+          dCBidXR0b249bmFtZT0+cGFnZS5nZXRCeVJvbGUoJ2J1dHRvbicse25hbWUsZXhhY3Q6dHJ1ZX0pOwogY29uc3Qga2V5PSdtb3Rv
+          cjMyLnN1ZW5vLm11bmRvLnYyLicraWQsYmFja3VwPWtleSsnLnJlc3BhbGRvJzsKIGF3YWl0IHBsYWNlKGFuY2hvci5mYXIpO2F3
+          YWl0IG9wZW4oKTthd2FpdCBidXR0b24oJ0Rvcm1pciB5IGV4cGxvcmFyJykuY2xpY2soKTthc3NlcnQuZXF1YWwoYXdhaXQgcGFn
+          ZS5ldmFsdWF0ZSgoKT0+d2luZG93LmVzdGFkbygpLm1vZG8pLCdqdWVnbycpO2F3YWl0IHBhZ2UuZ2V0QnlUZXh0KCdBY8OpcmNh
+          dGUgYSBsYSB6b25hIGRlIGRlc2NhbnNvIGEgcGllLCBlbiBlbCBtdW5kbyBwcm9waW8uJyx7ZXhhY3Q6dHJ1ZX0pLndhaXRGb3Io
+          KTthd2FpdCBwYWdlLmtleWJvYXJkLnByZXNzKCd0Jyk7CiBhd2FpdCBwbGFjZShhbmNob3IuaG9tZSk7Y29uc3Qgc3RhcnQ9YXdh
+          aXQgcGFnZS5ldmFsdWF0ZSgoKT0+KHtwOkoucG9zLnRvQXJyYXkoKSxjOkMucG9zLnRvQXJyYXkoKX0pKTthd2FpdCBvcGVuKCk7
+          YXdhaXQgYnV0dG9uKCdEb3JtaXIgeSBleHBsb3JhcicpLmNsaWNrKCk7YXdhaXQgbW9kbygnc3Vlbm8zMicpOwogLy8gQmV0d2Vl
+          biBmaXh0dXJlIHBvc2l0aW9uaW5nIGFuZCBwaG9uZSBlbnRyeSB0aGUgcGFya2VkIGNhciBZIHN0aWxsIGNvbnZlcmdlcyB0byBp
+          dHMgZmxvb3IuCiAvLyBNZWFzdXJlIHRoZSBhY3R1YWwgZnJvemVuIHN0YXRlIG9uIGVudGVyaW5nIGFuZCB2ZXJpZnkgYWxsIGNv
+          b3JkaW5hdGVzIGJpdC1mb3ItYml0IGR1cmluZyBkcmVhbS4KIGNvbnN0IGxvY2tlZD1hd2FpdCBwYWdlLmV2YWx1YXRlKCgpPT4o
+          e3A6Si5wb3MudG9BcnJheSgpLGM6Qy5wb3MudG9BcnJheSgpfSkpOwogYXNzZXJ0LmRlZXBFcXVhbChsb2NrZWQucCxzdGFydC5w
+          KTthc3NlcnQuZGVlcEVxdWFsKFtsb2NrZWQuY1swXSxsb2NrZWQuY1syXV0sW3N0YXJ0LmNbMF0sc3RhcnQuY1syXV0pOwogY29u
+          c3QgZW50cnlZPU1hdGguYWJzKGxvY2tlZC5jWzFdLXN0YXJ0LmNbMV0pO2Fzc2VydChlbnRyeVk8PTFlLTUsJ3ZlcnRpY2FsIGZs
+          b29yIHNldHRsaW5nIGV4Y2VlZGVkIHRvbGVyYW5jZTogJytlbnRyeVkpO2NvbnNvbGUubG9nKCdTVUVOTzMyIGNhciBzZXR0bGlu
+          ZyBtZXRyZXMnLGlkLGVudHJ5WSk7CiBhc3NlcnQuZXF1YWwoYXdhaXQgcGFnZS5ldmFsdWF0ZSgoKT0+d2luZG93Lk0zMi5zaXMu
+          dGVsZWZvbm9BYmllcnRvKSxmYWxzZSk7YXNzZXJ0LmVxdWFsKGF3YWl0IHBhZ2UubG9jYXRvcignI3N1ZW5vMzInKS5jb3VudCgp
+          LDEpO2Fzc2VydC5lcXVhbChhd2FpdCBwYWdlLmV2YWx1YXRlKCgpPT53aW5kb3cuTTMyLmdsb2JvKCkpLGZhbHNlKTthc3NlcnQu
+          ZXF1YWwoYXdhaXQgcGFnZS5ldmFsdWF0ZSgoKT0+d2luZG93LmVudHJhclJlYWwoLTMzLjA0LC03MS42MywnUUEnKSksbnVsbCk7
+          CiBjb25zdCB0cmlhbmdsZXM9YXdhaXQgcGFnZS5ldmFsdWF0ZSgoKT0+e2NvbnN0IGdsPWRvY3VtZW50LnF1ZXJ5U2VsZWN0b3Io
+          J2NhbnZhc1tkYXRhLXN1ZW5vMzItcmVuZGVyXScpLmdldENvbnRleHQoJ3dlYmdsMicpO2xldCBjb3VudD0wO2NvbnN0IGRlPWds
+          LmRyYXdFbGVtZW50cyxkYT1nbC5kcmF3QXJyYXlzO2dsLmRyYXdFbGVtZW50cz1mdW5jdGlvbihtb2RlLG4sLi4uYSl7aWYobW9k
+          ZT09PWdsLlRSSUFOR0xFUyljb3VudCs9bi8zO3JldHVybiBkZS5jYWxsKHRoaXMsbW9kZSxuLC4uLmEpfTtnbC5kcmF3QXJyYXlz
+          PWZ1bmN0aW9uKG1vZGUsZixuKXtpZihtb2RlPT09Z2wuVFJJQU5HTEVTKWNvdW50Kz1uLzM7cmV0dXJuIGRhLmNhbGwodGhpcyxt
+          b2RlLGYsbil9O3RyeXt3aW5kb3cuZGlidWphKCk7cmV0dXJuIGNvdW50fWZpbmFsbHl7Z2wuZHJhd0VsZW1lbnRzPWRlO2dsLmRy
+          YXdBcnJheXM9ZGF9fSk7CiBhc3NlcnQodHJpYW5nbGVzPjEyJiZ0cmlhbmdsZXM8MjUwMCwnZHJlYW0gcmVuZGVyIGdlb21ldHJ5
+          ICcrdHJpYW5nbGVzKTthd2FpdCBidXR0b24oJ+KGkSBBdmFuemFyJykuY2xpY2soKTthd2FpdCBidXR0b24oJ+KGkSBBdmFuemFy
+          JykuY2xpY2soKTsKIGFzc2VydC5kZWVwRXF1YWwoYXdhaXQgcGFnZS5ldmFsdWF0ZSgoKT0+KHtwOkoucG9zLnRvQXJyYXkoKSxj
+          OkMucG9zLnRvQXJyYXkoKX0pKSxsb2NrZWQpOwogbGV0IGNhcHR1cmE9dHJ1ZTt0cnl7YXdhaXQgcGFnZS5zY3JlZW5zaG90KHtw
+          YXRoOnBhdGguam9pbihvdXQsaWQrJy1zdWVuby5wbmcnKSx0aW1lb3V0OjQ1MDAwfSl9Y2F0Y2goZSl7Y2FwdHVyYT1mYWxzZTtj
+          b25zb2xlLmxvZygnT3B0aW9uYWwgc2NyZWVuc2hvdCB1bmF2YWlsYWJsZScsaWQsU3RyaW5nKGUpKX0KIGNvbnN0IGZyYW1lPWF3
+          YWl0IHBhZ2UuZXZhbHVhdGUoKCk9Pnt3aW5kb3cuZGlidWphKCk7cmV0dXJuIGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoJ2NhbnZh
+          c1tkYXRhLXN1ZW5vMzItcmVuZGVyXScpLnRvRGF0YVVSTCgnaW1hZ2UvcG5nJyl9KTtmcy53cml0ZUZpbGVTeW5jKHBhdGguam9p
+          bihvdXQsaWQrJy1tdW5kby5wbmcnKSxCdWZmZXIuZnJvbShmcmFtZS5zcGxpdCgnLCcpWzFdLCdiYXNlNjQnKSk7CiBhd2FpdCBi
+          dXR0b24oJ0d1YXJkYXIgc3Vlw7FvIHkgZGVzcGVydGFyJykuY2xpY2soKTthd2FpdCBtb2RvKCdqdWVnbycpO2F3YWl0IHBhZ2Uu
+          d2FpdEZvckZ1bmN0aW9uKCgpPT4hZG9jdW1lbnQuYm9keS5jbGFzc0xpc3QuY29udGFpbnMoJ3N1ZW5vMzItYWN0aXZvJykpOwog
+          Y29uc3Qgc2F2ZWQ9YXdhaXQgcGFnZS5ldmFsdWF0ZSgoW2ssYl0pPT4oe3A6SlNPTi5wYXJzZShsb2NhbFN0b3JhZ2UuZ2V0SXRl
+          bShrKSksYjpKU09OLnBhcnNlKGxvY2FsU3RvcmFnZS5nZXRJdGVtKGIpKX0pLFtrZXksYmFja3VwXSk7YXNzZXJ0LmRlZXBFcXVh
+          bChzYXZlZC5wLHNhdmVkLmIpO2Fzc2VydC5lcXVhbChzYXZlZC5wLmlkLGlkKTthc3NlcnQoc2F2ZWQucC56PDQpOwogY29uc3Qg
+          cmV0dXJuZWQ9YXdhaXQgcGFnZS5ldmFsdWF0ZSgoKT0+KHtwOkoucG9zLnRvQXJyYXkoKSxjOkMucG9zLnRvQXJyYXkoKX0pKTth
+          c3NlcnQuZGVlcEVxdWFsKHJldHVybmVkLnAsbG9ja2VkLnApO2Fzc2VydC5kZWVwRXF1YWwoW3JldHVybmVkLmNbMF0scmV0dXJu
+          ZWQuY1syXV0sW2xvY2tlZC5jWzBdLGxvY2tlZC5jWzJdXSk7Y29uc3QgZXhpdFk9TWF0aC5hYnMocmV0dXJuZWQuY1sxXS1sb2Nr
+          ZWQuY1sxXSk7YXNzZXJ0KGV4aXRZPD0xZS01LCdyZXR1cm4gY2FyIHZlcnRpY2FsIHNldHRsaW5nICcrZXhpdFkpO2NvbnNvbGUu
+          bG9nKCdTVUVOTzMyIHJldHVybiBzZXR0bGluZyBtZXRyZXMnLGlkLGV4aXRZKTsKIGF3YWl0IHBhZ2UuZXZhbHVhdGUoaz0+bG9j
+          YWxTdG9yYWdlLnNldEl0ZW0oaywne2NvcnJ1cHRvIFFBJyksa2V5KTthd2FpdCBvcGVuKCk7YXNzZXJ0KChhd2FpdCBwYWdlLmxv
+          Y2F0b3IoJyN0ZWwnKS5pbm5lclRleHQoKSkuaW5jbHVkZXMoJ0hheSB1bmEgY29waWEgcmVjdXBlcmFibGUuJykpO2F3YWl0IGJ1
+          dHRvbignUmVhbnVkYXIgc3Vlw7FvIGd1YXJkYWRvJykuY2xpY2soKTthd2FpdCBtb2RvKCdzdWVubzMyJyk7CiBhd2FpdCBidXR0
+          b24oJ0d1YXJkYXIgc3Vlw7FvIHkgZGVzcGVydGFyJykuY2xpY2soKTthd2FpdCBtb2RvKCdqdWVnbycpO2NvbnN0IHJlc3RvcmVk
+          PWF3YWl0IHBhZ2UuZXZhbHVhdGUoaz0+SlNPTi5wYXJzZShsb2NhbFN0b3JhZ2UuZ2V0SXRlbShrKSksa2V5KTthc3NlcnQuZGVl
+          cEVxdWFsKHJlc3RvcmVkLHNhdmVkLnApOwogYXdhaXQgb3BlbigpO2F3YWl0IGJ1dHRvbignUmVhbnVkYXIgc3Vlw7FvIGd1YXJk
+          YWRvJykuY2xpY2soKTthd2FpdCBtb2RvKCdzdWVubzMyJyk7YXdhaXQgcGFnZS5rZXlib2FyZC5wcmVzcygnRXNjYXBlJyk7YXdh
+          aXQgbW9kbygnanVlZ28nKTthc3NlcnQuZXF1YWwoYXdhaXQgcGFnZS5sb2NhdG9yKCcjc3Vlbm8zMicpLmNvdW50KCksMCk7CiBh
+          c3NlcnQuZGVlcEVxdWFsKGVycm9ycyxbXSk7YXNzZXJ0LmRlZXBFcXVhbChzaGFkZXJzLFtdKTtyZXN1bHRzLnB1c2goe2lkLHJl
+          YWxFbnRyeTp0cnVlLGF3YXlSZWplY3RlZDp0cnVlLHRyaWFuZ2xlcyxiYWNrdXBSZWNvdmVyeTp0cnVlLHJldHVyblNhZmU6dHJ1
+          ZSxlbnRyeVksZXhpdFksY2FwdHVyYSxlcnJvcnMsc2hhZGVyc30pO2ZzLndyaXRlRmlsZVN5bmMocGF0aC5qb2luKG91dCwncmVz
+          dWx0YWRvcy5qc29uJyksSlNPTi5zdHJpbmdpZnkocmVzdWx0cyxudWxsLDIpKTtjb25zb2xlLmxvZygnU1VFTk8zMiBQQVNTJyxK
+          U09OLnN0cmluZ2lmeShyZXN1bHRzLmF0KC0xKSkpO2F3YWl0IHBhZ2UuY2xvc2UoKTsKfX1maW5hbGx5e2F3YWl0IGJyb3dzZXIu
+          Y2xvc2UoKTtzZXJ2ZXIuY2xvc2UoKX19KSgpLmNhdGNoKGU9Pntjb25zb2xlLmVycm9yKGUpO3NlcnZlci5jbG9zZSgpO3Byb2Nl
+          c3MuZXhpdENvZGU9MX0pOwo=
+          RETRY_B64
+          echo "55670007f79674a26d724a80d60aaf646c5e85c8d2f98567547d80582f10bee8  browser-sueno-retry.cjs" | sha256sum -c -
+          node browser-sueno-retry.cjs site artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sueno32-3d-regression-retry
+          path: ${{ runner.temp }}/sueno32qa/artifacts
+          retention-days: 1
