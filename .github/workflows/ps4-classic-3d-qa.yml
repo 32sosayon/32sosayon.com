@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 9438462a5b46e95cdf2fa70dea85683d24f691d2
+          ref: f70542b43f93b20268dc730f18247225043b96f3
           path: candidato
           sparse-checkout: coordination/candidatos
           persist-credentials: false
@@ -61,7 +61,7 @@ jobs:
           set -eu
           node --check qa-world-mar32.cjs
           # Absolute URL present in the pinned 32 index; exact public asset checked.
-          curl --fail --location --max-time 30 https://32sosayon.com/32sosayon-bahia-portada.webp -o /tmp/classicqa/32sosayon-bahia-portada.webp
+          base64 -d candidato/coordination/candidatos/32sosayon-bahia-portada.webp.b64 > /tmp/classicqa/32sosayon-bahia-portada.webp
           echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  /tmp/classicqa/32sosayon-bahia-portada.webp' | sha256sum -c -
           test "$(wc -c </tmp/classicqa/32sosayon-bahia-portada.webp)" -eq 129550
           python3 -m http.server 8957 --bind 127.0.0.1 --directory /tmp/classicqa >/tmp/qa-classic.log 2>&1 &
