@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d850f2d7e0a85606013bfa62524cc37b8e37805c
+          ref: c3b26a1cbd98755f650f79fa37ce420a154c8951
           path: explorer
           sparse-checkout: coordination/explorador32
           persist-credentials: false
@@ -208,12 +208,14 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
           test "$(git hash-object explorer/coordination/explorador32/explorador.mjs)" = 22a82eebc41ecc4d7f7d4d1c74440e36f48aafde
           test "$(git hash-object explorer/coordination/explorador32/explorador.test.mjs)" = b82511e506c16486a90eaf0e01d8675224d71a42
-          test "$(git hash-object explorer/coordination/explorador32/browser-explorador.mjs)" = b44781c2ab9ddd6b021ecaded97f62dde06b2bf5
+          test "$(git hash-object explorer/coordination/explorador32/browser-explorador-v2.mjs)" = 7e7852e47644c7322d319505f1b48340c5adc792
           test "$(git hash-object continuidad.mjs)" = 7227ea3b0ba82cbe5158d232663f2f69452d144c
-          cp explorer/coordination/explorador32/{explorador.mjs,explorador.test.mjs,browser-explorador.mjs} .
-          node --check browser-explorador.mjs
+          cp explorer/coordination/explorador32/{explorador.mjs,explorador.test.mjs,browser-explorador-v2.mjs,test-step-budget.mjs} .
+          test "$(git hash-object test-step-budget.mjs)" = a942812f6ac8a9cba9693e09656e8597a77b8824
+          node --check browser-explorador-v2.mjs
           node --test explorador.test.mjs
-          node browser-explorador.mjs qa continuidad-artifacts
+          node --test test-step-budget.mjs
+          node browser-explorador-v2.mjs qa continuidad-artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
