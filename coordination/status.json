@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:35:11.616Z",
+  "updated_at": "2026-12-23T04:35:36.938Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -173,8 +173,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "PS4 · mapa HTML sin Canvas",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T04:35:11.616Z"
+      "state": "done",
+      "updated_at": "2026-12-23T04:35:36.938Z",
+      "evidence": "2113025f49d5e2fd784e45c3f6936f81851fe712 · 9 rutas y reinicios simulados en Node. Falta consola real y actualizar referencia QA."
     }
   ],
   "next": [
