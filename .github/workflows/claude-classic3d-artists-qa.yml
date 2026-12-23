@@ -1,0 +1,71 @@
+name: QA 3D clásico Claude · GunSosa y LaFN
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/claude-classic3d-artists-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 8f1f117f3c3c178b23a5011ad23dfdea71150c6d
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verify both exact Claude sources, preserve artist CFG and rebuild 26 modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          recipe=candidato/coordination/candidatos/claude-classic3d-artists-qa.json
+          test "$(git hash-object "$recipe")" = 8eb166ef59f8c45ecd34f648abd23bf21ca76e34
+          node -e 'const fs=require("fs"),r=JSON.parse(fs.readFileSync(process.argv[1]));fs.writeFileSync("preparar-classic.cjs",r.scripts["preparar-classic.cjs"])' "$recipe"
+          for id in 27 509; do
+            mkdir -p "/tmp/claude-artists-artifact/$id/bundle" "/tmp/claude-artists-artifact/$id/browser"
+            node preparar-classic.cjs "$recipe" "qa/$id/juego" "/tmp/claude-artists-artifact/$id/bundle" "$id"
+          done
+          cmp /tmp/claude-artists-artifact/27/bundle/clasico.js /tmp/claude-artists-artifact/509/bundle/clasico.js
+          asset=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$asset")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$asset" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          node --check qa-classic-claude.cjs
+      - name: GunSosa actual 3D classic without importmap, touch, phone, civil space, worker, return and recovery
+        run: node qa-classic-claude.cjs qa /tmp/claude-artists-artifact/27/browser 27
+      - name: LaFN actual 3D classic without importmap, touch, phone, civil space, worker, return and recovery
+        if: always() && !cancelled()
+        run: node qa-classic-claude.cjs qa /tmp/claude-artists-artifact/509/browser 509
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: claude-classic3d-artists-qa
+          path: /tmp/claude-artists-artifact/
+          retention-days: 1
