@@ -1,0 +1,38 @@
+name: Verify public release bytes (read only)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/motor32-public-release-verify.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Fetch exact six public files and check origin
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import urllib.request,urllib.parse,hashlib,json,concurrent.futures,pathlib
+          sites={'27-gh':'https://32sosayon.github.io/27gunssosa/juego/','509-gh':'https://32sosayon.github.io/lafnn509/juego/','27-pages':'https://27gunssosa.pages.dev/juego/','509-pages':'https://lafnn509.pages.dev/juego/','32-com':'https://32sosayon.com/jugar/32sosayon/'}
+          expected={'juego.js':'2827090355984bd437f1f3da65e98b01b678d494','vida.js':'cf3d934967b1cd248a399a2ca7ecee3999556508','real.js':'3301a418d72ef720780009f215d4353c1681781f','sistema.js':'34ad4b40f7058b0c030df38923de275918c53bdb','clasico.js':'6e30d061e2706f1f88c0c7719befe5baeba37120','clasico-lector.js':'2a32b6d9f3ec621854b6103645d24bda1d9ff5fd'}
+          def run(t):
+            k,u,n,h=t;d={'site':k,'file':n,'expected':h,'match':False}
+            try:
+              req=urllib.request.Request(u+n,headers={'User-Agent':'Motor32 release verify','Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=12) as r:
+                b=r.read(2500000);d.update(http=r.status,host=urllib.parse.urlsplit(r.geturl()).hostname,mime=r.headers.get_content_type(),bytes=len(b));g=hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest();d.update(sha=g,match=(g==h and r.status==200 and d['host']==urllib.parse.urlsplit(u).hostname))
+            except Exception as e:d['error']=type(e).__name__
+            return d
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool: rows=list(pool.map(run,[(k,u,n,h) for k,u in sites.items() for n,h in expected.items()]))
+          pathlib.Path('public-release.json').write_text(json.dumps(rows,indent=2))
+          for k in sites:
+            x=[r for r in rows if r['site']==k];print(k, sum(r['match'] for r in x), '/',len(x),json.dumps(x))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: motor32-public-release
+          path: public-release.json
+          retention-days: 1
