@@ -118,6 +118,37 @@ function drawObj(g,m,mat){gl.uniformMatrix4fv(uni.uModel,false,m);gl.uniform3fv(
 function draw(){resize();gl.clearColor(.031,.043,.061,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(shader);const eye=[pos.x,pos.y+1.70-.62*stance+(reducedMotion.matches?0:bob),pos.z],d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];gl.uniformMatrix4fv(uni.uVP,false,mul(perspective(canvas.width/canvas.height),look(eye,d)));gl.uniform3fv(uni.uEye,eye);drawCalls=triangles=0;for(const o of model)drawObj(o.geom,o.matrix,o.mat);for(const c of checkpoints){const done=completed.includes(c.id);const emit=done?[.04,.32,.10]:c.color.map(x=>x*.8);drawObj(marker,transform({translation:[c.x+.23,c.y,c.z],scale:[.16,.64,.16]}),{base:done?[.04,.12,.05]:c.color,emit,tex:white})}frames++}
 function loop(t){if(!ready)return;if(t-lastFrameDraw<30){requestAnimationFrame(loop);return}const dt=Math.min(.065,Math.max(0,(t-(lastTick||t))/1000));lastTick=t;lastFrameDraw=t;step(dt);if(!paused||dirty){draw();dirty=false;if(frames%3===0||paused)updateHUD();if(frames%120===0&&gl.getError()!==gl.NO_ERROR){fail('error al dibujar');return}}requestAnimationFrame(loop)}
 async function init(){try{gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power',preserveDrawingBuffer:false});if(!gl)throw Error('WebGL2 no compatible');setupShader();const [raw,manifest]=await Promise.all([checked('tile.glb',GSH),checked('manifest.json',MSH)]);const m=JSON.parse(new TextDecoder().decode(manifest));if(m.schema!=='motor32.signal27.anchor96.v1'||m.asset_hash!==GSH||m.mission_id!=='rrcv00mMTlc'||m.path?.length!==51)throw Error('manifest inválido');path=m.path;solids=m.proxies.filter(x=>x.kind==='solid').map(x=>x.vertices.slice(0,4));floors=m.proxies.filter(x=>x.kind==='ground').map(x=>x.vertices);checkpoints=defs.map(d=>({...d,...path[d.at]}));pos={...path[0]};loadProgress();await parseGLB(raw);marker=makeMarker();draw();const e=gl.getError();if(e!==gl.NO_ERROR)throw Error('Error WebGL2 '+e);webgl=ready=true;paused=true;updateHUD();requestAnimationFrame(loop)}catch(e){fail(e?.message??e)}}
+function clear27(a,b){
+ const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.1));
+ let h=a.y;
+ for(let i=1;i<=n;i++){
+  const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
+  if(Math.abs(x)>47.5||Math.abs(z)>47.5||solids.some(poly=>distPoly(x,z,poly)<.35))return false;
+  const y=floorAt(x,z);
+  if(!Number.isFinite(y)||Math.abs(y-h)>.25)return false;
+  h=y;
+ }
+ return true;
+}
+function route27(p,target){
+ if(clear27(p,target))return [p,target];
+ const options=path.map((q,i)=>({q,i,d:Math.hypot(q.x-p.x,q.z-p.z)}))
+  .filter(o=>o.d>.25).sort((a,b)=>a.d-b.d);
+ for(const {q,i} of options.slice(0,8)){
+  if(!clear27(p,q))continue;
+  const route=[p,q],dir=Math.sign(target.at-i);
+  for(let j=i;j!==target.at;){
+   const next=path[j+=dir];
+   if(!next||!clear27(route.at(-1),next))break;
+   route.push(next);
+  }
+  if(route.at(-1)===path[target.at]){
+   while(route.length>2&&clear27(p,route[2]))route.splice(1,1);
+   return route;
+  }
+ }
+ return [];
+}
 function advise27(p,angle,points,done){
  let target=null,meters=Infinity;
  for(const c of points){
@@ -126,10 +157,16 @@ function advise27(p,angle,points,done){
   if(d<meters){target=c;meters=d}
  }
  if(!target)return 'Barrio completo. Sigue a Ruta FN desde la portada del juego.';
- const a=Math.atan2(target.x-p.x,p.z-target.z)-angle;
+ if(meters<2.6)return target.name+' · Activa la señal con E.';
+ const route=route27(p,target);
+ if(!route.length)return target.name+' · Paso bloqueado. Vuelve a la línea gris y consulta de nuevo.';
+ const next=route[1];
+ meters=0;
+ for(let i=1;i<route.length;i++)meters+=Math.hypot(route[i].x-route[i-1].x,route[i].z-route[i-1].z);
+ const a=Math.atan2(next.x-p.x,p.z-next.z)-angle;
  const turn=Math.atan2(Math.sin(a),Math.cos(a));
- const tip=meters<2.6?'Activa la señal con E':Math.abs(turn)>2.6?'Da media vuelta':Math.abs(turn)<.35?'Mira al frente':turn>0?'Gira a la derecha':'Gira a la izquierda';
- return target.name+' · '+Math.ceil(meters)+' m en línea recta. '+tip+'.';
+ const tip=Math.abs(turn)>2.6?'Da media vuelta':Math.abs(turn)<.35?'Mira al frente':turn>0?'Gira a la derecha':'Gira a la izquierda';
+ return target.name+' · '+Math.ceil(meters)+' m por la ruta. '+tip+'.';
 }
 const phone=document.createElement('dialog'),openMap=document.createElement('button');
 phone.style.cssText='margin:auto;background:#091018;color:#ffe1ae;border:1px solid #a88255;border-radius:16px;padding:14px;width:min(340px,86vw);max-height:86vh;overflow:auto;pointer-events:auto';
@@ -165,6 +202,12 @@ openMap.onclick=()=>{
  const xy=p=>[160+3*p.x,160+3*p.z];
  ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(...xy(p)):ctx.moveTo(...xy(p)));
  ctx.strokeStyle='#586977';ctx.lineWidth=5;ctx.stroke();
+ const pending=checkpoints.filter(c=>!completed.includes(c.id)).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z));
+ if(pending.length&&!active){
+  const line=route27(pos,pending[0]);
+  ctx.beginPath();line.forEach((q,i)=>i?ctx.lineTo(...xy(q)):ctx.moveTo(...xy(q)));
+  ctx.strokeStyle='#69ffdc';ctx.lineWidth=3;ctx.stroke();
+ }
  for(const c of checkpoints){
   ctx.fillStyle=completed.includes(c.id)?'#78818a':'rgb('+c.color.map(v=>Math.round(v*255)).join(',')+')';
   ctx.beginPath();ctx.arc(...xy(c),7,0,Math.PI*2);ctx.fill();
