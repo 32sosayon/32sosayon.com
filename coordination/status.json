@@ -272,6 +272,14 @@
       "task": "Rayos32, parkour32 y evolucion32 adaptados a main 6086123 con aplicador por anclas (sirve también en 7a8ef7f). Parkour y evoluciones probados de nuevo en el juego completo de las tres ediciones: PASAN. Rayos: carga sin errores, efecto solo en modo mapa real (pendiente en equipo real).",
       "updated_at": "2026-12-23T18:20:00Z",
       "evidence": "coordination/candidates/motor32-aplicar-6086123"
+    },
+    {
+      "agent": "claude",
+      "area": "mecanicas",
+      "state": "candidate",
+      "task": "Jefe32: rival original con tres fases por edición (32: Vigía de Niebla/Marea Rota/Ojo del Puerto; 27: Capataz de Ceniza/Brasa Vieja/Sol Negro; 509: Espejo Estático/Cromo Roto/Eco 509). Se daña con onda, golpe V o embestida; vida en el halo, sin HUD. Probado sobre main 6086123 en las tres ediciones junto con parkour y evoluciones: PASAN. Sigue: asalto completo.",
+      "updated_at": "2026-12-23T19:10:00Z",
+      "evidence": "coordination/candidates/jefe32-20261223"
     }
   ],
   "next": [
