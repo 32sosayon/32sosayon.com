@@ -1,0 +1,190 @@
+{
+  "schema": "motor32-visual-rebase.v1",
+  "heads": [
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "head": "afbd0b9407b364fdd820f73583fca7dbb7ff202f"
+    },
+    {
+      "repo": "32sosayon/27gunssosa",
+      "head": "625af76dde986459fbc79853cb41efd71287cea7"
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "head": "44a30d002944b4f2585de3e05722ab9b66d694d9"
+    }
+  ],
+  "scope": "existing Claude rays guarded only, authored exterior ocean reflection; exact current main snapshots, no classic, no publication",
+  "files": {
+    "juego.js": {
+      "base": "048e0a3f2d90193e8ce7f8ee47d5c3c45a0d10c3",
+      "result": "deb09282d20019cdfdb05eb316f87e14e030ed52",
+      "sha256": "74b86b4addc819e264fb9f9a3470d80c7cc48af703200a9e8f91f59a2c3026fd",
+      "edits": [
+        {
+          "old": "import { crearRayos32 } from './rayos32.mjs'",
+          "new": "import { crearRayos32,rayosPermitidos32 } from './rayos32.mjs'",
+          "count": 1
+        },
+        {
+          "old": "col+=texture2D(tR,w).rgb*rk;",
+          "new": "if(rk>0.)col+=texture2D(tR,w).rgb*rk;",
+          "count": 2
+        },
+        {
+          "old": "rayos32.talla(W, H);",
+          "new": "if(rayosCap32&&CFG.real)rayos32.talla(W,H,AJ.calidad);",
+          "count": 1
+        },
+        {
+          "old": "const rayos32 = crearRayos32(T); mF.uniforms.tR.value = rayos32.rt.texture",
+          "new": "const rayos32=crearRayos32(T),rayosCap32=!!R.capabilities.isWebGL2&&R.extensions.has('EXT_color_buffer_float'); mF.uniforms.tR.value=rayos32.rt.texture",
+          "count": 1
+        },
+        {
+          "old": "mF.uniforms.rk.value = 0; if (CFG.real && REAL && !e && cielo && rt.depthTexture) { try { mF.uniforms.rk.value = rayos32.paso(pase, rt.texture, rt.depthTexture, cam, cielo.u.uL.value, cielo.u.uSo.value) } catch { mF.uniforms.rk.value = 0 } }",
+          "new": "mF.uniforms.rk.value=0; if(CFG.real&&REAL&&!e&&cielo&&rt.depthTexture&&rayosPermitidos32({webgl2:rayosCap32,halfFloat:rayosCap32,calidad:AJ.calidad,escala:q})){try{mF.uniforms.rk.value=rayos32.paso(pase,rt.texture,rt.depthTexture,cam,cielo.u.uL.value,cielo.u.uSo.value,cielo.solarDirecto32)}catch{mF.uniforms.rk.value=0}}",
+          "count": 1
+        }
+      ]
+    },
+    "cielo.js": {
+      "base": "1f61611a83e7ba3c7c9e85c9460ac9af19f90d8f",
+      "result": "84a64ed6a7e38c5b108f0ebe81dc27dcaa1d9d87",
+      "sha256": "56e3dca3e4ea08f0c89504b2bb03b7cce7a5e6d110f43a84d86940040e2b20ff",
+      "edits": [
+        {
+          "old": "const A = { u, g, TIPO, sonido: true, suena,",
+          "new": "const A = { u, g, TIPO, sonido: true, suena, solarDirecto32:0,",
+          "count": 1
+        },
+        {
+          "old": "const dia = sm(y, -.01, .10); if (dia > .02)",
+          "new": "const dia = sm(y, -.01, .10); A.solarDirecto32=dia>.02?dia*tap:0; if (dia > .02)",
+          "count": 1
+        }
+      ]
+    },
+    "cosas.js": {
+      "base": "20e6cb6ba94b52e43af5763771dd9edf5755a97c",
+      "result": "e1c0fb45782135a95b5b6a747a527610a04e0a43",
+      "sha256": "4a4f97196a5eaf0a641a9c99913915184a5d096a06bed7fab6a94175fdaad23a",
+      "edits": [
+        {
+          "old": "void main(){vec3 v=normalize(cameraPosition-w);",
+          "new": "vec3 refleja32(vec2 u,float lod,float valido){float borde=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float k=smoothstep(0.,.035,borde);if(valido<.5||k<=0.)return nb;return mix(nb,textureLod(tE,clamp(u,0.,1.),lod).rgb,k);}\nvoid main(){vec3 v=normalize(cameraPosition-w);",
+          "count": 1
+        },
+        {
+          "old": "vec2 u=e.xy/e.w+N.xz*vec2(.10,.22);vec3 r=textureLod(tE,u,1.4).rgb*.6+textureLod(tE,u+vec2(0.,N.z*.12+.02),2.6).rgb*.4;",
+          "new": "float valido=step(.0001,e.w);vec2 u=(valido>.5?e.xy/e.w:vec2(.5))+N.xz*vec2(.10,.22);vec3 r=refleja32(u,1.4,valido)*.6+refleja32(u+vec2(0.,N.z*.12+.02),2.6,valido)*.4;",
+          "count": 1
+        }
+      ]
+    },
+    "rayos32.mjs": {
+      "base": "19ab152df377e4e583d93f77857063c34b8e5f52",
+      "result": "81d4a41acb6ba8fff56e7469acc51239ad4cb316",
+      "sha256": "3239c7374d84412457a3e33be37cf7edbaa5663b534b766e2b0b5f0d9fc28e01",
+      "replacement": "exact module reviewed and verified in Node/EGL"
+    }
+  },
+  "compatibility": [
+    {
+      "edition": "32",
+      "repo": "32sosayon/32sosayon.com",
+      "head": "afbd0b9407b364fdd820f73583fca7dbb7ff202f",
+      "originalBlobs": {
+        "juego.js": "048e0a3f2d90193e8ce7f8ee47d5c3c45a0d10c3",
+        "cielo.js": "1f61611a83e7ba3c7c9e85c9460ac9af19f90d8f",
+        "cosas.js": "20e6cb6ba94b52e43af5763771dd9edf5755a97c",
+        "rayos32.mjs": "19ab152df377e4e583d93f77857063c34b8e5f52"
+      },
+      "resultBlobs": {
+        "juego.js": "deb09282d20019cdfdb05eb316f87e14e030ed52",
+        "cielo.js": "84a64ed6a7e38c5b108f0ebe81dc27dcaa1d9d87",
+        "cosas.js": "e1c0fb45782135a95b5b6a747a527610a04e0a43",
+        "rayos32.mjs": "81d4a41acb6ba8fff56e7469acc51239ad4cb316"
+      },
+      "unchangedMetadata": {
+        "lib/three.module.min.js": "282d1087068fab752a7e59b65aaa61c8b0a4be8c",
+        "index.html": "7077c4ae1bde8a92f8144bdf479f32168c414611",
+        "sistema.js": "34ad4b40f7058b0c030df38923de275918c53bdb",
+        "portadas32.mjs": "b1fd852304da487405d05cfa68475e528b351c75",
+        "touch32.mjs": "fdb9460954954907409220fb44c8770be2d0256e",
+        "mar32.mjs": "89f5372c81536e554d7cc79ca7debba4e605191f",
+        "mundo.json": "781de6378b5c269e37bf98b8382a954fea19fb10"
+      },
+      "rayosReal": true,
+      "marExteriorAuthored": true,
+      "old6086123PackageDirectApply": false,
+      "rebaseCompatible": true,
+      "syntax": "PASS exact common output shared all 3; no browser",
+      "assets": "no path written for any artist map, texture, index, control, classic; binary assets not re-downloaded"
+    },
+    {
+      "edition": "27",
+      "repo": "32sosayon/27gunssosa",
+      "head": "625af76dde986459fbc79853cb41efd71287cea7",
+      "originalBlobs": {
+        "juego.js": "048e0a3f2d90193e8ce7f8ee47d5c3c45a0d10c3",
+        "cielo.js": "1f61611a83e7ba3c7c9e85c9460ac9af19f90d8f",
+        "cosas.js": "20e6cb6ba94b52e43af5763771dd9edf5755a97c",
+        "rayos32.mjs": "19ab152df377e4e583d93f77857063c34b8e5f52"
+      },
+      "resultBlobs": {
+        "juego.js": "deb09282d20019cdfdb05eb316f87e14e030ed52",
+        "cielo.js": "84a64ed6a7e38c5b108f0ebe81dc27dcaa1d9d87",
+        "cosas.js": "e1c0fb45782135a95b5b6a747a527610a04e0a43",
+        "rayos32.mjs": "81d4a41acb6ba8fff56e7469acc51239ad4cb316"
+      },
+      "unchangedMetadata": {
+        "lib/three.module.min.js": "282d1087068fab752a7e59b65aaa61c8b0a4be8c",
+        "index.html": "121282246d9e1b27c1d36c5c59e5be42ad8b303f",
+        "sistema.js": "34ad4b40f7058b0c030df38923de275918c53bdb",
+        "portadas32.mjs": "b1fd852304da487405d05cfa68475e528b351c75",
+        "touch32.mjs": "fdb9460954954907409220fb44c8770be2d0256e",
+        "mar32.mjs": "89f5372c81536e554d7cc79ca7debba4e605191f",
+        "mundo.json": "cf34366d522a67876a6345427cbe487de36487f2"
+      },
+      "rayosReal": true,
+      "marExteriorAuthored": false,
+      "old6086123PackageDirectApply": false,
+      "rebaseCompatible": true,
+      "syntax": "PASS exact common output shared all 3; no browser",
+      "assets": "no path written for any artist map, texture, index, control, classic; binary assets not re-downloaded"
+    },
+    {
+      "edition": "509",
+      "repo": "32sosayon/lafnn509",
+      "head": "44a30d002944b4f2585de3e05722ab9b66d694d9",
+      "originalBlobs": {
+        "juego.js": "048e0a3f2d90193e8ce7f8ee47d5c3c45a0d10c3",
+        "cielo.js": "1f61611a83e7ba3c7c9e85c9460ac9af19f90d8f",
+        "cosas.js": "20e6cb6ba94b52e43af5763771dd9edf5755a97c",
+        "rayos32.mjs": "19ab152df377e4e583d93f77857063c34b8e5f52"
+      },
+      "resultBlobs": {
+        "juego.js": "deb09282d20019cdfdb05eb316f87e14e030ed52",
+        "cielo.js": "84a64ed6a7e38c5b108f0ebe81dc27dcaa1d9d87",
+        "cosas.js": "e1c0fb45782135a95b5b6a747a527610a04e0a43",
+        "rayos32.mjs": "81d4a41acb6ba8fff56e7469acc51239ad4cb316"
+      },
+      "unchangedMetadata": {
+        "lib/three.module.min.js": "282d1087068fab752a7e59b65aaa61c8b0a4be8c",
+        "index.html": "aa31462a3111d5abc8ded78a4928aaf57b6cd3b8",
+        "sistema.js": "34ad4b40f7058b0c030df38923de275918c53bdb",
+        "portadas32.mjs": "b1fd852304da487405d05cfa68475e528b351c75",
+        "touch32.mjs": "fdb9460954954907409220fb44c8770be2d0256e",
+        "mar32.mjs": "89f5372c81536e554d7cc79ca7debba4e605191f",
+        "mundo.json": "9d6b1f20d850519c855b8cb2d245cfc30b93cc66"
+      },
+      "rayosReal": true,
+      "marExteriorAuthored": false,
+      "old6086123PackageDirectApply": false,
+      "rebaseCompatible": true,
+      "syntax": "PASS exact common output shared all 3; no browser",
+      "assets": "no path written for any artist map, texture, index, control, classic; binary assets not re-downloaded"
+    }
+  ]
+}
