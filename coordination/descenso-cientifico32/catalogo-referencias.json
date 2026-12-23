@@ -1,0 +1,10 @@
+{
+  "checked": "2026-12-23",
+  "scope": "Datos de fuentes primarias; no se crean cuerpos o mallas inexistentes. Todas las representaciones de suelo del motor son recreaciones.",
+  "refs": [
+    {"id":"HD 106906 b","tipo":"gigante gaseoso","orbita_anios_estimada":13538.6,"separacion_orbital_ua_estimada":650.0,"aterrizaje":false,"vida":"no confirmada","fuente":"https://science.nasa.gov/exoplanet-catalog/hd-106906-b/","estado_motor":"sin escena"},
+    {"id":"Daphnis","tipo":"luna de Saturno","radio_km":3.8,"orbita_horas_aproximada":14,"nota":"Su gravedad produce ondas junto a la división de Keeler.","vida":"no confirmada","fuente":"https://science.nasa.gov/saturn/moons/daphnis/","estado_motor":"sin escena; no inventar terreno"},
+    {"id":"Titán","tipo":"luna de Saturno","temp_c_aproximada":-179,"liquidos_superficiales":["metano","etano"],"atmosfera":"principalmente nitrógeno y metano","vida":"no confirmada","fuente":"https://science.nasa.gov/saturn/moons/titan/facts/","estado_motor":"suelo recreado; etiqueta actualizada"},
+    {"id":"Urano","tipo":"gigante helado","aterrizaje":false,"vida":"no confirmada","fuente":"https://science.nasa.gov/uranus/facts/","estado_motor":"solo órbita"}
+  ]
+}
