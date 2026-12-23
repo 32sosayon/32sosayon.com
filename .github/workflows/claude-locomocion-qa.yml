@@ -1,0 +1,83 @@
+name: QA locomoción sincronizada
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/claude-locomocion-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 27d7eaec944f28e6b91ef06b99fd8c976bb74e5b
+          path: candidato
+          sparse-checkout: candidatos/32sosayon-hud
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5b642d686c6ab7a8caff4e40b2768f34804710f8
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 46017681789236bc1ac4f341076ca891a8270e0f
+          path: base27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: bae8b54a006c5f6bc6bfba30a362c27bf3aa8c39
+          path: base509
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Stage disposable game files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object candidato/candidatos/32sosayon-hud/juego-locomocion-candidato.js)" = 310cc855baf35711604de7a3ba7e9e9641765f81
+          mkdir -p /tmp/qa32
+          for n in 32 27 509; do
+            test "$(git hash-object base$n/juego/juego.js)" = 6acd4a599d417d7c96651cc277a010ac2fb7b342
+            cp -a base$n/juego /tmp/qa32/$n
+            cp candidato/candidatos/32sosayon-hud/juego-locomocion-candidato.js /tmp/qa32/$n/juego.js
+            node --input-type=module --check < /tmp/qa32/$n/juego.js
+          done
+      - name: Install matching test harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Walk and push against existing map boundary
+        shell: bash
+        run: |
+          set -eu
+          python3 -m http.server 8946 --bind 127.0.0.1 --directory /tmp/qa32 >/tmp/qa-walk.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+            for(const id of ['32','27','509']){
+              const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8946/'+id+'/',{waitUntil:'domcontentloaded',timeout:20000});
+              await p.waitForFunction(()=>window.listo===1||window.listo===-1,{}, {timeout:45000});
+              if(await p.evaluate(()=>window.listo!==1))throw Error(id+' failed load');
+              const r=await p.evaluate(()=>{
+                const J=window.J;J.vel.set(0,0,0);
+                const fase=J.fase;window.cuadro({pos:[45,0,0],mira:{y:-Math.PI/2},k:{KeyW:1},n:30});
+                const moved=J.pos.x-45,walk=J.fase-fase;
+                J.vel.set(0,0,0);
+                const before=J.fase;window.cuadro({pos:[60,0,0],mira:{y:-Math.PI/2},k:{KeyW:1},n:30});
+                return {moved,walk,wallX:J.pos.x,wallPhase:J.fase-before};
+              });
+              console.log(id,'LOCOMOCION',r,'errors',errors);
+              if(!(r.moved>.15&&r.walk>.05&&Math.abs(r.wallX-60)<.05&&Math.abs(r.wallPhase)<.05)||errors.length)throw Error(id+' walk tests failed');
+              await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
