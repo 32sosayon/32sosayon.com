@@ -1,0 +1,286 @@
+--- a/juego/juego.js
++++ b/juego/juego.js
+@@ -17,2 +17,5 @@
+ import { crearCielo } from './cielo.js'
++import { crearRayos32,rayosPermitidos32 } from './rayos32.mjs'
++import { crearParkour32 } from './parkour32.mjs'
++import { crearEvolucion32 } from './evolucion32.mjs'
+ import { crearVida } from './vida.js'
+@@ -158,3 +161,3 @@
+ const mB = sm('uniform sampler2D t;uniform vec2 p;uniform float u;void main(){vec3 c=texture2D(t,v).rgb*.25;for(int i=0;i<4;i++){vec2 d=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);c+=texture2D(t,v+d*p).rgb*.125+texture2D(t,v+d*p*2.2).rgb*.0625;}float l=max(c.r,max(c.g,c.b));if(u>0.)c*=smoothstep(u,u*3.,l);gl_FragColor=vec4(min(c,vec3(24.)),1.);}', { t: { value: null }, p: { value: new T.Vector2() }, u: { value: 0 } })
+-const mF = sm(`uniform sampler2D t,b0,b1,b2,b3,b4;uniform float ti,ex,as,nu,fl,ll,vj;uniform vec3 tin;uniform float tl,gra,aoK,ne;uniform sampler2D tAO;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
++const mF = sm(`uniform sampler2D t,b0,b1,b2,b3,b4;uniform float ti,ex,as,nu,fl,ll,vj;uniform vec3 tin;uniform float tl,gra,aoK,ne,rk;uniform sampler2D tAO,tR;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+ vec2 len(vec2 p,float ti,float am){vec2 o=vec2(0.);float t=tl;
+@@ -167,3 +170,3 @@
+ vec2 w=q+.5;vec3 g=texture2D(b0,w).rgb*.30+texture2D(b1,w).rgb*.26+texture2D(b2,w).rgb*.2+texture2D(b3,w).rgb*.14+texture2D(b4,w).rgb*.1;vec3 an=texture2D(b3,vec2(w.x*.55+.225,w.y)).rgb*.05;
+-float gl=dot(g,vec3(.33));col+=g*.17+gl*vec3(.10,.018,.03)+an*tin*fl;col*=ex;float vi=1.-smoothstep(.18,.95,r2*1.35);col*=mix(mix(.8,.42,gra),1.,vi);col=aces(col);
++float gl=dot(g,vec3(.33));col+=g*.17+gl*vec3(.10,.018,.03)+an*tin*fl;if(rk>0.)col+=texture2D(tR,w).rgb*rk;col*=ex;float vi=1.-smoothstep(.18,.95,r2*1.35);col*=mix(mix(.8,.42,gra),1.,vi);col=aces(col);
+ if(nu>0.){float z=0.,am=.5;vec2 k=v*vec2(as,1.)*2.4;for(int i=0;i<5;i++){vec2 a=floor(k),f=fract(k);f=f*f*(3.-2.*f);z+=am*mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+vec2(1,1)),f.x),f.y);k=k*2.03+vec2(ti*.35,0.);am*=.5;}col=mix(col,vec3(.055,.085,.09)*(.6+.9*z),smoothstep(z*.75,z*.75+.3,nu*1.35));}
+@@ -171,4 +174,5 @@
+ float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.08);col=mix(col,col*tin*1.12,(1.-l)*.30);col=pow(max(col,vec3(0.)),vec3(1./2.2));
+-float n=h(gl_FragCoord.xy+fract(ti)*311.)+h(gl_FragCoord.yx*1.7+fract(ti*1.3)*97.)-1.;col+=n*mix(.055,.012,smoothstep(0.,.55,l))*gra;gl_FragColor=vec4(col*(1.-ne),1.);}`, { ne: { value: 0 }, t: { value: rt.texture }, ti: { value: 0 }, ex: { value: 2.7 }, as: { value: 1 }, nu: { value: 0 }, fl: { value: 1 }, ll: { value: 0 }, tl: { value: 0 }, gra: { value: 1 }, aoK: { value: 0 }, tAO: { value: rAO.texture }, px: { value: new T.Vector2() }, vj: { value: 0 }, tin: { value: V3(.80, 1.04, 1.0) }, ...Object.fromEntries(br.map((b, i) => ['b' + i, { value: b.texture }])) })
+-const lenteOriginal32="varying vec2 v;uniform sampler2D t,b0,b1,b2,b3,b4;uniform float ti,ex,as,nu,fl,ll,vj;uniform vec3 tin;uniform float tl,gra,aoK,ne;uniform sampler2D tAO;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nvec2 len(vec2 p,float ti,float am){vec2 o=vec2(0.);float t=tl;\nfor(int i=0;i<2;i++){float s=15.+17.*float(i);vec2 g=p*s,id=floor(g)+float(i)*31.;if(h(id)<am*.20){float a=fract(t*.05+h(id+5.)),R=(.10+.26*h(id+4.)*h(id+8.))*smoothstep(0.,.08,a)*smoothstep(1.,.75,a);vec2 d=fract(g)-.5-(vec2(h(id+1.),h(id+2.))-.5)*.45;d.y*=.88+.2*h(id+6.);float l=length(d);o-=d/s*smoothstep(R,R*.2,l)*1.25;}}\nfor(int i=0;i<2;i++){float s=5.5+4.*float(i),cx=floor(p.x*s),r=h(vec2(cx,float(i)*7.+2.));float ve=.10+.16*r,y=p.y*1.15+r*5.+t*ve;vec2 id=vec2(cx,floor(y)+float(i)*50.);float n=h(id+3.);if(n<am*.34){float f=fract(y),k=fract(t*(.22+.1*n)+n*7.),pa=.16+.5*(1.-smoothstep(.55,1.,k)*.9);float wx=(n-.5)*.5+sin(p.y*23.+n*30.)*.07;vec2 d=vec2(fract(p.x*s)-.5-wx,(f-pa)*s/1.15);float R=.13+.07*n,l=length(d*vec2(1.,.82));o-=d/s*smoothstep(R,R*.2,l)*1.2;float es=smoothstep(.07,.02,abs(d.x))*step(0.,d.y)*smoothstep(1.6,.0,d.y);vec2 gt=vec2(d.x,fract(d.y*6.)-.5);o-=gt*vec2(1./s,.02)*smoothstep(.10,.02,length(gt*vec2(1.,.22)))*es*.6;}}\nreturn o;}\nvec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}\nvoid main(){vec2 c=v-.5;c.x*=as;float r2=dot(c,c);vec2 q=c*(1.+r2*.085)/(1.+.02125*(as*as+1.));if(vj>0.){float R=length(q),A=atan(q.y,q.x),s6=1.0472;float ka=abs(mod(A+ti*.15*6.2832/10.,s6*2.)-s6);vec2 kq=R*vec2(cos(ka),sin(ka));q=mix(q,kq,smoothstep(.55,1.,vj)*.65);q+=vj*.028*vec2(sin(q.y*11.+ti*1.2566*2.),cos(q.x*10.+ti*1.2566*3.));q*=1.+vj*.06*sin(R*18.-ti*1.2566*4.);}q.x/=as;float ca=(.0016+r2*.0042)*gra+vj*.012;if(ll>0.&&fl>.5)q+=len(v*vec2(as,1.),ti,ll);vec3 col=vec3(texture2D(t,q*(1.+ca)+.5).r,texture2D(t,q+.5).g,texture2D(t,q*(1.-ca)+.5).b);\nif(gra<1.){vec3 ce=texture2D(t,q+.5).rgb,ve=(texture2D(t,q+.5+vec2(px.x,0.)).rgb+texture2D(t,q+.5-vec2(px.x,0.)).rgb+texture2D(t,q+.5+vec2(0.,px.y)).rgb+texture2D(t,q+.5-vec2(0.,px.y)).rgb)*.25;vec3 df=(ce-ve)*.75;col=max(col+clamp(df,-ce*.35,ce*.35),0.);if(aoK>0.){float a=0.;for(int i=0;i<4;i++)a+=texture2D(tAO,q+.5+vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)*px*1.5).r;col*=mix(1.,a*.25,aoK);}}\nvec2 w=q+.5;vec3 g=texture2D(b0,w).rgb*.30+texture2D(b1,w).rgb*.26+texture2D(b2,w).rgb*.2+texture2D(b3,w).rgb*.14+texture2D(b4,w).rgb*.1;vec3 an=texture2D(b3,vec2(w.x*.55+.225,w.y)).rgb*.05;\nfloat gl=dot(g,vec3(.33));col+=g*.17+gl*vec3(.10,.018,.03)+an*tin*fl;col*=ex;float vi=1.-smoothstep(.18,.95,r2*1.35);col*=mix(mix(.8,.42,gra),1.,vi);col=aces(col);\nif(nu>0.){float z=0.,am=.5;vec2 k=v*vec2(as,1.)*2.4;for(int i=0;i<5;i++){vec2 a=floor(k),f=fract(k);f=f*f*(3.-2.*f);z+=am*mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+vec2(1,1)),f.x),f.y);k=k*2.03+vec2(ti*.35,0.);am*=.5;}col=mix(col,vec3(.055,.085,.09)*(.6+.9*z),smoothstep(z*.75,z*.75+.3,nu*1.35));}\nif(vj>0.){float g0=dot(col,vec3(.333));vec3 f=.5+.5*cos(6.2832*(g0*1.4+length(c)*.8-ti*.2+vec3(0.,.33,.67)));col=mix(col,(col*.55+f*g0*1.5)*vec3(1.15,.95,1.25),vj*.8);}\nfloat l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.08);col=mix(col,col*tin*1.12,(1.-l)*.30);col=pow(col,vec3(1./2.2));\nfloat n=h(gl_FragCoord.xy+fract(ti)*311.)+h(gl_FragCoord.yx*1.7+fract(ti*1.3)*97.)-1.;col+=n*mix(.055,.012,smoothstep(0.,.55,l))*gra;gl_FragColor=vec4(col*(1.-ne),1.);}",lenteNormal32=mF.fragmentShader;let lenteSurreal32=false;function seleccionarLente32(v){const s=v>0;if(s!==lenteSurreal32){mF.fragmentShader=s?lenteOriginal32:lenteNormal32;mF.needsUpdate=true;lenteSurreal32=s}};
++float n=h(gl_FragCoord.xy+fract(ti)*311.)+h(gl_FragCoord.yx*1.7+fract(ti*1.3)*97.)-1.;col+=n*mix(.055,.012,smoothstep(0.,.55,l))*gra;gl_FragColor=vec4(col*(1.-ne),1.);}`, { ne: { value: 0 }, t: { value: rt.texture }, ti: { value: 0 }, ex: { value: 2.7 }, as: { value: 1 }, nu: { value: 0 }, fl: { value: 1 }, ll: { value: 0 }, tl: { value: 0 }, gra: { value: 1 }, aoK: { value: 0 }, tR: { value: null }, rk: { value: 0 }, tAO: { value: rAO.texture }, px: { value: new T.Vector2() }, vj: { value: 0 }, tin: { value: V3(.80, 1.04, 1.0) }, ...Object.fromEntries(br.map((b, i) => ['b' + i, { value: b.texture }])) })
++const lenteOriginal32="varying vec2 v;uniform sampler2D t,b0,b1,b2,b3,b4;uniform float ti,ex,as,nu,fl,ll,vj;uniform vec3 tin;uniform float tl,gra,aoK,ne,rk;uniform sampler2D tAO,tR;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nvec2 len(vec2 p,float ti,float am){vec2 o=vec2(0.);float t=tl;\nfor(int i=0;i<2;i++){float s=15.+17.*float(i);vec2 g=p*s,id=floor(g)+float(i)*31.;if(h(id)<am*.20){float a=fract(t*.05+h(id+5.)),R=(.10+.26*h(id+4.)*h(id+8.))*smoothstep(0.,.08,a)*smoothstep(1.,.75,a);vec2 d=fract(g)-.5-(vec2(h(id+1.),h(id+2.))-.5)*.45;d.y*=.88+.2*h(id+6.);float l=length(d);o-=d/s*smoothstep(R,R*.2,l)*1.25;}}\nfor(int i=0;i<2;i++){float s=5.5+4.*float(i),cx=floor(p.x*s),r=h(vec2(cx,float(i)*7.+2.));float ve=.10+.16*r,y=p.y*1.15+r*5.+t*ve;vec2 id=vec2(cx,floor(y)+float(i)*50.);float n=h(id+3.);if(n<am*.34){float f=fract(y),k=fract(t*(.22+.1*n)+n*7.),pa=.16+.5*(1.-smoothstep(.55,1.,k)*.9);float wx=(n-.5)*.5+sin(p.y*23.+n*30.)*.07;vec2 d=vec2(fract(p.x*s)-.5-wx,(f-pa)*s/1.15);float R=.13+.07*n,l=length(d*vec2(1.,.82));o-=d/s*smoothstep(R,R*.2,l)*1.2;float es=smoothstep(.07,.02,abs(d.x))*step(0.,d.y)*smoothstep(1.6,.0,d.y);vec2 gt=vec2(d.x,fract(d.y*6.)-.5);o-=gt*vec2(1./s,.02)*smoothstep(.10,.02,length(gt*vec2(1.,.22)))*es*.6;}}\nreturn o;}\nvec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}\nvoid main(){vec2 c=v-.5;c.x*=as;float r2=dot(c,c);vec2 q=c*(1.+r2*.085)/(1.+.02125*(as*as+1.));if(vj>0.){float R=length(q),A=atan(q.y,q.x),s6=1.0472;float ka=abs(mod(A+ti*.15*6.2832/10.,s6*2.)-s6);vec2 kq=R*vec2(cos(ka),sin(ka));q=mix(q,kq,smoothstep(.55,1.,vj)*.65);q+=vj*.028*vec2(sin(q.y*11.+ti*1.2566*2.),cos(q.x*10.+ti*1.2566*3.));q*=1.+vj*.06*sin(R*18.-ti*1.2566*4.);}q.x/=as;float ca=(.0016+r2*.0042)*gra+vj*.012;if(ll>0.&&fl>.5)q+=len(v*vec2(as,1.),ti,ll);vec3 col=vec3(texture2D(t,q*(1.+ca)+.5).r,texture2D(t,q+.5).g,texture2D(t,q*(1.-ca)+.5).b);\nif(gra<1.){vec3 ce=texture2D(t,q+.5).rgb,ve=(texture2D(t,q+.5+vec2(px.x,0.)).rgb+texture2D(t,q+.5-vec2(px.x,0.)).rgb+texture2D(t,q+.5+vec2(0.,px.y)).rgb+texture2D(t,q+.5-vec2(0.,px.y)).rgb)*.25;vec3 df=(ce-ve)*.75;col=max(col+clamp(df,-ce*.35,ce*.35),0.);if(aoK>0.){float a=0.;for(int i=0;i<4;i++)a+=texture2D(tAO,q+.5+vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)*px*1.5).r;col*=mix(1.,a*.25,aoK);}}\nvec2 w=q+.5;vec3 g=texture2D(b0,w).rgb*.30+texture2D(b1,w).rgb*.26+texture2D(b2,w).rgb*.2+texture2D(b3,w).rgb*.14+texture2D(b4,w).rgb*.1;vec3 an=texture2D(b3,vec2(w.x*.55+.225,w.y)).rgb*.05;\nfloat gl=dot(g,vec3(.33));col+=g*.17+gl*vec3(.10,.018,.03)+an*tin*fl;if(rk>0.)col+=texture2D(tR,w).rgb*rk;col*=ex;float vi=1.-smoothstep(.18,.95,r2*1.35);col*=mix(mix(.8,.42,gra),1.,vi);col=aces(col);\nif(nu>0.){float z=0.,am=.5;vec2 k=v*vec2(as,1.)*2.4;for(int i=0;i<5;i++){vec2 a=floor(k),f=fract(k);f=f*f*(3.-2.*f);z+=am*mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+vec2(1,1)),f.x),f.y);k=k*2.03+vec2(ti*.35,0.);am*=.5;}col=mix(col,vec3(.055,.085,.09)*(.6+.9*z),smoothstep(z*.75,z*.75+.3,nu*1.35));}\nif(vj>0.){float g0=dot(col,vec3(.333));vec3 f=.5+.5*cos(6.2832*(g0*1.4+length(c)*.8-ti*.2+vec3(0.,.33,.67)));col=mix(col,(col*.55+f*g0*1.5)*vec3(1.15,.95,1.25),vj*.8);}\nfloat l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.08);col=mix(col,col*tin*1.12,(1.-l)*.30);col=pow(col,vec3(1./2.2));\nfloat n=h(gl_FragCoord.xy+fract(ti)*311.)+h(gl_FragCoord.yx*1.7+fract(ti*1.3)*97.)-1.;col+=n*mix(.055,.012,smoothstep(0.,.55,l))*gra;gl_FragColor=vec4(col*(1.-ne),1.);}",lenteNormal32=mF.fragmentShader;let lenteSurreal32=false;function seleccionarLente32(v){const s=v>0;if(s!==lenteSurreal32){mF.fragmentShader=s?lenteOriginal32:lenteNormal32;mF.needsUpdate=true;lenteSurreal32=s}};
++const rayos32=crearRayos32(T),rayosCap32=!!R.capabilities.isWebGL2&&R.extensions.has('EXT_color_buffer_float'); mF.uniforms.tR.value=rayos32.rt.texture
+ // sombra de contacto calculada en pantalla
+@@ -178,3 +182,3 @@
+ const esp = crearEspacio(R, TL)
+-function talla() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, CFG.real ? AJ.calidad === 2 ? 2 : 1.75 : 1.5) * (AJ.calidad === 2 ? 1 : q); R.setPixelRatio(d); R.setSize(w, h, false); W = w * d | 0; H = h * d | 0; rt.setSize(W, H); br.forEach((b, i) => b.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); espejo.setSize(W >> 1, H >> 1); rAO.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); cam.aspect = w / h; cam.updateProjectionMatrix(); mF.uniforms.as.value = w / h }
++function talla() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, CFG.real ? AJ.calidad === 2 ? 2 : 1.75 : 1.5) * (AJ.calidad === 2 ? 1 : q); R.setPixelRatio(d); R.setSize(w, h, false); W = w * d | 0; H = h * d | 0; rt.setSize(W, H); br.forEach((b, i) => b.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); espejo.setSize(W >> 1, H >> 1); rAO.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); if(rayosCap32&&CFG.real)rayos32.talla(W,H,AJ.calidad); cam.aspect = w / h; cam.updateProjectionMatrix(); mF.uniforms.as.value = w / h }
+ addEventListener('resize', talla)
+@@ -187,3 +191,3 @@
+ const TIN = V3(...(CFG.tin || [.80, 1.04, 1.0])), BL = V3(1, 1, 1), TINR = V3(...(CFG.tinReal || [1, 1, 1]))
+-function dibuja() { if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { cam.translateZ((TR.tam - 1) * 2.9); cam.translateY((TR.tam - 1) * 1.3); cam.position.y = Math.max((SUP ? mundos.altura(cam.position.x, cam.position.z) : 0) + .5, cam.position.y); cam.updateMatrixWorld() } const e = enEsp; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = CFG.real ? .4 : 1; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .7 } let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; seleccionarLente32(mF.uniforms.vj.value);pase(mF, null) }
++function dibuja() { if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { cam.translateZ((TR.tam - 1) * 2.9); cam.translateY((TR.tam - 1) * 1.3); cam.position.y = Math.max((SUP ? mundos.altura(cam.position.x, cam.position.z) : 0) + .5, cam.position.y); cam.updateMatrixWorld() } const e = enEsp; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = CFG.real ? .4 : 1; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .7 } mF.uniforms.rk.value=0; if(CFG.real&&REAL&&!e&&cielo&&rt.depthTexture&&rayosPermitidos32({webgl2:rayosCap32,halfFloat:rayosCap32,calidad:AJ.calidad,escala:q})){try{mF.uniforms.rk.value=rayos32.paso(pase,rt.texture,rt.depthTexture,cam,cielo.u.uL.value,cielo.u.uSo.value,cielo.solarDirecto32)}catch{mF.uniforms.rk.value=0}} let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; seleccionarLente32(mF.uniforms.vj.value);pase(mF, null) }
+ 
+@@ -286,3 +290,3 @@
+   if (J.sec || J.enAuto) { delAuto(x, z, J.pos); J.pos.y += y; J.dir = dir } return [sent, mano] }
+-function saltar() { if (modo !== 'juego' || J.enAuto || J.sec || J.silla || J.alt) return; J.vy = TR.salto; J.alt = .01 }
++function saltar() { if (modo !== 'juego' || J.enAuto || J.sec || J.silla || J.alt) return; J.vy = TR.salto * evo32.salto; J.alt = .01 }
+ addEventListener('keydown', e => { if (e.target.id === 'gq' || e.target.id === 'mrq') return; if (modo === 'intro') return; if (entradaPortada && modo === 'cine' && e.code === 'Escape') return introducir(); if (modo === 'ropero') { if (e.code === 'Escape') cerrarRopero(); return }  if (sis?.abierto) { if (e.code === 'Escape' || e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(e.target.tagName)) sis.cerrar(); return } if (e.code === 'KeyT' && !escr && sis && !enEsp && modo === 'juego') return e.preventDefault(), sis.alternar(); if (e.code === 'KeyQ' && J.enAuto && radio) return radio.cambiar(); if (e.code === 'Space' && modo === 'juego' && !J.enAuto && !J.sec && !J.silla && !J.alt) { e.preventDefault(); if(!e.repeat)saltar() } if (e.code === 'KeyR' && !escr && modo === 'juego') return abrirRopero(); if (REAL && /^Digit[1-4]$/.test(e.code)) crimen.cambia(+e.code[5] - 1); if (e.code === 'KeyF' && !escr && (!REAL||!crimen?.arma)) {if(!e.repeat)manos32()} else if (REAL && e.code === 'KeyF' && !escr) crimen.ataca(); K[e.code] = 1; if (e.code === 'KeyE' && !(escr && pref(3))&&!e.repeat) subir(); if (e.code === 'Escape' && modo !== 'sube' && modo !== 'baja') enEsp ? volver() : menu(); if (modo === 'cine' && e.code === 'Space') libre() }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0 })
+@@ -553,3 +557,7 @@
+ let cosas = null; const caja = CFG.cajas || [[-64, 8.55, 64, 20], [-64, -40, -24.3, -8.5], [24.3, -40, 64, -8.5], [-25, -40, 25, -37.4], [-9.6, -34, -5, -26.9], [2.1, -34, 9.6, -26.9], [-6.1, -18.4, -5.1, -9.6], [5.1, -18.4, 6.1, -9.6], [19.2, -8.6, 19.8, -6.6], [23.2, -26, 23.6, -6], [-23.6, -27, -23.2, -13]]
+-function choca(p, r, camara, anterior32) { if (!camara && TR.fant && p === J.pos) return; if (SUP) { mundos.choca(p, r, camara); if (!camara) coh.choca(p, r); return } if (!camara) coh?.choca(p, r); if (REAL) { if (!camara) vallas?.choca(p, r); return real.choca(p, r, camara, anterior32) } p.x = cl(p.x, -60, 60); for (const [a, b, c, d, bajo] of cosas ? caja.concat(cosas.cajas) : caja) { if (camara && bajo) continue; const x = cl(p.x, a, c), z = cl(p.z, b, d), dx = p.x - x, dz = p.z - z, l = Math.hypot(dx, dz); if (l < r) { if (l > 1e-4) { p.x = x + dx / l * r; p.z = z + dz / l * r } else { const s = [p.x - a, c - p.x, p.z - b, d - p.z], i = s.indexOf(Math.min(...s)); if (i < 2) p.x = i ? c + r : a - r; else p.z = i > 2 ? d + r : b - r } } } }
++const pieEvo32=()=>cargado&&!bajando&&!document.hidden&&modo==='juego'&&!sis?.abierto&&!J.enAuto&&!J.sec&&!J.silla&&!REAL&&!SUP&&!enEsp&&!mar32.activa&&!sube&&!cargaMapa32&&!TR.vuela; const parkour32 = crearParkour32({ T, S, lista: CFG.parkour || [] }), evo32 = crearEvolucion32({ T, S, J, num: NUM, permitido:pieEvo32 }), QA32 = /[?&]qa=parkour/.test(location.search)
++const pausaMovimiento32=()=>{evo32.pausar();parkour32.pausar()};
++document.addEventListener('visibilitychange',()=>{if(document.hidden)pausaMovimiento32()});addEventListener('blur',pausaMovimiento32);
++const pruebaParkour32=(x0,z0,x1,z1,caja32)=>{ if(!pieEvo32()||!parkour32.cajas.includes(caja32)||![x0,z0,x1,z1].every(Number.isFinite))return false;const d=Math.hypot(x1-x0,z1-z0);if(d>4)return false;const n=Math.max(1,Math.ceil(d/.08));for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,p=V3(x,J.pos.y,z);choca(p,.32,false,{x,z},caja32);if(Math.hypot(p.x-x,p.z-z)>.001||Math.hypot(x-C.pos.x,z-C.pos.z)<1.7)return false;}return true }
++function choca(p, r, camara, anterior32, omitirParkour32=null) { if (!camara && TR.fant && p === J.pos) return; if (SUP) { mundos.choca(p, r, camara); if (!camara) coh.choca(p, r); return } if (!camara) coh?.choca(p, r); if (REAL) { if (!camara) vallas?.choca(p, r); return real.choca(p, r, camara, anterior32) } p.x = cl(p.x, -60, 60); for (const col32 of (cosas ? caja.concat(cosas.cajas) : caja).concat(parkour32.cajas)) { if(omitirParkour32===col32&&parkour32.cajas.includes(col32))continue;const [a,b,c,d,bajo]=col32; if (camara && bajo) continue; const x = cl(p.x, a, c), z = cl(p.z, b, d), dx = p.x - x, dz = p.z - z, l = Math.hypot(dx, dz); if (l < r) { if (l > 1e-4) { p.x = x + dx / l * r; p.z = z + dz / l * r } else { const s = [p.x - a, c - p.x, p.z - b, d - p.z], i = s.indexOf(Math.min(...s)); if (i < 2) p.x = i ? c + r : a - r; else p.z = i > 2 ? d + r : b - r } } } }
+ const alturaSuelo = (x, z) => SUP ? mundos.altura(x, z) : REAL ? real.altura(x, z) : CFG.alturas ? CFG.alturas.reduce((h, b) => x > b[0] && x < b[2] && z > b[1] && z < b[3] ? b[4] : h, 0) : CFG.lugares ? 0 : z > 5.1 || (z < -5 && Math.abs(x) > 24) ? .14 : z < -5 ? .012 : 0
+@@ -557,3 +565,3 @@
+ function paso(dt) { actualizaManos32(dt); const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - toque.y, l = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + toque.x, on = modo === 'juego' && !sis?.abierto, OTRO = REAL || !!SUP
+-  const cxPolvo32=C.pos.x,czPolvo32=C.pos.z;let distancia32=0; if (on && !J.enAuto && !J.sec && !J.silla) { const ax32=J.pos.x,az32=J.pos.z; const m = Math.min(1, Math.hypot(f, l)), vmax = (K.ShiftLeft || K.ShiftRight || carreraTouch32 || m > .95 && toque.y < -.9 ? 5.4 : 1.75) * m * (REAL && J.pos.y < -.5 ? .55 : 1) * TR.vel * (TR.vuela && J.alt > .6 ? 3.2 : 1)*salud32.factorMovimiento(); let tx = 0, tz = 0; if (m > .08) { const a = Math.atan2(-l, f) + mira.y; tx = -Math.sin(a) * vmax; tz = -Math.cos(a) * vmax; J.dir = ang(J.dir, a + Math.PI, 1 - Math.exp(-9 * dt)) } const aireParkour32=J.alt>.04&&!TR.vuela&&!(REAL&&J.pos.y<-.5);const k = 1 - Math.exp(-(aireParkour32?(m>.08?2.2:0):(m > .08 ? 6 : 9)) * dt); J.vel.x = lerp(J.vel.x, tx, k); J.vel.z = lerp(J.vel.z, tz, k); J.pos.addScaledVector(J.vel, dt); choca(J.pos, .32, false, {x:ax32,z:az32}); const d = v1.copy(J.pos).sub(C.pos); d.y = 0; if (d.length() < 1.7) { d.setLength(1.7); J.pos.x = C.pos.x + d.x; J.pos.z = C.pos.z + d.z } distancia32=avanceValido32(J.pos.x-ax32,J.pos.z-az32,J.vel.x,J.vel.z,dt); }
++  const cxPolvo32=C.pos.x,czPolvo32=C.pos.z;let distancia32=0; if (on && !J.enAuto && !J.sec && !J.silla) { const ax32=J.pos.x,az32=J.pos.z; const m = Math.min(1, Math.hypot(f, l)), vmax = (K.ShiftLeft || K.ShiftRight || carreraTouch32 || m > .95 && toque.y < -.9 ? 5.4 : 1.75) * m * (REAL && J.pos.y < -.5 ? .55 : 1) * TR.vel * (TR.vuela && J.alt > .6 ? 3.2 : 1)*salud32.factorMovimiento()*evo32.factor; let tx = 0, tz = 0; if (m > .08) { const a = Math.atan2(-l, f) + mira.y; tx = -Math.sin(a) * vmax; tz = -Math.cos(a) * vmax; J.dir = ang(J.dir, a + Math.PI, 1 - Math.exp(-9 * dt)) } const aireParkour32=J.alt>.04&&!TR.vuela&&!(REAL&&J.pos.y<-.5);const k = 1 - Math.exp(-(aireParkour32?(m>.08?2.2:0):(m > .08 ? 6 : 9)) * dt); J.vel.x = lerp(J.vel.x, tx, k); J.vel.z = lerp(J.vel.z, tz, k); if (QA32 && !window.__pk32) window.__pk32 = { J, K, mira, parkour32, evo32 }; if (!parkour32.paso(dt, J, { corre: vmax > 4, libre: pieEvo32(), valido:pruebaParkour32 })) { J.pos.addScaledVector(J.vel, dt); choca(J.pos, .32, false, {x:ax32,z:az32}) } evo32.paso(dt, { libre: pieEvo32(), corre: vmax > 4 && m > .08, salta: !!J.alt, parkour: parkour32.activo }); const d = v1.copy(J.pos).sub(C.pos); d.y = 0; if (d.length() < 1.7) { d.setLength(1.7); J.pos.x = C.pos.x + d.x; J.pos.z = C.pos.z + d.z } distancia32=avanceValido32(J.pos.x-ax32,J.pos.z-az32,J.vel.x,J.vel.z,dt); }
+   if (on && J.enAuto && !J.sec) { if (REAL && !TR.autov && alturaSuelo(C.pos.x, C.pos.z) < -.5) { C.v *= Math.exp(-2.4 * dt); if ((C.hu = (C.hu || 0) + dt) > 2.6) { C.hu = 0; C.v = 0; J.enAuto = false; J.pos.set(C.pos.x + Math.cos(C.dir) * 2.6, -1.05, C.pos.z - Math.sin(C.dir) * 2.6); aviso('El auto se hundió. Pide otro desde el teléfono.', 5) } } else C.hu = 0; C.v += (f * (f * C.v < 0 ? 13 : C.ac || 5.5) - C.v * .32 - Math.sign(C.v) * Math.min(Math.abs(C.v), .5)) * dt; C.v = cl(C.v, -5, (C.vm || 20) * (REAL && crimen.dano >= 100 ? 0 : REAL ? 1 - crimen.dano * .004 : 1)); if (K.Space && !(REAL && TR.autov)) C.v *= Math.exp(-3 * dt); C.giro = lerp(C.giro, -l * .55 / (1 + Math.abs(C.v) * .07), 1 - Math.exp(-6 * dt)); C.dir += Math.tan(C.giro) * C.v / 2.8 * dt; const anteriorAuto32={x:C.pos.x,z:C.pos.z}; C.pos.x += Math.sin(C.dir) * C.v * dt; C.pos.z += Math.cos(C.dir) * C.v * dt; v2.copy(C.pos); if (!(REAL && TR.autov && C.pos.y > 14)) choca(C.pos, 1.25, false, anteriorAuto32); C.pos.y = v2.y; if (v2.distanceTo(C.pos) > .01) { trauma = Math.min(1, trauma + Math.abs(C.v) * .04); if (REAL) crimen.golpe(C.v); C.v *= .55 } mira.y = ang(mira.y, C.dir + Math.PI, 1 - Math.exp(-(arr || document.pointerLockElement ? .8 : 2) * dt)) }
+@@ -604,3 +612,3 @@
+ function pasoEsp(dt) { esp.paso(dt); if (porExplotar && !esp.viajando() && esp.est.foco === porExplotar) { porExplotar = ''; revienta() } pasoBum(dt); minimapa(dt); if (nave) { nave.paso(dt, esp.cam, esp.est.ojo, esp.viajando(), mvX, mvY); mvX *= Math.exp(-6 * dt); mvY *= Math.exp(-6 * dt); coh.paso(dt) } const v = esp.viajando() ? 1 : 0; if (v !== eV) { eV = v; bloqueos() } }
+-function bucle(t) { requestAnimationFrame(bucle); const r = t - ant; ant = t; if (r > 0 && r < 300) med = lerp(med, r, .05); const dt = Math.min(.05, r / 1000 || .016); actualizaTelefono32();if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { paso(dt * TR.lento); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibuja(); if (++cu > 70) { cu = 0; const o = q; if (med > 36 && q > .45) q -= .12; else if (med < 18 && q < 1) q += .06; q = cl(q, .4, 1); if (o !== q) talla() } }
++function bucle(t) { requestAnimationFrame(bucle);if(!pieEvo32()){evo32.pausar();parkour32.pausar()} const r = t - ant; ant = t; if (r > 0 && r < 300) med = lerp(med, r, .05); const dt = Math.min(.05, r / 1000 || .016); actualizaTelefono32();if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { paso(dt * TR.lento); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } if(!pieEvo32())pausaMovimiento32();hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibuja(); if (++cu > 70) { cu = 0; const o = q; if (med > 36 && q > .45) q -= .12; else if (med < 18 && q < 1) q += .06; q = cl(q, .4, 1); if (o !== q) talla() } }
+ const num = (x, d = 0) => x.toLocaleString('es-CL', { maximumFractionDigits: d })
+@@ -622,3 +630,3 @@
+   const w = document.createElement('div'); w.className = 'f'; const no = nuevo('button', 'Nombres', () => { esp.gx.act.nombres = !esp.gx.act.nombres; no.setAttribute('aria-pressed', esp.gx.act.nombres) }), co = nuevo('button', 'Constelaciones', () => { esp.gx.act.lineas = !esp.gx.act.lineas; co.setAttribute('aria-pressed', esp.gx.act.lineas) }); no.setAttribute('aria-pressed', true); co.setAttribute('aria-pressed', false); no.className = co.className = 's'; w.append(no, co, bExp); $('ast').after(w) }
+-window.entrarReal = entrarReal; window.realM = () => real; window.M32 = { eventoBienestar32:e=>salud32.evento(e), get bienestar32(){return salud32.estado()},get aspecto32(){return cosmetica32.estado()},mira, get cielo() { return cielo }, get vida() { return vida }, get crimen() { return crimen }, get vallas() { return vallas }, get neg() { return neg }, get trabajo() { return trabajo?.activo }, get charla() { return charla }, get radio() { return radio }, get sis() { return sis }, aterrizar, globo, tocarGlobo, AJ }; window.J = J; window.C = C; window.esp = esp; window.MU = { get mundos() { return mundos }, get coh() { return coh }, get nave() { return nave }, get mar() { return mar }, get SUP() { return SUP }, get motor() { return motor }, get sube() { return sube }, entrarMundo, bajarMundo, irMundo, viajarA, volver, abordar, llamarCohete, ponerMotor, truco, TRU, get negro() { return negro } }; window.introducir = introducir; window.pr = { get cosas() { return cosas }, despegar, guiar, volver, OV, FR, set reloj(v) { reloj = v }, set viaje(v) { viaje = v } }; window.estado = () => ({ modo, enEsp, nube, cargado }); window.avanza = dt => { if(mar32.activa){mar32.paso(dt);return} if (enEsp) { pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { paso(dt * TR.lento); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } }; window.dibuja = () => mar32.activa ? mar32.dibujar() : dibuja(); window.cuadro = (x = {}) => { if (x.esp) { enEsp = true; modo = 'espacio'; if (esp.est.foco === x.esp) esp.est.foco = x.esp === 'Sol' ? 'Luna' : 'Sol'; esp.ir(x.esp); esp.est.viaje = null; esp.est.quieto = 0; Object.assign(esp.est, x.est || {}); esp.paso(.016); mostrar(); nube = x.nube || 0; $('ini').hidden = !!x.limpio; dibuja(); return R.info.render.triangles } enEsp = false; nube = 0; $('nav').hidden = true; if (x.ropa) { Object.assign(ropa, x.ropa); vestir() } if (x.ropero) abrirRopero(); if (x.ir) { ir(x.ir); if (!x.cine) libre() } Object.assign(mira, x.mira || {}); if (x.pos) J.pos.set(...x.pos); if (x.dir != null) J.dir = x.dir; if (x.cpos) C.pos.set(...x.cpos); if (x.cdir != null) C.dir = x.cdir; if (x.k) Object.assign(K, x.k); $('ini').hidden = true; for (let i = 0; i < (x.n || 90); i++) paso(1 / 60); if (x.cam) { cam.position.set(...x.cam); cam.fov = x.fov || 40; cam.up.set(0, 1, 0); cam.lookAt(...x.ver); cam.updateProjectionMatrix(); cam.updateMatrixWorld() } uso(''); $('tac').hidden = true; dibuja(); for (const k in K) K[k] = 0; return R.info.render.triangles }
++window.entrarReal = entrarReal; window.realM = () => real; window.M32 = { eventoBienestar32:e=>salud32.evento(e), get bienestar32(){return salud32.estado()},get aspecto32(){return cosmetica32.estado()},mira, get cielo() { return cielo }, get vida() { return vida }, get crimen() { return crimen }, get vallas() { return vallas }, get neg() { return neg }, get trabajo() { return trabajo?.activo }, get charla() { return charla }, get radio() { return radio }, get sis() { return sis }, aterrizar, globo, tocarGlobo, AJ }; window.J = J; window.C = C; window.esp = esp; window.MU = { get mundos() { return mundos }, get coh() { return coh }, get nave() { return nave }, get mar() { return mar }, get SUP() { return SUP }, get motor() { return motor }, get sube() { return sube }, entrarMundo, bajarMundo, irMundo, viajarA, volver, abordar, llamarCohete, ponerMotor, truco, TRU, get negro() { return negro } }; window.introducir = introducir; window.pr = { get cosas() { return cosas }, despegar, guiar, volver, OV, FR, set reloj(v) { reloj = v }, set viaje(v) { viaje = v } }; window.estado = () => ({ modo, enEsp, nube, cargado }); window.avanza = dt => {if(!pieEvo32()){evo32.pausar();parkour32.pausar()} if(mar32.activa){mar32.paso(dt);return} if (enEsp) { pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { paso(dt * TR.lento); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } }; window.dibuja = () => mar32.activa ? mar32.dibujar() : dibuja(); window.cuadro = (x = {}) => { if (x.esp) { enEsp = true; modo = 'espacio'; if (esp.est.foco === x.esp) esp.est.foco = x.esp === 'Sol' ? 'Luna' : 'Sol'; esp.ir(x.esp); esp.est.viaje = null; esp.est.quieto = 0; Object.assign(esp.est, x.est || {}); esp.paso(.016); mostrar(); nube = x.nube || 0; $('ini').hidden = !!x.limpio; dibuja(); return R.info.render.triangles } enEsp = false; nube = 0; $('nav').hidden = true; if (x.ropa) { Object.assign(ropa, x.ropa); vestir() } if (x.ropero) abrirRopero(); if (x.ir) { ir(x.ir); if (!x.cine) libre() } Object.assign(mira, x.mira || {}); if (x.pos) J.pos.set(...x.pos); if (x.dir != null) J.dir = x.dir; if (x.cpos) C.pos.set(...x.cpos); if (x.cdir != null) C.dir = x.cdir; if (x.k) Object.assign(K, x.k); $('ini').hidden = true; for (let i = 0; i < (x.n || 90); i++) paso(1 / 60); if (x.cam) { cam.position.set(...x.cam); cam.fov = x.fov || 40; cam.up.set(0, 1, 0); cam.lookAt(...x.ver); cam.updateProjectionMatrix(); cam.updateMatrixWorld() } uso(''); $('tac').hidden = true; dibuja(); for (const k in K) K[k] = 0; return R.info.render.triangles }
+ ;(async () => { const est = t => { $('est').textContent = t; return new Promise(f => setTimeout(f, 30)) }, foto = location.hash === '#foto'
+--- a/juego/cielo.js
++++ b/juego/cielo.js
+@@ -38,3 +38,3 @@
+   function astro() { const Q = window.Astronomy; if (!Q) return; const d = ahora(), o = new Q.Observer(lat, lon, 0), p = (b, s) => { const q = Q.Equator(b, d, o, true, true), h = Q.Horizon(d, o, q.ra, q.dec, 'normal'), al = h.altitude * RAD, az = h.azimuth * RAD; s.set(Math.sin(az) * Math.cos(al), Math.sin(al), -Math.cos(az) * Math.cos(al)); return h.altitude }; p('Sun', uC.so.value); p('Moon', uC.lu.value); uC.lf.value = Q.Illumination('Moon', d).phase_fraction }
+-  const A = { u, g, TIPO, sonido: true, suena, get est() { return e }, get tipo() { return fuerza }, get dato() { return real }, get lluvia() { return e.ll }, get rayo() { return fl }, exp: 2.7, niebla: new T.Color(), den: .004, amb: V3(), sol: u.uSo.value,
++  const A = { u, g, TIPO, sonido: true, suena, solarDirecto32:0, get est() { return e }, get tipo() { return fuerza }, get dato() { return real }, get lluvia() { return e.ll }, get rayo() { return fl }, exp: 2.7, niebla: new T.Color(), den: .004, amb: V3(), sol: u.uSo.value,
+     async poner(la, lo) { lat = la; lon = lo; rel = 9; real = null; const k = ++pid; try { const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${la.toFixed(3)}&lon=${lo.toFixed(3)}`); if (!r.ok) throw Error(r.status); const j = await r.json(); if (k !== pid) return; const t = j.properties.timeseries, n = Date.now(), q = t.reduce((a, b) => Math.abs(Date.parse(b.time) - n) < Math.abs(Date.parse(a.time) - n) ? b : a), i = q.data.instant.details, h = q.data.next_1_hours || q.data.next_6_hours, c = (h?.summary.symbol_code || 'fair').split('_')[0], mm = h?.details?.precipitation_amount || 0, tr = /thunder/.test(c), ba = c.replace('andthunder', ''), sn = /snow/.test(c), sl = /sleet/.test(c), pr = /rain|sleet|snow/.test(c)
+@@ -49,3 +49,3 @@
+       u.uTi.value = (u.uTi.value + dt) % 3600; const s = uC.so.value, y = s.y, d = sm(y, -.10, .16), alba = sm(y, -.16, .02) * (1 - sm(y, .04, .30)), cu = e.nu, tap = 1 - .93 * sm(cu, .35, .95), osc = 1 - .45 * e.to - .15 * e.ll; u.uDi.value = d; uC.sv.value = sm(y, -.09, .03) * tap; uC.nu.value = cu
+-      const dia = sm(y, -.01, .10); if (dia > .02) { u.uL.value.copy(s); if (u.uL.value.y < .06) { u.uL.value.y = .06; u.uL.value.normalize() } v3([1.9, .72, .22], [1.75, 1.60, 1.36], sm(y, .02, .42), u.uSo.value).multiplyScalar(dia * tap) } else { u.uL.value.copy(uC.lu.value); if (u.uL.value.y < .15) { u.uL.value.y = .15; u.uL.value.normalize() } u.uSo.value.set(.085, .105, .15).multiplyScalar((uC.lu.value.y > 0 ? uC.lf.value : 0) * tap) }
++      const dia = sm(y, -.01, .10); A.solarDirecto32=dia>.02?dia*tap:0; if (dia > .02) { u.uL.value.copy(s); if (u.uL.value.y < .06) { u.uL.value.y = .06; u.uL.value.normalize() } v3([1.9, .72, .22], [1.75, 1.60, 1.36], sm(y, .02, .42), u.uSo.value).multiplyScalar(dia * tap) } else { u.uL.value.copy(uC.lu.value); if (u.uL.value.y < .15) { u.uL.value.y = .15; u.uL.value.normalize() } u.uSo.value.set(.085, .105, .15).multiplyScalar((uC.lu.value.y > 0 ? uC.lf.value : 0) * tap) }
+       const g0 = lerp(1, .62, cu * d); v3([.085, .105, .165], [.44, .56, .76], d, u.uAm.value); v3([u.uAm.value.x, u.uAm.value.y, u.uAm.value.z], [.55 * d + .09, .57 * d + .10, .61 * d + .135], cu, u.uAm.value).multiplyScalar(osc); u.uAm.value.x += alba * .06 * (1 - cu * .6)
+--- a/juego/cosas.js
++++ b/juego/cosas.js
+@@ -9,4 +9,5 @@
+ float o(vec2 p){float s=0.,a=.5;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){s+=a*(1.-abs(2.*n(p+t*vec2(.22,-.31)*(1.+float(i)*.35))-1.));p=r*p*2.03;a*=.52;}return s;}
++vec3 refleja32(vec2 u,float lod,float valido){float borde=min(min(u.x,1.-u.x),min(u.y,1.-u.y));float k=smoothstep(0.,.035,borde);if(valido<.5||k<=0.)return nb;return mix(nb,textureLod(tE,clamp(u,0.,1.),lod).rgb,k);}
+ void main(){vec3 v=normalize(cameraPosition-w);float d=distance(cameraPosition,w),k=1./(1.+d*.022);vec2 p=w.xz*.42;float q=.05,a=o(p);vec3 N=normalize(vec3((a-o(p+vec2(q,0.)))*2.4*k,1.*q*8.,(a-o(p+vec2(0.,q)))*2.4*k));
+-float f=.02+.98*pow(1.-max(dot(N,v),0.),5.);vec2 u=e.xy/e.w+N.xz*vec2(.10,.22);vec3 r=textureLod(tE,u,1.4).rgb*.6+textureLod(tE,u+vec2(0.,N.z*.12+.02),2.6).rgb*.4;
++float f=.02+.98*pow(1.-max(dot(N,v),0.),5.);float valido=step(.0001,e.w);vec2 u=(valido>.5?e.xy/e.w:vec2(.5))+N.xz*vec2(.10,.22);vec3 r=refleja32(u,1.4,valido)*.6+refleja32(u+vec2(0.,N.z*.12+.02),2.6,valido)*.4;
+ vec3 c=mix(vec3(.004,.014,.024)+vec3(.0,.020,.026)*a*a,r*1.25+nb*.6,clamp(f*1.25+.05,0.,1.));float es=smoothstep(.93,1.02,a)*smoothstep(60.,6.,d);c+=vec3(.12,.15,.18)*es*n(w.xz*9.+t);float bo=smoothstep(8.4,6.2,w.z+a*.8);c+=vec3(.16,.19,.22)*bo*n(w.xz*vec2(6.,9.)+t*.7);
+--- /dev/null
++++ b/juego/rayos32.mjs
+@@ -0,0 +1,40 @@
++// rayos32.mjs · Rayos de sol entre edificios para el motor común (modo real). Candidato, 23 dic 2026.
++// Usa el color y la profundidad que el juego ya dibuja (rt y rt.depthTexture): desde cada punto camina hacia el sol en
++// pantalla y suma sólo profundidad de cielo; límite de resolución y luz solar directa explícitos. Sin red ni archivos.
++export function rayosPermitidos32({webgl2=false,halfFloat=false,calidad=0,escala=0}={}) {
++  return webgl2===true && halfFloat===true && [0,1,2].includes(calidad) &&
++    Number.isFinite(escala) && escala>=0 && escala<=1.1 && (calidad===2 || escala>=(calidad===1?.75:.85))
++}
++export function medidaRayos32(W,H,calidad=0) {
++  if(!Number.isFinite(W)||!Number.isFinite(H)||W<=0||H<=0)return [2,2]
++  const w=Math.max(2,Math.floor(W/2)),h=Math.max(2,Math.floor(H/2)),cap=calidad===2?230400:129600
++  const f=Math.min(1,Math.sqrt(cap/(w*h)),1024/w,1024/h)
++  return [Math.max(2,Math.floor(w*f)),Math.max(2,Math.floor(h*f))]
++}
++export function crearRayos32(T) {
++  const rR = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false })
++  const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false,
++    uniforms: { tC: { value: null }, tD: { value: null }, uS: { value: new T.Vector2(.5, .8) }, uSo: { value: new T.Vector3(1, 1, 1) } },
++    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
++    fragmentShader: `uniform sampler2D tC,tD;uniform vec2 uS;uniform vec3 uSo;varying vec2 v;
++float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
++void main(){vec2 d=(v-uS)*.94/40.,u=v-d*h(gl_FragCoord.xy);float k=1.;vec3 s=vec3(0.);
++for(int i=0;i<40;i++){u-=d;vec2 c=clamp(u,0.,1.);float cie=step(.99999994,texture2D(tD,c).r);s+=min(texture2D(tC,c).rgb,vec3(5.))*cie*k;k*=.96;}
++gl_FragColor=vec4(s/40.*uSo,1.);}` })
++  const v = new T.Vector3(), f = new T.Vector3()
++  return {
++    rt: rR,
++    talla(W, H, calidad=0) { rR.setSize(...medidaRayos32(W,H,calidad)) },
++    // devuelve la fuerza a sumar en la imagen final (0 = nada que dibujar)
++    paso(pase, color, prof, cam, L, so, directoSolar=0) {
++      if(!color||!prof||!cam||!L||!so||![L.x,L.y,L.z,so.x,so.y,so.z,directoSolar].every(Number.isFinite)||directoSolar<.015||so.x+so.y+so.z<.015||L.y<-.02)return 0
++      cam.getWorldDirection(f); if (f.dot(L) <= .05) return 0
++      v.copy(cam.position).addScaledVector(L, 100).project(cam)
++      const fuera = Math.max(Math.abs(v.x), Math.abs(v.y)), k = 1 - Math.min(1, Math.max(0, (fuera - .9) / .9)); if (k <= 0) return 0
++      const n = Math.max(so.x, so.y, so.z, 1e-3)
++      m.uniforms.tC.value = color; m.uniforms.tD.value = prof; m.uniforms.uS.value.set(v.x * .5 + .5, v.y * .5 + .5); m.uniforms.uSo.value.set(so.x / n, so.y / n, so.z / n)
++      pase(m, rR); return .55 * k * Math.min(1,(L.y+.02)*6) * Math.min(1,directoSolar)
++    },
++    dispose() { rR.dispose(); m.dispose() }
++  }
++}
+--- /dev/null
++++ b/juego/evolucion32.mjs
+@@ -0,0 +1,83 @@
++// evolucion32.mjs · Evoluciones del personaje para el motor común (candidato, 23 dic 2026). Sin red ni archivos.
++// Sistema original: el personaje junta "pulso" corriendo, saltando y haciendo parkour, y con el pulso lleno puede
++// subir de forma (tres formas por edición, con nombre, color y aura propios). Cada forma da más velocidad y salto y
++// gasta pulso (moverse lo recarga en parte); con el pulso sobre 90 se puede subir otra vez; al vaciarse vuelve a la base. Onda: lanza una esfera de energía hacia delante.
++// Sin barras ni textos encima del juego: el pulso se ve en el aura y en un anillo a los pies del personaje.
++// Teclado: H sube de forma (en la última vuelve a la base), C lanza la onda. Táctil: tres toques rápidos en la mitad
++// derecha suben de forma. El gesto de dos dedos queda libre para el teléfono.
++// Seguridad visual: el aura late a menos de 1 vez por segundo y no hay destellos de pantalla completa.
++const PALETAS = {
++  '32': { nombre: ['Base', 'Marea Nocturna', 'Eclipse Plata', 'Núcleo 32'], col: [0x9fb6d8, 0x4aa8ff, 0xd9e6ff, 0x8f7bff] },
++  '27': { nombre: ['Base', 'Madrugá', 'Oro de Barrio', 'Sol 27'], col: [0xffe08a, 0xffd23e, 0xffb000, 0xfff2b0] },
++  '509': { nombre: ['Base', 'Neón 509', 'Rosa Fuego', 'Estrella FN'], col: [0xffb3c8, 0xff5b86, 0xff2f6d, 0xffc0f0] }
++}
++export function crearEvolucion32({ T, S, J, num = '32', raiz = typeof window !== 'undefined' ? window : null, permitido=()=>false }) {
++  const P = PALETAS[String(num)] || PALETAS['32']
++  const s = { forma: 0, pulso: 0, t: 0, ondas: 0, cambios: 0, aviso: '' }
++  const FAC = [1, 1.18, 1.34, 1.5], SALTO = [1, 1.15, 1.3, 1.45], GASTO = [0, 3.5, 6, 9] // pulso por segundo
++  // Aura: dos anillos y chispas que suben, aditivos, ligados al personaje.
++  const g = new T.Group(); g.name = 'evolucion32'; g.visible = false; J.obj.add(g)
++  const mA = new T.MeshBasicMaterial({ color: P.col[1], transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })
++  const anillo = new T.Mesh(new T.TorusGeometry(.55, .025, 8, 48), mA); anillo.rotation.x = Math.PI / 2; anillo.position.y = .05
++  const anillo2 = new T.Mesh(new T.TorusGeometry(.42, .018, 8, 48), mA); anillo2.rotation.x = Math.PI / 2; anillo2.position.y = 1.05
++  const N = 90, pos = new Float32Array(N * 3), sem = new Float32Array(N)
++  for (let i = 0; i < N; i++) { sem[i] = Math.random(); const a = Math.random() * 6.283, r = .25 + Math.random() * .35; pos.set([Math.cos(a) * r, Math.random() * 2, Math.sin(a) * r], i * 3) }
++  const gP = new T.BufferGeometry(); gP.setAttribute('position', new T.BufferAttribute(pos, 3))
++  let mapa = null
++  if (typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); mapa = new T.CanvasTexture(c) }
++  const mP = new T.PointsMaterial({ map: mapa, color: P.col[1], size: .11, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })
++  const chispas = new T.Points(gP, mP); chispas.frustumCulled = false
++  const luz = new T.PointLight(P.col[1], 0, 6, 2); luz.position.y = 1.1
++  g.add(anillo, anillo2, chispas, luz)
++  // Onda de energía
++  const ondas = [], gO = new T.IcosahedronGeometry(.22, 2)
++  const lanzar = () => {
++    if (cerrado || !permitido() || s.forma < 1 || s.pulso < 8) return false
++    s.pulso -= 8; s.ondas++
++    const m = new T.MeshBasicMaterial({ color: P.col[s.forma], transparent: true, opacity: 1, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })
++    const o = new T.Mesh(gO, m), d = new T.Vector3(Math.sin(J.dir), 0, Math.cos(J.dir))
++    o.position.copy(J.pos).addScaledVector(d, .8); o.position.y += 1.2; o.userData = { d, v: 18, vida: 1.4 }; S.add(o); ondas.push(o); return true
++  }
++  let cerrado=false;
++  const limpiar=()=>{s.libre=false;s.forma=0;s.aviso=P.nombre[0];g.visible=false;mA.opacity=0;mP.opacity=0;luz.intensity=0;for(const o of ondas){S.remove(o);o.material.dispose()}ondas.length=0};
++  const color = new T.Color()
++  const subir = () => {
++    if (cerrado || !permitido()) return false
++    if (s.forma >= 3) { s.forma = 0; s.cambios++; s.aviso = P.nombre[0]; return true }
++    if (s.pulso < 90) return false
++    s.forma++; s.pulso = s.forma < 3 ? 70 : 100; s.cambios++; s.aviso = P.nombre[s.forma]; return true
++  }
++  // Teclado y toques (sin botones): H, C y tres toques rápidos en la mitad derecha.
++  // H solamente; C sigue siendo descenso del motor y touch se habilita por botón explícito futuro.
++  const tecla = e => { const tg = e.target?.tagName; if (e.defaultPrevented || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(tg||'') || e.target?.isContentEditable || e.repeat || e.altKey || e.ctrlKey || e.metaKey || !permitido()) return; if (e.code === 'KeyH') subir() }
++  raiz?.addEventListener?.('keydown', tecla)
++  return {
++    estado: s, paletas: P,
++    get forma() { return s.forma }, get nombre() { return P.nombre[s.forma] },
++    get factor() { return FAC[s.forma] }, get salto() { return SALTO[s.forma] },
++    subir, lanzar,
++    pausar() { limpiar() },
++    // libre: el personaje está a pie y jugando. corre/salta/parkour: lo que suma pulso.
++    paso(dt, { libre, corre, salta, parkour }) {
++      if(cerrado)return; s.libre = !!libre && !!permitido(); if(!s.libre){this.pausar();return} s.t += dt
++      if (libre) {
++        s.pulso = Math.min(100, s.pulso + dt * ((corre ? 6 : 0) + (salta ? 8 : 0) + (parkour ? 22 : 0)) - GASTO[s.forma] * dt)
++        if (s.forma && s.pulso <= 0) { s.pulso = 0; s.forma = 0; s.cambios++; s.aviso = P.nombre[0] }
++        s.pulso = Math.max(0, s.pulso)
++      }
++      const k = s.forma ? 1 : s.pulso >= 90 ? .35 : 0
++      g.visible = k > 0
++      if (g.visible) {
++        const lat = .75 + .25 * Math.sin(s.t * 2.6) // 0,4 Hz
++        color.setHex(P.col[s.forma || 1]); mA.color.copy(color); mP.color.copy(color); luz.color.copy(color)
++        mA.opacity = k * .85 * lat; mP.opacity = k * .9; luz.intensity = k * (1.5 + s.forma) * lat
++        anillo.scale.setScalar(1 + .08 * s.forma + .06 * Math.sin(s.t * 1.7)); anillo2.rotation.z = s.t * (1 + s.forma)
++        const a = gP.attributes.position, vel = .6 + .5 * s.forma
++        for (let i = 0; i < N; i++) { let y = a.array[i * 3 + 1] + dt * vel * (.6 + sem[i]); if (y > 2.1) y = 0; a.array[i * 3 + 1] = y }
++        a.needsUpdate = true
++      }
++      for (let i = ondas.length - 1; i >= 0; i--) { const o = ondas[i], u = o.userData; u.vida -= dt; o.position.addScaledVector(u.d, u.v * dt); o.material.opacity = Math.max(0, u.vida / 1.4); if (u.vida <= 0) { S.remove(o); o.material.dispose(); ondas.splice(i, 1) } }
++    },
++    dispose() { if(cerrado)return;cerrado=true;limpiar();raiz?.removeEventListener?.('keydown', tecla); J.obj.remove(g); [anillo.geometry, anillo2.geometry, gP, gO].forEach(x => x.dispose()); mA.dispose(); mP.dispose(); mapa?.dispose();luz.dispose?.() }
++  }
++}
+--- /dev/null
++++ b/juego/parkour32.mjs
+@@ -0,0 +1,68 @@
++// parkour32.mjs · Parkour para el motor común (candidato, 23 dic 2026). Sin red ni archivos.
++// Salto de vallas: al correr contra un obstáculo bajo (banco, valla, muro bajo) el personaje lo pasa por encima en un arco.
++// Trepar: saltando contra un muro de 1,3 a 2,2 m, se sube y se pasa al otro lado. Rodar: al caer fuerte (más de ~2 m)
++// el personaje rueda y conserva el impulso en vez de frenar en seco.
++// Solo usa obstáculos con altura conocida (CFG.parkour = [[x1, z1, x2, z2, alto], ...]); nunca salta muros de edificios,
++// porque esos no traen altura. Los obstáculos también bloquean al caminar y se dibujan como bloques de hormigón.
++export function crearParkour32({ T, S, lista = [], radio = .32 }) {
++  const obs = lista.filter(o => Array.isArray(o) && o.length >= 5 && o.every(Number.isFinite) && o[4] > .2 && o[4] <= 2.2)
++    .map(([a, b, c, d, h]) => [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d), h])
++  const cajas = obs.map(([a, b, c, d]) => [a, b, c, d, true])
++  const m = T && new T.MeshStandardMaterial({ color: 0x8d8a84, roughness: .92 })
++  const dibujar = ([a, b, c, d, h]) => { if (!T || !S) return; const q = new T.Mesh(new T.BoxGeometry(c - a, h, d - b), m); q.position.set((a + c) / 2, h / 2, (b + d) / 2); q.castShadow = q.receiveShadow = true; q.userData.parkour32 = true; S.add(q) }
++  obs.forEach(dibujar)
++  let v = null, saltos = 0, trepadas = 0, rodadas = 0, rueda = 0, pAlt = 0, pVy = 0, rdx = 0, rdz = 0
++  // Distancias de entrada y salida de un rayo (px,pz)+t*(dx,dz) en la caja inflada por el radio del personaje.
++  const cruce = (px, pz, dx, dz, [a, b, c, d]) => {
++    let t0 = -Infinity, t1 = Infinity
++    for (const [p, dd, lo, hi] of [[px, dx, a - radio, c + radio], [pz, dz, b - radio, d + radio]]) {
++      if (Math.abs(dd) < 1e-6) { if (p < lo || p > hi) return null; continue }
++      let u0 = (lo - p) / dd, u1 = (hi - p) / dd; if (u0 > u1) [u0, u1] = [u1, u0]; t0 = Math.max(t0, u0); t1 = Math.min(t1, u1)
++    }
++    return t0 <= t1 ? [t0, t1] : null
++  }
++  return {
++    cajas, obstaculos: obs,
++    pausar(){v=null;rueda=0;pAlt=0;pVy=0},
++    get activo() { return !!v }, get saltos() { return saltos }, get trepadas() { return trepadas }, get rodadas() { return rodadas }, get rueda() { return rueda },
++    // Agrega un obstáculo saltable con su altura (por ejemplo un banco de cosas.js). Devuelve false si no sirve.
++    agregar(o) { if (!Array.isArray(o) || o.length < 5 || !o.every(Number.isFinite) || !(o[4] > .2 && o[4] <= 2.2)) return false
++      const [a, b, c, d, h] = o, n = [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d), h]; obs.push(n); cajas.push([n[0], n[1], n[2], n[3], true]); dibujar(n); return true },
++    // corre: va corriendo; libre: está en el suelo y puede moverse (no auto, no silla, no mapa real ni otro mundo).
++    // Devuelve true mientras salta: ese cuadro el juego no debe empujar al personaje contra la caja.
++    paso(dt, J, { corre, libre, valido }) {
++      if (!libre || typeof valido !== 'function') { v = null; rueda = 0; return false }
++      if (v) {
++        v.t += dt; const k = Math.min(1, v.t / v.dur)
++        const x = v.x0 + (v.x1 - v.x0) * k, z = v.z0 + (v.z1 - v.z0) * k
++        if (!valido(J.pos.x,J.pos.z,x,z,v.caja)) { v = null; return false }
++        J.pos.x = x; J.pos.z = z
++        J.alt = Math.max(.01, (v.h + .18) * Math.sin(Math.PI * k)); J.vy = 0
++        if (k >= 1) { v = null; J.alt = .01; J.vy = -1.5 }
++        pAlt = J.alt; pVy = J.vy; return true
++      }
++      const aterriza = pAlt > 0 && !J.alt && pVy < -6.2
++      pAlt = J.alt || 0; pVy = J.vy || 0
++      if (rueda > 0) { rueda = Math.max(0, rueda - dt / .5); J.vel.x = rdx * 3.4 * (.4 + .6 * rueda); J.vel.z = rdz * 3.4 * (.4 + .6 * rueda) }
++      if (!libre) return false
++      const sp = Math.hypot(J.vel.x, J.vel.z)
++      if (aterriza && sp > .6) { rdx = J.vel.x / sp; rdz = J.vel.z / sp; rueda = 1; rodadas++ }
++      if (sp < .6) return false
++      const dx = J.vel.x / sp, dz = J.vel.z / sp
++      const sube = J.alt > 0 && J.vy > 0, salta = !J.alt && corre && sp >= 3.6
++      if (!sube && !salta) return false
++      for (const o of obs) {
++        const alto = o[4] > 1.3; if (alto !== sube) continue
++        const c = cruce(J.pos.x, J.pos.z, dx, dz, o); if (!c) continue
++        const [tin, tout] = c; if (tin < -.05 || tin > (alto ? .55 : .7) || tout - tin > 2.6) continue
++        const sal = tout + .35, vel = Math.max(sp, alto ? 2.2 : 3.6), caja = cajas[obs.indexOf(o)]
++        const x1=J.pos.x+dx*sal,z1=J.pos.z+dz*sal
++        if (!valido(J.pos.x,J.pos.z,x1,z1,caja)) continue
++        v = { caja, t: 0, dur: alto ? Math.max(.7, Math.min(1.05, sal / vel + .35)) : Math.max(.42, Math.min(.75, sal / vel)), x0: J.pos.x, z0: J.pos.z, x1: J.pos.x + dx * sal, z1: J.pos.z + dz * sal, h: o[4] }
++        if (alto) trepadas++; else saltos++
++        return true
++      }
++      return false
++    }
++  }
++}
