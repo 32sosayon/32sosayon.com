@@ -88,7 +88,7 @@ jobs:
            shutil.copyfile(qa/'integrada32'/n,(q if n=='mar32.mjs' else qa)/n)
           print('Exactitud 3 ediciones confirmada')
           PYTHON
-          python aplicar.py recipe.json qa /tmp/app32-stage qa-run
+          python3 aplicar.py recipe.json qa /tmp/app32-stage qa-run
           for n in 32 27 509; do
             for f in juego.js sistema.js mar32.mjs touch32.mjs telefono-mano32.mjs; do node --input-type=module --check < /tmp/app32-stage/$n/juego/$f; done
           done
