@@ -67,13 +67,27 @@ function transform(n){if(n.matrix)return new Float32Array(n.matrix);const [x,y,z
 function compile(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
 function setupShader(){shader=gl.createProgram();gl.attachShader(shader,compile(gl.VERTEX_SHADER,`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNorm;layout(location=2) in vec2 aUV;uniform mat4 uModel,uVP;out vec3 vP,vN;out vec2 vUV;void main(){vec4 p=uModel*vec4(aPos,1.);vP=p.xyz;vN=normalize(transpose(inverse(mat3(uModel)))*aNorm);vUV=aUV;gl_Position=uVP*p;}`));gl.attachShader(shader,compile(gl.FRAGMENT_SHADER,`#version 300 es
-precision highp float;in vec3 vP,vN;in vec2 vUV;uniform sampler2D uTex;uniform vec3 uBase,uEmit,uEye;out vec4 frag;void main(){float z=clamp(round((vP.z-10.)/16.)*16.+10.,-38.,42.);float x=3.7+mix(8.16,23.328,clamp((z+48.)/96.,0.,1.));vec3 l=vec3(x,5.9,z)-vP;float d=length(l);float diff=max(.05,dot(normalize(vN),normalize(l)));vec3 light=vec3(.24,.29,.34)+vec3(1.0,.65,.34)*diff*4.3/(1.+.13*d*d);vec3 c=texture(uTex,vUV).rgb*uBase*light+uEmit;vec3 N=normalize(vN);
-if(N.y>.85 && vP.y<1.0){
- vec3 V=normalize(uEye-vP);
- float shine=max(0.,dot(reflect(-normalize(l),N),V));
- float grazing=1.-clamp(dot(N,V),0.,1.);
- c+=vec3(1.,.65,.34)*pow(shine,24.)*(.12+.88*grazing*grazing)/(1.+.035*d*d);
+precision highp float;in vec3 vP,vN;in vec2 vUV;uniform sampler2D uTex;uniform vec3 uBase,uEmit,uEye;out vec4 frag;vec3 lamp(float z,vec3 N,vec3 V,vec3 base,float wet){
+ float x=3.7+mix(8.16,23.328,clamp((z+48.)/96.,0.,1.));
+ vec3 delta=vec3(x,5.9,z)-vP;
+ float r2=max(dot(delta,delta),.0001);
+ vec3 L=delta*inversesqrt(r2);
+ float nl=max(dot(N,L),0.);
+ float edge=1.-smoothstep(10.,16.,abs(delta.z));
+ float spec=0.;
+ if(wet>0. && nl>0.){
+  float rv=max(dot(reflect(-L,N),V),0.);
+  spec=wet*pow(rv,24.)/(1.+.035*r2);
+ }
+ return vec3(1.,.65,.34)*edge*(base*nl*4.3/(1.+.13*r2)+spec);
 }
+void main(){
+ vec3 N=normalize(vN),V=normalize(uEye-vP);
+ vec3 base=texture(uTex,vUV).rgb*uBase;
+ float grazing=1.-clamp(dot(N,V),0.,1.);
+ float wet=smoothstep(.85,.97,N.y)*(1.-smoothstep(.7,1.,vP.y))*(.12+.88*grazing*grazing);
+ float z=clamp(floor((vP.z+38.)/16.)*16.-38.,-38.,26.);
+ vec3 c=base*vec3(.24,.29,.34)+uEmit+lamp(z,N,V,base,wet)+lamp(z+16.,N,V,base,wet);
 c=pow(c/(c+vec3(.64)),vec3(1./2.2));float fog=1.-exp(-.014*length(uEye-vP));frag=vec4(mix(c,vec3(.031,.043,.061),fog),1.);}`));gl.linkProgram(shader);if(!gl.getProgramParameter(shader,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shader));gl.useProgram(shader);for(const key of ['uModel','uVP','uTex','uBase','uEmit','uEye'])uni[key]=gl.getUniformLocation(shader,key);gl.uniform1i(uni.uTex,0);white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE)}
 async function checked(url,hash){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(url+' HTTP '+r.status);const a=await r.arrayBuffer();if(!crypto.subtle)throw Error('se requiere localhost HTTP o HTTPS seguro para verificar SHA256');const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',a))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!==hash)throw Error('SHA256 no coincide: '+url);return a}
 function attrib(data,n,loc){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)}
