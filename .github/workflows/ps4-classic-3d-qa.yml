@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 03f523409eff330ef9942c36c7cd24f1ba8b9291
+          ref: 7569ac5c51e046b05c2b88e4bbd183de29250e5b
           path: candidato
           sparse-checkout: coordination/candidatos
           persist-credentials: false
@@ -58,12 +58,12 @@ jobs:
         shell: bash
         run: |
           set -eu
-          cp candidato/coordination/candidatos/qa-world.cjs qa-world.cjs
-          node --check qa-world.cjs
+          cp candidato/coordination/candidatos/qa-world-screenshot.cjs qa-world-screenshot.cjs
+          node --check qa-world-screenshot.cjs
           python3 -m http.server 8957 --bind 127.0.0.1 --directory /tmp/classicqa >/tmp/qa-classic.log 2>&1 &
           pid=$!
           trap 'kill $pid || true' EXIT
-          node qa-world.cjs /tmp/classicqa /tmp/classic-artifact http://127.0.0.1:8957
+          node qa-world-screenshot.cjs /tmp/classicqa /tmp/classic-artifact http://127.0.0.1:8957
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ps4-classico3d-candidato
