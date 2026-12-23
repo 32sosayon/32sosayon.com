@@ -248,18 +248,23 @@ def chat_once(args, messages: list[dict[str, str]]) -> tuple[str, str]:
     return reply, "colab"
 
 
+def remote_opt_in(args) -> bool:
+    return args.backend in ('colab', 'bridge') or (args.backend == 'auto' and args.permitir_colab)
+
+
 def command_health(args) -> int:
     runtime = read_runtime()
     local_ok = local_health(args.ollama_url)
     colab_url = None
     colab = None
     colab_error = None
-    try:
-        colab_url = resolve_colab_url(args.url)
-        if colab_url:
-            colab = bridge_health(colab_url)
-    except ApiError as exc:
-        colab_error = str(exc)
+    if remote_opt_in(args):
+        try:
+            colab_url = resolve_colab_url(args.url)
+            if colab_url:
+                colab = bridge_health(colab_url)
+        except ApiError as exc:
+            colab_error = str(exc)
 
     result = {
         "local": {
@@ -268,6 +273,7 @@ def command_health(args) -> int:
             "model": args.model,
         },
         "colab": {
+            "consultado": remote_opt_in(args),
             "configurado": bool(colab_url),
             "health": bool(colab),
             "error": colab_error,
@@ -335,6 +341,8 @@ def command_chat(args) -> int:
 
 
 def command_dev(args) -> int:
+    if not remote_opt_in(args):
+        raise ApiError("El desarrollo remoto está desactivado. Elige explícitamente --backend colab o bridge si lo necesitas.")
     url = resolve_colab_url(args.url)
     if not url:
         raise ApiError(
@@ -381,7 +389,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--backend",
         choices=["auto", "local", "colab", "bridge"],
-        default=os.environ.get("SOSAYON_BACKEND", "auto"),
+        default="auto",
     )
     parser.add_argument("--url", help="URL HTTPS del puente Colab elegido por el usuario")
     parser.add_argument("--permitir-colab", action="store_true", help="En auto, permite enviar solo el pedido actual al puente Colab.")
@@ -391,6 +399,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-v", "--verbose", action="store_true")
 
     sub = parser.add_subparsers(dest="command", required=True)
+
+    from deskdive_local import add_parser as add_desktop_parser
+    add_desktop_parser(sub)
 
     health = sub.add_parser("health", help="Comprueba IA local y puente Colab")
     health.set_defaults(func=command_health)
