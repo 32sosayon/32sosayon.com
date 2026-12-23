@@ -1,0 +1,7 @@
+# Contrato de integración del evento musical (reserva de trabajo)
+El código actual de los tres juegos tiene `let concierto=null` y la app Conciertos condicional. Este puente NO crea evento, música, escena ni artista. Espera el proveedor de escena real de Claude.
+- `listo`: true sólo si assets, escena y montaje reales están disponibles. `activo`: true sólo durante evento real; debe volver false al restaurar mapa y estado.
+- `proximo()`: timestamp confirmado o null, `programa`: pares nombre/duración autorizados, `pistas()`: true sólo con música autorizada disponible. No anunciar cada hora ni catálogo que no existe.
+- `empezar({origen,signal})`: resolve tras activación; respeta cancelación; evita recrear mapa y UI. `terminar()`: idempotente; libera timers/escena/audio y restaura cámara, radio, posición y movimiento. Prohibir viajar o iniciar evento mientras escena no compatible.
+- Anclas de futura integración: juego.js crear puente en lugar de variable null, registrar proveedor real cuando esté listo; apps32.mjs registrar Conciertos solo si listo/activo, actualizar al próximo inicio de teléfono, sin overlay nuevo; mando.concierto await resultado y cerrar teléfono sólo en inicio exitoso, nunca si fallo. Si activo pierde listo, permitir Salir. Sin timer automático. Conservar estado/camera/portadas/identidad; no extraer audio, ni copiar concierto/avatares de Fortnite.
+- Test solo fixture, no ejecución de concierto real; no incorporar a main hasta provider de Claude y QA de escena dentro del juego.
