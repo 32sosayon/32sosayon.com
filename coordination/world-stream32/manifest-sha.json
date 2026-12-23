@@ -1,0 +1,11 @@
+{
+  "source-stream32.mjs": "2c568fdc1a625a051aa97de504200cab14f9b58e912ac3a6f24bb5c67d8ff951",
+  "manifest-authored.json": "7a9efc1cfbb60097a93dd7afba877516ecefb121bab84466b6840809371ee0dc",
+  "test-stream32.mjs": "ff4787304e17d13816aef84433df9b7fd243706cbf8251f85e8bd7c305e6e349",
+  "verify_geometry.py": "377e38eddcfededb79cacca167a379f0ff3e9f225509a0dd164938c76c1d7281",
+  "README.md": "d00d7b867c719eb4cc815626ef24d60d09a104d7608d38033d7fee0208727792",
+  "verified/anchors-references.json": "ac7d99ec60379cf54654d72f5ee02a0062a7372c35467b12a6528a7a4eb1902f",
+  "verified/32-mundo.json": "8f7b2402d20c3cc06417b6e1d8503b6eeb4239fc75b91fd828583490d51d3530",
+  "verified/27-mundo.json": "75434ef0948bce1f5322229bc0be46540375d52f7346682c74f464e073a08ff2",
+  "verified/509-mundo.json": "0d59da2c9a515499fbf5046ab170174d6ffd9872d02b70c42b5e452d5b48f948"
+}
