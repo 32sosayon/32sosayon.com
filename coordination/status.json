@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:51:59.347Z",
+  "updated_at": "2026-12-23T04:52:16.375Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -189,8 +189,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "Señal 27 · luz ambiental hemisférica y niebla nocturna",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T04:51:59.347Z"
+      "state": "done",
+      "updated_at": "2026-12-23T04:52:16.375Z",
+      "evidence": "2d3c0e8b0856aae66b587898e979e7ce107432f7 · GLES3 y sintaxis OK, pendiente prueba visual"
     }
   ],
   "next": [
