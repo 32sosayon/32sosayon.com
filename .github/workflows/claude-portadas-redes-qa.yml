@@ -75,7 +75,7 @@ jobs:
               if(await p.evaluate(()=>window.listo!==1))throw Error(id+' failed load');
               await p.locator('#lug button:not(#portada-pausa32)').first().click();
               await p.waitForFunction(()=>window.estado().modo==='juego',{}, {timeout:10000});
-              const orig=await p.evaluate(()=>({j:window.J.pos.toArray(),c:window.C.pos.toArray(),a:window.J.enAuto}));
+              const orig=await p.evaluate(()=>{window.avanza(.016);return {j:window.J.pos.toArray(),c:window.C.pos.toArray(),a:window.J.enAuto,dir:window.C.dir}});
               await p.evaluate(()=>window.M32.sis.telefono());
               const tel=p.locator('#tel');
               await tel.getByRole('button',{name:'YouTube',exact:true}).click();
@@ -102,9 +102,9 @@ jobs:
               await p.waitForFunction(()=>window.estado().modo==='juego',{}, {timeout:12000});
               await p.evaluate(()=>window.M32.sis.telefono('portadas32'));
               await tel.getByRole('button',{name:'Regresar a mi punto anterior',exact:true}).click();
-              const ret=await p.evaluate(()=>({j:window.J.pos.toArray(),c:window.C.pos.toArray(),a:window.J.enAuto,open:window.M32.sis.abierto}));
+              const ret=await p.evaluate(()=>{window.avanza(.016);return {j:window.J.pos.toArray(),c:window.C.pos.toArray(),a:window.J.enAuto,dir:window.C.dir,open:window.M32.sis.abierto}});
               const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
-              if(ret.open||ret.a!==orig.a||dist(ret.j,orig.j)>.3||dist(ret.c,orig.c)>.3||errors.length)throw Error('return state '+id+' '+JSON.stringify({orig,ret,errors}));
+              if(ret.open||ret.a!==orig.a||Math.abs(ret.dir-orig.dir)>.01||dist(ret.j,orig.j)>.3||dist(ret.c,orig.c)>.3||errors.length)throw Error('return state '+id+' '+JSON.stringify({orig,ret,errors}));
               console.log(id,'PORTADAS',{n,returned:true,official:true,errors});
               await p.close();
             }
