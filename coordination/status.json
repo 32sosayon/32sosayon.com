@@ -264,6 +264,14 @@
       "task": "Evolucion32: pulso, tres formas originales por edición con aura, velocidad, salto y onda; teclado H/C y tres toques. Probado en el juego completo de las tres ediciones. Sigue: jefe rival y asalto.",
       "updated_at": "2026-12-23T15:35:00Z",
       "evidence": "coordination/candidates/evolucion32-20261223"
+    },
+    {
+      "agent": "claude",
+      "area": "mecanicas",
+      "state": "candidate",
+      "task": "Rayos32, parkour32 y evolucion32 adaptados a main 6086123 con aplicador por anclas (sirve también en 7a8ef7f). Parkour y evoluciones probados de nuevo en el juego completo de las tres ediciones: PASAN. Rayos: carga sin errores, efecto solo en modo mapa real (pendiente en equipo real).",
+      "updated_at": "2026-12-23T18:20:00Z",
+      "evidence": "coordination/candidates/motor32-aplicar-6086123"
     }
   ],
   "next": [
