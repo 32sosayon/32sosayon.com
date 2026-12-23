@@ -1,0 +1,9 @@
+# Motor32 — prioridad de calidad visual (2026-12-23 14:23 UTC)
+
+Decisión vigente: el usuario rechazó ambas presentaciones de Sueño32 (figuras y ciudad estilizada). NO integrar ni publicar esos prototipos. Conservar su lógica aislada como referencia, no como resultado artístico. No rediseñar las portadas, páginas, Pulso ni identidad de cada artista. Mantener arranque directo 3D, sin selector 2D. Trabajar en la escena existente con materiales, sombras, iluminación y animación contextual; comparar capturas del motor real y no prometer calidad AAA sin prueba.
+
+- Último código Claude común juego `0f8727b16df434c11267afb1569c98af81965c88`, sistema `41f634d3aba81550c9464abdc4cb69f65021305e`, real `592e84448081437aeffb2a1b7d148c347979a8fd`. 27/FN públicos ya sirven los módulos exactos; .com aún tiene módulos viejos. Respetar los trabajos nuevos de Claude y del otro ChatGPT.
+- Directo `ac4fc1fd9df5518139db396e7b00e097ba79acab`: run 51352816458 3/3 real Chromium PASS, conserva cine solo `?cine=1`; pendiente clásico y publicación autorizada.
+- Optimización vida (sección render-only, sin cambiar simulación): run 51354194802 PASS, en tres cuadros reales de Santiago, 738028–751022 triángulos enviados menos en total principal+espejo, comparación exacta de píxeles, 0 errores, matrices/IDs/atributos intactos. Main ejemplo 912548→543534. Falta movimiento/switches y combinación, no equivale a FPS o PS4 físico.
+- Lente ChatGPT normal pasó .com; GunSosa detectó una diferencia en efecto surreal. No integrar hasta preservar y verificar las tres variantes. Pinos FN anterior QA51343185407 PASS; rebase nuevo debe probarse. Teléfono: corregir CSS `#tel[hidden]` pointer-events, sin estilo nuevo.
+- Claude trabaja conciertos; ver `coordination/EVENTOS-MUSICALES-REFERENCIAS-20261223.md`. No duplicar; mantener referencias musicales únicamente como dirección original. No compras ni nuevos cobros.
