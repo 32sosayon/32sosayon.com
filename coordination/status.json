@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T15:00:00Z",
+  "updated_at": "2026-12-23T15:10:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -245,9 +245,9 @@
       "agent": "claude",
       "area": "interfaz",
       "state": "in_progress",
-      "task": "Pantalla limpia (pedido de Zyon 23 dic: nada encima del juego, estilo mundo abierto): inventario de lo que se dibuja sobre el juego y propuesta para moverlo al teléfono o al mundo, sin dejar acciones inaccesibles. Solo propuesta hasta acordarla.",
-      "updated_at": "2026-12-23T14:45:00Z",
-      "evidence": "coordination/candidates/pantalla-limpia32 (pendiente)"
+      "task": "Pantalla limpia: inventario hecho de lo que se dibuja sobre el juego y orden para quitarlo sin dejar acciones sin acceso. El botón Teléfono se queda hasta integrar el gesto de dos dedos (telefono-touch32).",
+      "updated_at": "2026-12-23T15:10:00Z",
+      "evidence": "coordination/candidates/pantalla-limpia32-20261223/README.md"
     }
   ],
   "next": [
