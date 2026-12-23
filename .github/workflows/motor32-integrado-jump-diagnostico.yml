@@ -1,0 +1,185 @@
+name: QA integrado Motor32 · mecánicas y realismo
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/motor32-integrado-jump-diagnostico.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 4095d84191744aef24131884af205af23303e86f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 0b1b9e44eca134543b8f4108d2f92881019e1491
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9dfd07b3f156cc6366a02c6d8e64eed131edae5f
+          path: integrado
+          sparse-checkout: coordination/candidatos/motor32-integrado-candidato.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact source hashes and immutable staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/motor32-integrado
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+            test "$(git -C qa/$n hash-object juego/sistema.js)" = 41f634d3aba81550c9464abdc4cb69f65021305e
+            test "$(git -C qa/$n hash-object juego/mar32.mjs)" = 89f5372c81536e554d7cc79ca7debba4e605191f
+            test "$(git -C qa/$n hash-object juego/touch32.mjs)" = fdb9460954954907409220fb44c8770be2d0256e
+            test "$(git -C qa/$n hash-object juego/telefono-mano32.mjs)" = e80f20cb2b0330cd7f31dde6418c87efa9a7ca1b
+            for f in mundos32.mjs cohete32.mjs marcianos32.mjs galaxia32.mjs espacio.js negocio32.mjs vallas32.mjs ia32.mjs charla32.mjs pantalla32.mjs; do test -s "qa/$n/juego/$f"; node --input-type=module --check < "qa/$n/juego/$f"; done
+            for f in juego.js sistema.js mar32.mjs touch32.mjs telefono-mano32.mjs; do node --input-type=module --check < "qa/$n/juego/$f"; done
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          test "$(git hash-object integrado/coordination/candidatos/motor32-integrado-candidato.json)" = dc93343a9eff99eda4bba3b9a152a986010812bc
+          python3 <<'STAGE'
+          import base64,gzip,hashlib,json,pathlib
+          m=json.loads(pathlib.Path('integrado/coordination/candidatos/motor32-integrado-candidato.json').read_text())
+          def blob(b):return hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()
+          assert m['schema']=='motor32.candidate.ab.v1' and m['combinedValidated'] is False
+          assert set(m['outputs'])=={'juego.js','vida.js','sistema.js'}
+          dest=pathlib.Path('candidato');dest.mkdir()
+          want={'juego.js':'c89a313be62d932416b45d018d15b1040d691237','vida.js':'570532b8ffcb72a9765d4a4b51b509932139256e','sistema.js':'34ad4b40f7058b0c030df38923de275918c53bdb'}
+          for id in ('32','27','509'):
+           for f,h in m['base'].items():assert blob(pathlib.Path('qa',id,'juego',f).read_bytes())==h
+          for f,v in m['outputs'].items():
+           b=gzip.decompress(base64.b64decode(v['gzipBase64'],validate=True))
+           assert len(b)==v['bytes'] and hashlib.sha256(b).hexdigest()==v['sha256'] and blob(b)==v['blob']==want[f]
+           (dest/f).write_bytes(b)
+          STAGE
+          for f in juego.js vida.js sistema.js; do node --input-type=module --check < "candidato/$f"; done
+          cat > qa-controles.cjs <<'QA_SCRIPT'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+          const out=process.argv[2]||'/tmp/parkour32',origin='http://127.0.0.1:8972',ids=['32','27','509'];fs.mkdirSync(out,{recursive:true});
+          const a="for(const n of ['pointerup','pointercancel','lostpointercapture'])",b='R.render(e ? esp.S : S, e ? esp.cam : cam);';let src=fs.readFileSync('candidato/juego.js','utf8');assert.equal(src.split(a).length,2);assert.equal(src.split(b).length,2);
+          src=src.replace(a,"window.__moveQA=()=>({mode:modo,pos:J.pos.toArray(),v:J.vel.toArray(),alt:J.alt||0,vy:J.vy||0,mira:[mira.y,mira.p],run:carreraTouch32,move:[toque.x,toque.y],dedos:dd.size,roles:[...dd.values()].map(x=>x.rol),phone:!!sis?.abierto,auto:!!J.enAuto,practice:practica32.cuenta,serie:practica32.serie});"+a).replace(b,b+"window.__moveRender={mode:modo,gl2:R.capabilities.isWebGL2,tri:R.info.render.triangles,frame:(window.__moveRender?.frame||0)+1};");
+          const speed=q=>Math.hypot(q.v[0],q.v[2]),dist=(a,b)=>Math.hypot(a.pos[0]-b.pos[0],a.pos[2]-b.pos[2]);
+          (async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});const all=[];
+          try{for(const id of ids){
+           const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'no-preference'}),errors=[],loads=[];
+           p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+           const relevant=u=>u.startsWith(origin+'/')&&!/favicon\.ico|\.map(?:\?|$)/.test(u);
+           p.on('response',r=>{if(relevant(r.url())&&r.status()>=400)loads.push(r.status()+' '+r.url())});p.on('requestfailed',r=>{if(relevant(r.url()))loads.push(r.url()+':'+r.failure()?.errorText)});
+           await p.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:src});for(const f of ['vida.js','sistema.js'])if(u===origin+'/'+id+'/juego/'+f)return r.fulfill({status:200,contentType:'text/javascript',body:fs.readFileSync('candidato/'+f,'utf8')});return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+           const get=()=>p.evaluate(()=>window.__moveQA()),advance=async(n=12)=>p.evaluate(n=>{for(let i=0;i<n;i++)window.avanza(.05)},n);
+           try{
+           await p.goto(origin+'/'+id+'/juego/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+           await p.waitForFunction(()=>window.__moveRender?.mode==='juego'&&window.__moveRender.gl2&&window.__moveRender.tri>100,null,{timeout:30000});
+           const inicial=await get();assert(!inicial.phone&&!inicial.auto&&inicial.mode==='juego');
+           const reset=()=>p.evaluate(q=>{J.pos.set(...q.pos);J.vel.set(0,0,0);J.alt=J.vy=0;M32.mira.y=q.mira[0];M32.mira.p=q.mira[1];window.avanza(.01)},inicial);
+           const jump=p.getByRole('button',{name:'Saltar',exact:true}),run=p.getByRole('button',{name:'Correr',exact:true});assert(await jump.isVisible()&&await run.isVisible());
+           // Measure on the actual map. Choose a direction that remains free under both speeds.
+           let keyResult=null;
+           for(const k of ['w','a','s','d']){
+            await reset();await p.keyboard.down(k);await advance(14);await p.keyboard.up(k);const walking=await get();
+            await reset();await p.keyboard.down('Shift');await p.keyboard.down(k);await advance(14);await p.keyboard.up(k);await p.keyboard.up('Shift');const running=await get();
+            if(dist(inicial,walking)>.45&&dist(inicial,running)>dist(inicial,walking)*1.6){keyResult={k,walk:dist(inicial,walking),run:dist(inicial,running),walkSpeed:speed(walking),runSpeed:speed(running)};break}
+           }assert(keyResult,'no free authored route for keyboard comparison');
+           // Running jump in the same free direction. Release inputs in air; preserve horizontal momentum.
+           await reset();await p.keyboard.down('Shift');await p.keyboard.down(keyResult.k);await advance(6);await p.keyboard.down('Space');await advance(2);
+           await p.keyboard.up(keyResult.k);await p.keyboard.up('Shift');const airborne=await get();assert(airborne.alt>.04&&speed(airborne)>1);
+           await advance(3);const glide=await get();assert(glide.alt>0&&speed(glide)>=speed(airborne)*.95&&dist(airborne,glide)>.04,'airborne momentum');
+           await advance(60);assert.equal((await get()).alt,0);
+           // Held Space's repeat must not create a new bounce after landing.
+           await p.keyboard.down('Space');await advance(2);assert.equal((await get()).alt,0);await p.keyboard.up('Space');
+           // A new press after release is deliberate and works.
+           await p.keyboard.press('Space');await advance(2);assert((await get()).alt>0);await advance(60);
+           const cdp=await p.context().newCDPSession(p),send=(type,touchPoints,timestamp)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints,...(timestamp===undefined?{}:{timestamp})}),pt=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:.8});
+           // Fast right-side vertical camera swipe is no longer a hidden jump.
+           await reset();const look0=await get();await send('touchStart',[pt(1,300,600)]);await send('touchMove',[pt(1,300,500)]);await send('touchEnd',[]);await advance(2);const look1=await get();assert.equal(look1.alt,0);assert(Math.abs(look1.mira[1]-look0.mira[1])>.03&&!look1.phone);
+           // Explicit mobile jump, no hidden gesture.
+           await p.evaluate(()=>{const e=[...document.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')==='Saltar'),r=e.getBoundingClientRect(),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,name=x=>x?{tag:x.tagName,id:x.id,label:x.getAttribute('aria-label'),text:x.textContent?.slice(0,40)}:null;window.__jumpTrace={before:window.__moveQA(),rect:r.toJSON(),viewport:{w:innerWidth,h:innerHeight,dpr:devicePixelRatio},hit:document.elementsFromPoint(cx,cy).map(name),css:{pointer:getComputedStyle(e).pointerEvents,visibility:getComputedStyle(e).visibility},events:[],handler:[]};const tr=window.__jumpTrace,snap=()=>({t:performance.now(),frame:window.__moveRender?.frame,state:window.__moveQA()});for(const type of ['pointerdown','pointerup','pointercancel','touchstart','touchend','click'])document.addEventListener(type,ev=>{if(tr.events.length<32)tr.events.push({type,target:name(ev.target),trusted:ev.isTrusted,cancelled:ev.defaultPrevented,...snap()})},true);const original=e.onclick;e.onclick=function(ev){tr.handler.push({stage:'before',...snap()});const v=original.call(this,ev);tr.handler.push({stage:'after',...snap()});return v}});
+           await jump.tap();const immediate=await get();await advance(2);const touchJump=await get();const jumpTrace=await p.evaluate(()=>window.__jumpTrace);jumpTrace.immediate=immediate;jumpTrace.after=touchJump;console.log('TOUCH JUMP TRACE',id,JSON.stringify(jumpTrace));fs.writeFileSync(path.join(out,id+'-jump-trace.json'),JSON.stringify(jumpTrace,null,2));assert(touchJump.alt>0&&!touchJump.phone);await advance(60);
+           // Sprint in a lateral direction, not forward's existing automatic sprint.
+           let touchRun=null;
+           for(const dx of [52,-52]){
+            await reset();await send('touchStart',[pt(2,85,620)]);await send('touchMove',[pt(2,85+dx,620)]);await advance(13);let walk=await get();await send('touchEnd',[]);
+            await reset();await run.tap();assert.equal(await run.getAttribute('aria-pressed'),'true');
+            await send('touchStart',[pt(3,85,620)]);await send('touchMove',[pt(3,85+dx,620)]);await advance(13);let sprint=await get();await send('touchEnd',[]);
+            await run.tap();assert.equal(await run.getAttribute('aria-pressed'),'false');
+            if(dist(inicial,walk)>.3&&dist(inicial,sprint)>dist(inicial,walk)*1.5){touchRun={dx,walk:dist(inicial,walk),sprint:dist(inicial,sprint),walkSpeed:speed(walk),sprintSpeed:speed(sprint)};break}
+           }assert(touchRun,'explicit lateral sprint did not move in authored map');
+           // Simultaneous movement and look: no action, no phone.
+           await reset();const both0=await get();await send('touchStart',[pt(4,85,610),pt(5,300,600)]);await send('touchMove',[pt(4,85,570),pt(5,335,608)]);await advance(12);const both=await get();assert(both.roles.includes('mover')&&both.roles.includes('mirar')&&Math.abs(both.mira[0]-both0.mira[0])>.03&&!both.phone&&both.alt===0);await send('touchEnd',[]);assert.deepEqual((await get()).move,[0,0]);
+           // Same-side two short contacts should not open the phone; explicit button remains available.
+           let t=Date.now()/1000;await send('touchStart',[pt(6,275,570),pt(7,320,570)],t);await send('touchEnd',[],t+.025);assert(!(await get()).phone);await new Promise(r=>setTimeout(r,60));
+           t=Date.now()/1000;await send('touchStart',[pt(8,275,570),pt(9,320,570)],t);await send('touchMove',[pt(8,275,550),pt(9,320,570)],t+.08);await send('touchEnd',[],t+.16);assert(!(await get()).phone,'dragged pair must not open');await new Promise(r=>setTimeout(r,190));
+           t=Date.now()/1000;await send('touchStart',[pt(10,275,570),pt(11,320,570)],t);await new Promise(r=>setTimeout(r,120));await send('touchEnd',[],t+.14);await p.waitForFunction(()=>window.__moveQA().phone,null,{timeout:10000});assert(!(await get()).run);
+           await p.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await p.waitForFunction(()=>!window.__moveQA().phone,null,{timeout:10000});
+           await run.tap();await p.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await p.waitForFunction(()=>window.__moveQA().phone,null,{timeout:10000});assert(!(await get()).run&&!await run.isVisible()&&!await jump.isVisible());
+           await p.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await p.waitForFunction(()=>!window.__moveQA().phone,null,{timeout:10000});assert(await run.isVisible()&&await jump.isVisible()&&!(await get()).run);await cdp.detach();
+           const hands=p.getByRole('button',{name:'Práctica deportiva',exact:true});
+           const geometry=()=>p.evaluate(()=>{const es=[...document.querySelectorAll('button')].filter(e=>!e.hidden&&['Saltar','Correr','Práctica deportiva','Abrir teléfono'].includes(e.getAttribute('aria-label'))),boxes=es.map(e=>{let r=e.getBoundingClientRect();return {n:e.getAttribute('aria-label'),l:r.left,t:r.top,r:r.right,b:r.bottom}});return{boxes,ok:boxes.length===4&&boxes.every((a,i)=>a.t>=0&&a.l>=0&&a.r<=innerWidth&&a.b<=innerHeight&&boxes.every((b,j)=>i===j||a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t))}});
+           const portrait=await geometry();assert(portrait.ok,JSON.stringify(portrait));await p.setViewportSize({width:844,height:390});await advance(2);const landscape=await geometry();assert(landscape.ok,JSON.stringify(landscape));await p.setViewportSize({width:390,height:844});await advance(2);const ui={portrait,landscape};
+           const before=await get();await hands.tap();await p.waitForFunction(n=>window.__moveQA().practice===(n+1)%1000,before.practice,{timeout:10000});await advance(25);await p.keyboard.press('f');await p.waitForFunction(n=>window.__moveQA().practice===(n+2)%1000,before.practice,{timeout:10000});await advance(25);
+           await p.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await p.waitForFunction(()=>window.__moveQA().phone);await advance(1);assert(!await hands.isVisible());await p.evaluate(()=>{const t=document.getElementById('tel');window.__closeCheck=null;const mo=new MutationObserver(()=>{if(t.hidden){window.__closeCheck={pointer:getComputedStyle(t).pointerEvents};mo.disconnect()}});mo.observe(t,{attributes:true,attributeFilter:['hidden']})});
+           await p.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await p.waitForFunction(()=>window.__closeCheck!==null);const css=await p.evaluate(()=>window.__closeCheck);assert.equal(css.pointer,'none');await advance(2);assert(await hands.isVisible());
+           const shot=await p.evaluate(()=>{window.dibuja();const c=document.querySelector('canvas'),gl=c.getContext('webgl2'),a=new Uint8Array(4),colors=new Set();for(let i=2;i<16;i++)for(let j=2;j<16;j++){gl.readPixels(Math.floor(gl.drawingBufferWidth*i/18),Math.floor(gl.drawingBufferHeight*j/18),1,1,gl.RGBA,gl.UNSIGNED_BYTE,a);colors.add([a[0]>>4,a[1]>>4,a[2]>>4].join(','))}return{png:c.toDataURL('image/png'),colors:colors.size,gl:gl.getError()}});assert(shot.colors>=12&&shot.gl===0);fs.writeFileSync(path.join(out,id+'-frame.png'),Buffer.from(shot.png.split(',')[1],'base64'));
+           assert.deepEqual(errors,[]);assert.deepEqual(loads,[]);
+           const result={id,keyResult,touchRun,airborne,glide,touchJump,lookNoJump:true,twoFingerMotionNoPhone:true,deliberateTwoFingerPhone:true,explicitPhone:true,heldSpaceNoRepeat:true,practice:true,ui,css,frame:await p.evaluate(()=>window.__moveRender),errors,loads,physicalPS4:false,liveHosting:false,screenshot:'pending'};
+           const f=path.join(out,id+'.json');fs.writeFileSync(f,JSON.stringify(result,null,2));console.log('CONTROLES PASS',id,JSON.stringify({keyResult,touchRun,airSpeed:speed(glide),jump:touchJump.alt}));
+           try{await p.screenshot({path:path.join(out,id+'-controles.png'),timeout:8000});result.screenshot='captured'}catch(e){result.screenshot='optional: '+e.message.slice(0,120)}fs.writeFileSync(f,JSON.stringify(result,null,2));all.push(result);
+           }catch(e){fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({error:e.message,diag:await get().catch(()=>null),jumpTrace:await p.evaluate(()=>window.__jumpTrace||null).catch(()=>null),errors,loads},null,2));throw e}finally{await p.close()}
+          }}finally{await browser.close()}assert.equal(all.length,3);fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(all,null,2))
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          QA_SCRIPT
+          node --check qa-controles.cjs
+      - name: Chromium actual combined mechanics and render
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/motor32-integrado
+          python3 -m http.server 8972 --bind 127.0.0.1 --directory qa >/tmp/motor32-integrado/server.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          sleep 1
+          node qa-controles.cjs /tmp/motor32-integrado
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+            test -z "$(git -C qa/$n status --porcelain)"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: motor32-integrado
+          path: /tmp/motor32-integrado/
+          retention-days: 1
