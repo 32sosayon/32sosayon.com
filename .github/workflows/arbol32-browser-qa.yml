@@ -30,6 +30,7 @@ jobs:
           sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
           persist-credentials: false
       - name: Reproduce exact collision candidate
+        shell: bash
         run: |
           set -euo pipefail
           python3 <<'PY'
@@ -52,6 +53,7 @@ jobs:
           base64 -d fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64 > stage/32sosayon-bahia-portada.webp
           test "$(sha256sum stage/32sosayon-bahia-portada.webp | cut -d' ' -f1)" = 12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d
       - name: Test actual city map
+        shell: bash
         run: |
           set -euo pipefail
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
