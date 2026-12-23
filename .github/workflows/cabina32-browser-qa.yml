@@ -157,6 +157,20 @@ jobs:
           'use strict';
           const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
           const root=path.resolve(process.argv[2]||'.'),out=path.resolve(process.argv[3]||'cabina-artifacts');
+          // Three r170 compileAsync: missing KHR_parallel_shader_compile uses the readiness
+          // fallback (isReady initializes true when rendererExtensionParallelShaderCompile is false).
+          // Only the exact WARNING may be classified, and only after actual GL confirms absent extension.
+          const KHR_OPTIONAL='THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.';
+          function clasificarConsole(tipo,msg){
+           if(tipo==='warning'&&msg===KHR_OPTIONAL)return 'parallelOptionalPending';
+           if(['warning','error'].includes(tipo)&&/GL_INVALID|shader|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(msg))return 'shader';
+           return 'other';
+          }
+          assert.equal(clasificarConsole('warning',KHR_OPTIONAL),'parallelOptionalPending');
+          assert.equal(clasificarConsole('error',KHR_OPTIONAL),'shader');
+          assert.equal(clasificarConsole('warning',KHR_OPTIONAL+' error'),'shader');
+          assert.equal(clasificarConsole('error','THREE.WebGLProgram shader link failed'),'shader');
+          
           fs.mkdirSync(out,{recursive:true});
           const ids=['32','27','509'],types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wasm':'application/wasm'};
           const one=(s,a,b)=>{assert.equal(s.split(a).length,2,'anchor: '+a.slice(0,90));return s.replace(a,b)};
@@ -210,9 +224,9 @@ jobs:
            const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});const results=[];
            try{for(const id of ids){
             const mobile=id!=='32',page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1000,height:680},hasTouch:mobile,isMobile:mobile,reducedMotion:'reduce'});
-            const errors=[],shader=[],loadErrors=[],external=new Set();
+            const errors=[],shader=[],loadErrors=[],parallelOptionalPending=[],external=new Set();let parallelExtensionSupported=null;
             page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('page crashed'));
-            page.on('console',m=>{if(['warning','error'].includes(m.type())&&/GL_INVALID|shader|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(m.text()))shader.push(m.text().slice(0,300))});
+            page.on('console',m=>{const msg=m.text(),c=clasificarConsole(m.type(),msg);if(c==='parallelOptionalPending')parallelOptionalPending.push(msg);else if(c==='shader')shader.push(msg.slice(0,300))});
             const relevant=u=>u.startsWith(origin+'/')&&!/favicon\.ico(?:\?|$)|\.map(?:\?|$)/.test(u);
             page.on('requestfailed',r=>{if(relevant(r.url()))loadErrors.push(r.url()+' '+r.failure()?.errorText)});
             page.on('response',r=>{if(relevant(r.url())&&r.status()>=400)loadErrors.push(r.status()+' '+r.url())});
@@ -289,12 +303,15 @@ jobs:
              const fin=await state();assert(!fin.enEsp&&!fin.activa&&fin.visible&&!fin.plano);
              const main=await page.evaluate(()=>window.__qaCabinaMain);assert(main.mode==='juego'&&!main.space&&main.calls>3&&main.triangles>100);
              const hidden=await page.evaluate(()=>window.__qaCabina.hiddenChecks);assert(hidden>=4);
+             parallelExtensionSupported=await page.evaluate(()=>{const gl=document.querySelector('[data-qa-cabina-canvas]')?.getContext('webgl2');return gl?gl.getExtension('KHR_parallel_shader_compile')!==null:null});
+             assert.equal(typeof parallelExtensionSupported,'boolean','must inspect existing WebGL context');
+             if(parallelExtensionSupported!==false&&parallelOptionalPending.length)shader.push(...parallelOptionalPending);
              assert.deepEqual(errors,[]);assert.deepEqual(shader,[]);assert.deepEqual(loadErrors,[]);
-             const result={id,physicalPS4:false,webgl2:true,touchToggle:mobile,keyboardToggle:!mobile,seat:cabin.local,main,mainPixels,rearBefore:pa,rearAfter:pb,difference:diff,projectionDefault,projectionAimed,rendererRestored:true,hiddenChecks:hidden,fallback:true,terrestrialReturn:true,exitStart:inicioSalida,exitSimulation:salida,errors,shader,loadErrors,blockedExternal:[...external]};
+             const result={id,physicalPS4:false,webgl2:true,touchToggle:mobile,keyboardToggle:!mobile,seat:cabin.local,main,mainPixels,rearBefore:pa,rearAfter:pb,difference:diff,projectionDefault,projectionAimed,rendererRestored:true,hiddenChecks:hidden,fallback:true,terrestrialReturn:true,exitStart:inicioSalida,exitSimulation:salida,errors,shader,loadErrors,parallelOptionalPending,parallelExtensionSupported,blockedExternal:[...external]};
              results.push(result);fs.writeFileSync(path.join(out,id+'-qa.json'),JSON.stringify(result,null,2));console.log('CABINA PASS',JSON.stringify(result));
             }catch(e){
              let diag=null;try{diag=await page.evaluate(()=>({game:window.estado?.(),cabina:window.__qaCabina?.estado,exitStarts:window.__qaCabina?.exitStarts,exitStart:window.__qaCabina?.exitStart,main:window.__qaCabinaMain,frameRetro:window.__qaCabina?.frameRetro,restoreFailures:window.__qaCabina?.restoreFailures,player:window.J?.pos?.toArray(),car:window.C?.pos?.toArray(),active:document.activeElement?.outerHTML?.slice(0,300)}))}catch(err){diag={error:String(err)}}
-             const failure={id,physicalPS4:false,error:String(e),diag,errors,shader,loadErrors,blockedExternal:[...external]};fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify(failure,null,2));console.error('CABINA FAIL',JSON.stringify(failure));throw e;
+             const failure={id,physicalPS4:false,error:String(e),diag,errors,shader,loadErrors,parallelOptionalPending,parallelExtensionSupported,blockedExternal:[...external]};fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify(failure,null,2));console.error('CABINA FAIL',JSON.stringify(failure));throw e;
             }finally{await page.close()}
            }}finally{await browser.close();server.close()}
            fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2))
@@ -309,4 +326,5 @@ jobs:
           path: cabina-artifacts/
           retention-days: 7
           if-no-files-found: warn
+
 
