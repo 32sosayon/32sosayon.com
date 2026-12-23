@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:18:25.070Z",
+  "updated_at": "2026-12-23T04:20:51.340Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -160,6 +160,13 @@
       "state": "partial",
       "updated_at": "2026-12-23T04:18:25.070Z",
       "evidence": "5f99e02ce0123f5c7a635c72ec4840d5a472a25f · 100 ciclos de eventos simulados OK; falta binario Chromium, WebGL y Android pendientes"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "Señal 27 · recuperación y cámara al caminar",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T04:20:51.340Z"
     }
   ],
   "next": [
@@ -194,6 +201,10 @@
     {
       "area": "web",
       "task": "Dot: probar multitáctil en Android físico."
+    },
+    {
+      "area": "web",
+      "task": "Dot: verificar confort de cámara y movimiento reducido."
     }
   ],
   "blockers": [
