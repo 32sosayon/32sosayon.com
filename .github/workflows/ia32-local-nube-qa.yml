@@ -1,0 +1,135 @@
+name: QA IA32 local and external navigation opt-in
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/ia32-local-nube-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 531bda33c358e7b83396cf849e6d539b4150966d
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60861238d707a782b00f06a106d02ef40e1030b4
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 37156bfafa53c6f4d162922ae896e6f93173228f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 74d17a6bb10f73ddc05305a04b132b47566c7006
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verify exact combined normal plus isolated IA32 UI candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > prepare-nube.cjs <<'PREPARE_NUBE'
+          'use strict';
+          const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),assert=require('assert/strict');
+          const [comboFile,nubeFile,root]=process.argv.slice(2),combo=JSON.parse(fs.readFileSync(comboFile)),nube=JSON.parse(fs.readFileSync(nubeFile));
+          const git=b=>{b=Buffer.from(b);return crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex')},sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+          assert.equal(git(fs.readFileSync(comboFile)),'14ebf32a120d11694b22a31cecd1a41f46e9206f');assert.equal(git(fs.readFileSync(nubeFile)),'5d7c089ad647acc4127ef559cccbcf7f56c119b');
+          assert.deepEqual(Object.keys(nube.files).sort(),['apps32.mjs','ia32.mjs']);
+          for(const [id,e] of Object.entries(combo.editions)){const d=path.join(root,id,'juego');
+           for(const [f,v] of Object.entries(e.inputs))assert.equal(git(fs.readFileSync(path.join(d,f))),v,id+'/'+f);
+           assert(!fs.existsSync(path.join(d,'recomendaciones32.mjs')));
+           for(const [f,m] of Object.entries(combo.outputs)){const b=zlib.gunzipSync(Buffer.from(m.gzipBase64,'base64'));assert.equal(git(b),m.blob);assert.equal(sha(b),m.sha256);assert.equal(b.length,m.bytes);fs.writeFileSync(path.join(d,f),b)}
+           for(const [f,m] of Object.entries(nube.files)){assert.equal(git(fs.readFileSync(path.join(d,f))),m.baseBlob);assert.equal(git(m.content),m.resultBlob);fs.writeFileSync(path.join(d,f),m.content)}
+           for(const [f,v] of Object.entries(e.inputs))assert.equal(git(fs.readFileSync(path.join(d,f))),nube.files[f]?.resultBlob||combo.outputs[f]?.blob||v,id+'/'+f);
+           console.log('COMBINED + NUBE exact '+id)
+          }
+          for(const [n,s] of Object.entries(nube.tests))fs.writeFileSync(n,s);
+          fs.writeFileSync('ia32.mjs',nube.files['ia32.mjs'].content);fs.writeFileSync('apps32.mjs',nube.files['apps32.mjs'].content);
+          PREPARE_NUBE
+          cat > browser-nube.cjs <<'BROWSER_NUBE'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);fs.mkdirSync(out,{recursive:true});
+          // RFC example.com is a reserved test domain. Never click or request, not a service endpoint.
+          const fixture='https://fixture.example.com/chat',git=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+          for(const id of ['32','27','509'])for(const [name,blob] of Object.entries({'ia32.mjs':'fc31f66504b662d610a79a9a0cc697a1b9bf88de','apps32.mjs':'6c9082111fb8781b7d7c6019d3ee6350635edbe5','juego.js':'807966df47b09fe398632d0d83d534d14670954d','sistema.js':'302ef0578edfebcde1fa872e8b5f6115eef9ed3d'}))assert.equal(git(fs.readFileSync(path.join(root,id,'juego',name))),blob);
+          const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('missing')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),results=[];
+          try{for(const id of ['32','27','509']){
+           const page=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,reducedMotion:'reduce'}),errors=[],external=[],startup=[],local=[],loaded=new Set(),popups=[];let phase='startup';
+           page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('crash'));page.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});page.on('popup',p=>popups.push(p.url()));
+           page.on('response',r=>{if(r.ok()&&r.url().startsWith(origin+'/')&&/\.(m?js)$/.test(r.url()))loaded.add(r.url().split('/').pop())});
+           await page.route('**/*',r=>{const u=r.request().url();if(u.startsWith(origin+'/')){if(phase==='ui')local.push(u.slice(origin.length));return r.continue()}if(u.startsWith('data:')||u.startsWith('blob:'))return r.continue();(phase==='ui'?external:startup).push(u);return r.abort()});
+           const tel=page.locator('#tel'),btn=n=>tel.getByRole('button',{name:n,exact:true}),actualURL=origin+'/'+id+'/juego/',link=tel.getByRole('link',{name:'Abrir mi interfaz en nube ↗',exact:true}),state=()=>page.evaluate(()=>({J:J.pos.toArray(),C:C.pos.toArray(),auto:!!J.enAuto,phone:M32.sis.telefonoAbierto,modo:estado().modo,look:M32.mira.y}));
+           const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),same=(a,b)=>assert(a.modo===b.modo&&a.auto===b.auto&&distance(a.J,b.J)<.35&&distance(a.C,b.C)<.35,JSON.stringify({a,b}));
+           const noStore=()=>page.evaluate(f=>[localStorage,sessionStorage].every(s=>Object.keys(s).every(k=>!(s.getItem(k)||'').includes(f)&&!k.includes(f))),fixture);
+           const ready=async()=>{await page.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await page.evaluate(()=>window.listo),1);await page.waitForFunction(()=>estado().modo==='juego'&&!!M32.sis,null,{timeout:30000});assert.equal(await page.evaluate(()=>String(CFG.num)),id)};
+           const open=async()=>{await page.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await page.waitForFunction(()=>M32.sis.telefonoAbierto,null,{timeout:15000});await btn('IA32').tap();await btn('Nube externa (opcional)').waitFor({state:'visible'})};
+           const close=async()=>{await page.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await page.waitForFunction(()=>!M32.sis.telefonoAbierto&&document.getElementById('tel').hidden,null,{timeout:15000});assert.equal(await tel.evaluate(e=>getComputedStyle(e).pointerEvents),'none')};
+           const math=async()=>{const answers=tel.getByRole('log').getByText('4',{exact:true}),n=await answers.count();await tel.getByRole('textbox',{name:'Mensaje para IA32'}).fill('2+2');await btn('Enviar').tap();await answers.nth(n).waitFor({timeout:15000});assert.equal(await answers.count(),n+1)};
+           const config=async()=>{await btn('Nube externa (opcional)').tap();await btn('Configurar interfaz (sin abrir)').waitFor({state:'visible'})};
+           const input=tel.getByRole('textbox',{name:'Dirección HTTPS de mi interfaz externa'}),consent=tel.getByRole('checkbox',{name:'Confirmo que es mi interfaz y no contiene claves'});
+           const set=async(v,c=true)=>{await input.fill(v);await consent.setChecked(c);await btn('Configurar interfaz (sin abrir)').tap()};
+           const assertLink=async()=>{await link.waitFor({state:'visible'});assert.equal(await link.getAttribute('href'),fixture);assert.equal(await link.getAttribute('target'),'_blank');assert.equal(await link.getAttribute('rel'),'noopener noreferrer');assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');assert.equal(await tel.locator('iframe').count(),0);assert.equal(page.url(),actualURL);assert.equal(page.context().pages().length,1);assert(await noStore())};
+           try{
+            await page.goto(actualURL,{waitUntil:'domcontentloaded'});await ready();assert(loaded.has('ia32.mjs')&&loaded.has('apps32.mjs'));const before=await state();phase='ui';await open();await math();await config();assert.equal(await link.count(),0);
+            // Invalid URL and missing consent don't create a link, open navigation or issue requests.
+            await set('https://fixture.example.com/chat?token=FIXTURE-NOT-A-SECRET');await tel.getByText(/Dirección de interfaz HTTPS inválida/).waitFor();assert.equal(await link.count(),0);
+            await set('https://colab.research.google.com');await tel.getByText(/Dirección de interfaz HTTPS inválida/).waitFor();assert.equal(await link.count(),0);
+            await set(fixture,false);await tel.getByText('Confirma que es tu interfaz.').waitFor();assert.equal(await link.count(),0);
+            await set(fixture,true);await assertLink();same(before,await state());
+            // Configured link is deliberately NEVER clicked. Local chat stays usable with cloud choice present.
+            await btn('‹ Volver a conversar').tap();await math();await config();await assertLink();await btn('Quitar interfaz').tap();await btn('Configurar interfaz (sin abrir)').waitFor();assert.equal(await link.count(),0);
+            await set(fixture);await assertLink();await btn('‹ Volver a conversar').tap();await close();same(before,await state());assert(await noStore());
+            // Actual movement + look touch input using existing tested sequence after closure, not direct state mutation.
+            const start=await state(),cdp=await page.context().newCDPSession(page),send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints}),p=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:.8});
+            await send('touchStart',[p(1,75,620),p(2,300,600)]);await send('touchMove',[p(1,75,560),p(2,335,608)]);await page.evaluate(()=>{for(let i=0;i<20;i++)avanza(.05)});let moved=await state();if(distance(moved.J,start.J)<.08){await send('touchMove',[p(1,75,680),p(2,340,608)]);await page.evaluate(()=>{for(let i=0;i<20;i++)avanza(.05)});moved=await state()}assert(distance(moved.J,start.J)>.08&&Math.abs(moved.look-start.look)>.05&&!moved.phone,JSON.stringify({start,moved}));await send('touchEnd',[]);await cdp.detach();
+            phase='startup';await page.reload({waitUntil:'domcontentloaded'});await ready();phase='ui';await open();await config();assert.equal(await link.count(),0);assert.equal(await input.inputValue(),'');assert(await noStore());await btn('‹ Volver a conversar').tap();await math();await close();
+            assert.equal(page.url(),actualURL);assert.deepEqual(popups,[]);assert.deepEqual(external,[]);assert(!startup.some(u=>u.includes('fixture.example.com')));assert(!local.some(u=>/\/(?:api|puente)\//.test(u)));assert.deepEqual(errors,[]);
+            const result={id,exact:true,offlineMath:true,invalidRejected:true,requiresConsent:true,fixtureLinkConfiguredNeverVisited:true,localChatWithLink:true,removed:true,reloadClears:true,noStoredURL:true,phoneClosed:true,moveDistance:distance(moved.J,start.J),lookChanged:true,externalDuringUI:external,popups,errors};results.push(result);console.log('NUBE OPTIN PASS '+JSON.stringify(result));
+           }catch(e){fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({id,error:String(e),state:await state().catch(()=>null),external,errors,popups,local,url:page.url()},null,2));throw e}finally{await page.close()}
+          }}finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));await b.close();server.close()}
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          BROWSER_NUBE
+          combo=candidato/coordination/candidatos/combinada-portadas-pref-ia32.json
+          nube=candidato/coordination/candidatos/ia32-local-nube-20261223.json
+          node prepare-nube.cjs "$combo" "$nube" qa
+          asset=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$asset")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$asset" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          node --check browser-nube.cjs
+          node original-fixture.mjs
+          node --test nube.test.mjs
+      - name: Real mobile Chromium three actual artist worlds, local chat plus opt-in only
+        run: node browser-nube.cjs qa /tmp/ia32-nube-qa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ia32-nube-qa
+          path: /tmp/ia32-nube-qa/
+          retention-days: 1
