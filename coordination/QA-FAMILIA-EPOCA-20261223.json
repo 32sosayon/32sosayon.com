@@ -1,0 +1,107 @@
+[
+  {
+    "id": "32",
+    "loaded": [
+      "epoca-chile32.mjs",
+      "familia-consulta32.mjs",
+      "familia-manifest32.mjs",
+      "recomendaciones32.mjs",
+      "sistema.js"
+    ],
+    "count2026": 8,
+    "count1990": 4,
+    "count2036": 9,
+    "stableIds": true,
+    "puenteAlto1990MetroExcluded": true,
+    "historicalSources": 10,
+    "futureFiction": true,
+    "beforeCoverage1900": true,
+    "positionInvariant": true,
+    "returnedCasa": true,
+    "phoneClosed": true,
+    "storageUnchanged": true,
+    "mediaCalls": 0,
+    "externalDuringConsultation": [],
+    "localRequestsDuringConsultation": [
+      "/32/juego/e/cielo.json",
+      "/32/juego/e/estrellas.bin",
+      "/32/juego/e/galaxias.bin",
+      "/32/juego/e/gaia.webp"
+    ],
+    "startupExternalBlocked": [
+      "https://raw.githubusercontent.com"
+    ],
+    "captura1990": false,
+    "errors": []
+  },
+  {
+    "id": "27",
+    "loaded": [
+      "epoca-chile32.mjs",
+      "familia-consulta32.mjs",
+      "familia-manifest32.mjs",
+      "recomendaciones32.mjs",
+      "sistema.js"
+    ],
+    "count2026": 8,
+    "count1990": 4,
+    "count2036": 9,
+    "stableIds": true,
+    "puenteAlto1990MetroExcluded": true,
+    "historicalSources": 10,
+    "futureFiction": true,
+    "beforeCoverage1900": true,
+    "positionInvariant": true,
+    "returnedCasa": true,
+    "phoneClosed": true,
+    "storageUnchanged": true,
+    "mediaCalls": 0,
+    "externalDuringConsultation": [],
+    "localRequestsDuringConsultation": [
+      "/27/juego/e/cielo.json",
+      "/27/juego/e/estrellas.bin",
+      "/27/juego/e/galaxias.bin",
+      "/27/juego/e/gaia.webp"
+    ],
+    "startupExternalBlocked": [
+      "https://raw.githubusercontent.com"
+    ],
+    "captura1990": true,
+    "errors": []
+  },
+  {
+    "id": "509",
+    "loaded": [
+      "epoca-chile32.mjs",
+      "familia-consulta32.mjs",
+      "familia-manifest32.mjs",
+      "recomendaciones32.mjs",
+      "sistema.js"
+    ],
+    "count2026": 8,
+    "count1990": 4,
+    "count2036": 9,
+    "stableIds": true,
+    "puenteAlto1990MetroExcluded": true,
+    "historicalSources": 10,
+    "futureFiction": true,
+    "beforeCoverage1900": true,
+    "positionInvariant": true,
+    "returnedCasa": true,
+    "phoneClosed": true,
+    "storageUnchanged": true,
+    "mediaCalls": 0,
+    "externalDuringConsultation": [],
+    "localRequestsDuringConsultation": [
+      "/509/juego/e/cielo.json",
+      "/509/juego/e/estrellas.bin",
+      "/509/juego/e/galaxias.bin",
+      "/509/juego/e/gaia.webp"
+    ],
+    "startupExternalBlocked": [
+      "https://raw.githubusercontent.com"
+    ],
+    "captura1990": false,
+    "errors": []
+  }
+]
