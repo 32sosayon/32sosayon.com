@@ -1,0 +1,222 @@
+name: QA explorador automático de rutas 3D
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/explorador32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60861238d707a782b00f06a106d02ef40e1030b4
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 37156bfafa53c6f4d162922ae896e6f93173228f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 74d17a6bb10f73ddc05305a04b132b47566c7006
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d850f2d7e0a85606013bfa62524cc37b8e37805c
+          path: explorer
+          sparse-checkout: coordination/explorador32
+          persist-credentials: false
+      - name: Exact pinned floor geometry, obstacles and continuous input
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 2827090355984bd437f1f3da65e98b01b678d494
+            test "$(git -C qa/$n hash-object juego/sistema.js)" = 34ad4b40f7058b0c030df38923de275918c53bdb
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          test "$(git -C qa/32 hash-object juego/mundo.json)" = 781de6378b5c269e37bf98b8382a954fea19fb10
+          test "$(git -C qa/27 hash-object juego/mundo.json)" = cf34366d522a67876a6345427cbe487de36487f2
+          test "$(git -C qa/509 hash-object juego/mundo.json)" = 9d6b1f20d850519c855b8cb2d245cfc30b93cc66
+          test "$(git -C qa/32 hash-object juego/mundo.bin)" = 9346aac5045c3efb697d63ae35cf81df7cf410a4
+          test "$(git -C qa/27 hash-object juego/mundo.bin)" = 357adca72d8a7065929b5efb0b089e6e50ecaafa
+          test "$(git -C qa/509 hash-object juego/mundo.bin)" = 9ff432c4c309b0684de12b3e31fa9254b27e5221
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          mkdir -p base/{27,509,32}
+          cp qa/32/juego/juego.js base/
+          for n in 27 509 32; do cp qa/$n/juego/index.html base/$n/; done
+          cp qa/32/juego/mundo.{json,bin} base/32/
+          cat > continuidad.mjs <<'ROUTE_MJS'
+          // QA-only: route planning on actual authored floor triangles and collision footprints.
+          // No source/game changes, no teleport, no new authored geometry.
+          import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+          export function config(id,folder,game){
+           const h=fs.readFileSync(folder+'/index.html','utf8'),s=h.slice(h.indexOf('window.CFG=')),ctx={window:{}};vm.runInNewContext(s.slice(0,s.indexOf('</script>')),ctx);const c=ctx.window.CFG;
+           const lug=game.match(/const LUG = CFG\.lugares \|\| (\{.*\})\n/)[1],box=game.match(/const caja = CFG\.cajas \|\| (\[\[.*\]\])\n/)[1];
+           return {id:String(id),lugares:c.lugares||vm.runInNewContext('('+lug+')'),cajas:c.cajas||vm.runInNewContext('('+box+')'),cosas:c.cosas||[],parte:c.parte||'bencinera',cpos:c.cpos||[3.1,0,-9.2],cdir:c.cdir??2.75,panorama:c.intro,anchoX:[-60,60]};
+          }
+          export function pisos(json,bin){
+           const v=new DataView(bin.buffer,bin.byteOffset,bin.byteLength),tri=[],porMaterial={};
+           for(const e of json.mallas){if(!e.suelo||/^linea/i.test(e.m))continue;
+            assert.equal(e.t%3,0);const pos=i=>[v.getFloat32(e.p+i*12,true),v.getFloat32(e.p+i*12+4,true),v.getFloat32(e.p+i*12+8,true)];
+            for(let i=0;i<e.t;i+=3){const xyz=[0,1,2].map(k=>pos(v.getUint32(e.i+(i+k)*4,true)));const p=xyz.map(a=>[a[0],a[2]]);if(Math.abs((p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0]))<1e-8)continue;tri.push({p,m:e.m,y:xyz.map(a=>a[1]),minX:Math.min(...p.map(a=>a[0])),maxX:Math.max(...p.map(a=>a[0])),minZ:Math.min(...p.map(a=>a[1])),maxZ:Math.max(...p.map(a=>a[1]))});porMaterial[e.m]=(porMaterial[e.m]||0)+1}
+           }
+           assert(tri.length>0,'no authored floor');
+           const bounds={minX:Math.min(...tri.map(a=>a.minX)),maxX:Math.max(...tri.map(a=>a.maxX)),minZ:Math.min(...tri.map(a=>a.minZ)),maxZ:Math.max(...tri.map(a=>a.maxZ))};
+           return {tri,bounds,porMaterial};
+          }
+          function pointTri(x,z,t){if(x<t.minX-1e-6||x>t.maxX+1e-6||z<t.minZ-1e-6||z>t.maxZ+1e-6)return false;const [a,b,c]=t.p,d=(u,v)=>(v[0]-u[0])*(z-u[1])-(v[1]-u[1])*(x-u[0]),q=[d(a,b),d(b,c),d(c,a)];return Math.min(...q)>=-1e-6||Math.max(...q)<=1e-6}
+          export function planner(floor,cajas,auto,{radio=.38,step=.25}={}){
+           const b=floor.bounds,loX=Math.max(-60,b.minX),hiX=Math.min(60,b.maxX),loZ=b.minZ,hiZ=b.maxZ;
+           const N=Math.floor((hiX-loX)/step)+1,M=Math.floor((hiZ-loZ)/step)+1;assert(N*M<250000);
+           const memo=new Map(),at=(i,j)=>[loX+i*step,loZ+j*step],key=(i,j)=>j*N+i;
+           const suelo=(x,z)=>floor.tri.some(t=>pointTri(x,z,t));
+           // Only bridge a measured sub-foot mesh seam: support on both opposite sides, total gap <= .225m.
+           // This is a QA allowance for actual controller which has flat altitude; not fabricated floor geometry.
+           const seam=(x,z)=>{if(suelo(x,z))return false;for(const [dx,dz] of [[1,0],[0,1]]){let A=0,B=0;for(let d=.015;d<=.225;d+=.015){if(!A&&suelo(x+dx*d,z+dz*d))A=d;if(!B&&suelo(x-dx*d,z-dz*d))B=d;if(A&&B)break}if(A&&B&&A+B<=.225+1e-9)return true}return false};
+           const libre=(x,z)=>x>=loX&&x<=hiX&&z>=loZ&&z<=hiZ&&(suelo(x,z)||seam(x,z))&&!cajas.some(([a,b,c,d])=>{const u=Math.max(a,Math.min(c,x)),v=Math.max(b,Math.min(d,z));return Math.hypot(x-u,z-v)<radio})&&(!auto||Math.hypot(x-auto[0],z-auto[2])>=1.9);
+           const valid=(i,j)=>{if(i<0||i>=N||j<0||j>=M)return false;const k=key(i,j);if(!memo.has(k))memo.set(k,libre(...at(i,j)));return memo.get(k)};
+           const rect=(p,q)=>{const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.15);for(let i=0;i<=n;i++){const t=n?i/n:0;if(!libre(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t))return false;}return true};
+           const nearest=(p,max)=>{const [i,j]=[Math.round((p[0]-loX)/step),Math.round((p[1]-loZ)/step)];let best=null,D=Infinity;for(let a=i-Math.ceil(max/step);a<=i+Math.ceil(max/step);a++)for(let b=j-Math.ceil(max/step);b<=j+Math.ceil(max/step);b++)if(valid(a,b)){const q=at(a,b),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<=max&&d<D){best=[a,b];D=d}}return best};
+           // A* via simple binary heap. Goal within radius target on free floor (car centre can't be reached on foot).
+           function route(from,to,goal=1.6){
+            const s=nearest(from,.8);if(!s)return null;let start=at(...s);if(!rect(from,start)&&Math.hypot(from[0]-start[0],from[1]-start[1])>.15)return null;
+            const G=new Map(),P=new Map(),heap=[],H=(i,j)=>Math.max(0,Math.hypot(at(i,j)[0]-to[0],at(i,j)[1]-to[1])-goal),push=n=>{let i=heap.push(n)-1;while(i){let p=(i-1)>>1;if(heap[p].f<=n.f)break;heap[i]=heap[p];i=p}heap[i]=n},pop=()=>{const h=heap[0],n=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;if(heap[j].f>=n.f)break;heap[i]=heap[j];i=j}heap[i]=n}return h};
+            const sk=key(...s);G.set(sk,0);push({i:s[0],j:s[1],f:H(...s),g:0});let end=null;
+            while(heap.length){const {i,j,g}=pop(),k=key(i,j);if(g!==G.get(k))continue;const p=at(i,j);if(Math.hypot(p[0]-to[0],p[1]-to[1])<=goal){end=k;break}
+             for(const di of [-1,0,1])for(const dj of [-1,0,1]){if((!di&&!dj)||!valid(i+di,j+dj))continue;const q=at(i+di,j+dj);if(!rect(p,q))continue;const nk=key(i+di,j+dj),ng=g+Math.hypot(di,dj)*step;if(ng<(G.get(nk)??Infinity)){G.set(nk,ng);P.set(nk,k);push({i:i+di,j:j+dj,g:ng,f:ng+H(i+di,j+dj)})}}
+            }
+            if(end===null)return null;let raw=[];for(let k=end;k!==undefined;k=P.get(k))raw.push(at(k%N,Math.floor(k/N)));raw.reverse();raw.unshift(from);
+            const out=[raw[0]];let i=0;while(i<raw.length-1){let j=raw.length-1;while(j>i+1&&!rect(raw[i],raw[j]))j--;out.push(raw[j]);i=j}
+            let distancia=0;for(let i=1;i<out.length;i++)distancia+=Math.hypot(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]);
+            let seams=0;for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.05);for(let j=0;j<=n;j++){const t=n?j/n:0;if(seam(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))seams++}}
+            return{puntos:out,distancia,visitados:G.size,goal,seams};
+           }
+           return {route,libre,rect,seam,suelo,bounds:{loX,hiX,loZ,hiZ}};
+          }
+          export function auditStatic(id,folder,game,bin){
+           const cfg=config(id,folder,game),j=JSON.parse(fs.readFileSync(folder+'/mundo.json','utf8')),floor=pisos(j,bin),obst=[...cfg.cajas,...cfg.cosas.filter(c=>c.t==='puerta').map(c=>[c.p[0],c.p[1]-.1,c.p[0]+c.w,c.p[1]+.1])],p=planner(floor,obst,cfg.cpos);
+           const initial=cfg.lugares[cfg.parte]||Object.values(cfg.lugares).find(l=>!l.auto),from=[initial.j[0],initial.j[1]],anchors=Object.entries(cfg.lugares).map(([k,l])=>({k,n:l.n,auto:!!l.auto,x:l.j[0],z:l.j[1]}));
+           const rutas=anchors.map(a=>({k:a.k,route:p.route(from,[a.x,a.z],a.auto?2.5:1.2)}));
+           const all=planner(floor,cfg.cajas,cfg.cpos),puertas=cfg.cosas.filter(c=>c.t==='puerta').map(c=>({p:c.p,w:c.w,rutaCerrada:p.route(from,[c.p[0]+c.w/2,c.p[1]],1.3)}));
+           return {cfg,floor,rutas,puertas,conPuertasAbiertas:puertas.length?anchors.map(a=>({k:a.k,route:all.route(from,[a.x,a.z],a.auto?2.5:1.2)})):rutas,anchors,from};
+          }
+          ROUTE_MJS
+          cat > continuidad.test.mjs <<'TEST_MJS'
+          import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+          import {planner,config,auditStatic} from './continuidad.mjs';
+          const game=fs.readFileSync('base/juego.js','utf8');
+          const rect=(x0,z0,x1,z1)=>[{p:[[x0,z0],[x1,z0],[x1,z1]],minX:x0,maxX:x1,minZ:z0,maxZ:z1},{p:[[x0,z0],[x1,z1],[x0,z1]],minX:x0,maxX:x1,minZ:z0,maxZ:z1}];
+          test('route bends around actual rectangle obstacles without cutting corners',()=>{const f={tri:rect(-8,-8,8,8),bounds:{minX:-8,maxX:8,minZ:-8,maxZ:8}},p=planner(f,[[-1,-4,1,4]],null),r=p.route([-5,0],[5,0],.3);assert(r&&r.distancia>10);assert(!p.rect([-5,0],[5,0]));for(let i=1;i<r.puntos.length;i++)assert(p.rect(r.puntos[i-1],r.puntos[i]))});
+          test('sub-foot seam recorded, larger unsupported gap rejected',()=>{let f={tri:[...rect(-4,-4,4,-.1),...rect(-4,.1,4,4)],bounds:{minX:-4,maxX:4,minZ:-4,maxZ:4}},p=planner(f,[],null);assert(p.seam(0,0));assert(p.route([0,-2],[0,2],.2)?.seams>0);f={tri:[...rect(-4,-4,4,-.3),...rect(-4,.3,4,4)],bounds:{minX:-4,maxX:4,minZ:-4,maxZ:4}};p=planner(f,[],null);assert(!p.seam(0,0));assert.equal(p.route([0,-2],[0,2],.2),null)});
+          test('finite authored bounds, no route through unsupported floor or large gaps',()=>{const f={tri:rect(-8,-8,8,8),bounds:{minX:-8,maxX:8,minZ:-8,maxZ:8}},p=planner(f,[],null);assert(!p.libre(9,0));assert.equal(p.route([0,0],[20,0],1),null)});
+          for(const id of ['27','509','32'])test('actual pinned authored anchor catalogue '+id,()=>{const c=config(id,'base/'+id,game);assert.equal(Object.keys(c.lugares).length,{'27':3,'509':4,'32':5}[id]);assert(c.cajas.length>0)});
+          test('actual exact 32 bin geometry paths with door and seam',()=>{const a=auditStatic('32','base/32',game,fs.readFileSync('base/32/mundo.bin'));assert.deepEqual(a.floor.bounds,{minX:-64,maxX:64,minZ:-38,maxZ:25.799999237060547});assert(a.rutas.find(r=>r.k==='escenario').route.seams>0);assert.equal(a.rutas.find(r=>r.k==='juego').route,null);assert(a.conPuertasAbiertas.find(r=>r.k==='juego').route);assert(a.rutas.find(r=>r.k==='pariseo').route.distancia>20)});
+          TEST_MJS
+          cat > browser-continuidad.mjs <<'BROWSER_MJS'
+          import {chromium} from 'playwright';import fs from 'node:fs';import path from 'node:path';import http from 'node:http';import assert from 'node:assert/strict';import crypto from 'node:crypto';
+          import {auditStatic,planner} from './continuidad.mjs';
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);fs.mkdirSync(out,{recursive:true});
+          const ids=['27','509','32'],sources=new Map(),audits=new Map(),hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
+          const names={'27':['cf34366d522a67876a6345427cbe487de36487f2','357adca72d8a7065929b5efb0b089e6e50ecaafa'],'509':['9d6b1f20d850519c855b8cb2d245cfc30b93cc66','9ff432c4c309b0684de12b3e31fa9254b27e5221'],'32':['781de6378b5c269e37bf98b8382a954fea19fb10','9346aac5045c3efb697d63ae35cf81df7cf410a4']};
+          for(const id of ids){const f=path.join(root,id,'juego'),g=fs.readFileSync(f+'/juego.js','utf8'),bin=fs.readFileSync(f+'/mundo.bin'),json=fs.readFileSync(f+'/mundo.json');assert.equal(hash(g),'2827090355984bd437f1f3da65e98b01b678d494');assert.equal(hash(json),names[id][0]);assert.equal(hash(bin),names[id][1]);const a='function bucle(t) { requestAnimationFrame(bucle);';assert.equal(g.split(a).length,2);sources.set(id,g.replace(a,'function bucle(t) { if(window.__qaManualContinuidad)return;requestAnimationFrame(bucle);'));const audit=auditStatic(id,f,g,bin);audits.set(id,audit);const staticResult={id,bounds:audit.floor.bounds,materials:audit.floor.porMaterial,anchors:audit.anchors,rutas:audit.rutas,doors:audit.puertas,open:audit.conPuertasAbiertas};fs.writeFileSync(path.join(out,id+'-static.json'),JSON.stringify(staticResult,null,2));console.log('AUTHORED STATIC '+JSON.stringify(staticResult))}
+          if(process.argv.includes('--prepare-only'))process.exit(0)
+          const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('missing')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),results=[];
+          try{for(const id of ids){
+           const p=await b.newPage({viewport:{width:800,height:450},deviceScaleFactor:1,reducedMotion:'reduce'}),errors=[],audit=audits.get(id),walks=[];
+           p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+           await p.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sources.get(id)});return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+           const state=()=>p.evaluate(()=>({J:J.pos.toArray(),C:C.pos.toArray(),Cdir:C.dir,Cv:C.v,sec:!!J.sec,auto:J.enAuto,modo:estado().modo,es:estado().enEsp,sup:MU.SUP,real:!!realM()?.activo,dynamic:pr.cosas?.cajas||[]}));
+           const walkTo=async (to,goal,label)=>{
+            const before=await state(),from=[before.J[0],before.J[2]],boxes=[...audit.cfg.cajas,...before.dynamic],nav=planner(audit.floor,boxes,before.C),route=nav.route(from,to,goal);
+            if(!route)throw Error('No geometric route '+id+' '+label+' '+JSON.stringify({from,to,goal}));
+            const direct=nav.rect(from,to),checks=planner(audit.floor,boxes,null,{radio:.30,step:.25});let total=0,maxStep=0,points=0,offFloor=0,insideObstacles=0;
+            for(const target of route.puntos.slice(1)){
+             await p.keyboard.down('w');const step=await p.evaluate(target=>{let samples=[],distance=0,maxStep=0,old=J.pos.toArray();for(let i=0;i<500;i++){const dx=target[0]-J.pos.x,dz=target[1]-J.pos.z;if(Math.hypot(dx,dz)<.14)break;M32.mira.y=Math.atan2(-dx,-dz);avanza(.05);const now=J.pos.toArray(),d=Math.hypot(now[0]-old[0],now[2]-old[2]);distance+=d;maxStep=Math.max(maxStep,d);old=now;samples.push([now[0],now[2]])}return {samples,distance,maxStep,error:Math.hypot(J.pos.x-target[0],J.pos.z-target[1])}},target);
+             await p.keyboard.up('w');await p.evaluate(()=>{for(let i=0;i<5;i++)avanza(.025)});
+             total+=step.distance;maxStep=Math.max(maxStep,step.maxStep);points+=step.samples.length;
+             for(const [x,z] of step.samples){if(!checks.suelo(x,z)&&!checks.seam(x,z))offFloor++;if(!checks.libre(x,z))insideObstacles++}
+             if(step.error>.35)throw Error('Actual movement stalled '+id+' '+label+' '+JSON.stringify({target,error:step.error,route,step:step.samples.slice(-4)}));
+            }
+            const after=await state(),err=Math.hypot(after.J[0]-to[0],after.J[2]-to[1]);
+            const record={label,from,to,goal,planned:route.distancia,seamSamplesPlanned:route.seams,directClear:direct,actualDistance:total,maxStep,points,offFloor,insideObstacles,arrival:after.J,error:err};walks.push(record);fs.writeFileSync(path.join(out,id+'-walks.json'),JSON.stringify(walks,null,2));
+            assert(after.modo==='juego'&&!after.auto&&!after.es&&!after.sup&&!after.real);assert(err<=goal+.45&&maxStep<.6&&offFloor===0&&insideObstacles===0,JSON.stringify(record));return record;
+           };
+           try{
+           await p.goto(origin+'/'+id+'/juego/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+           if(await p.evaluate(()=>estado().modo==='entrada'))throw Error('default startup incorrectly cinematic');
+           await p.waitForFunction(()=>estado().modo==='juego'&&!!M32.sis,null,{timeout:30000});await p.evaluate(()=>window.__qaManualContinuidad=true);
+           const start=await state();assert(Math.hypot(start.J[0]-audit.from[0],start.J[2]-audit.from[1])<.75&&!start.auto&&!start.real);
+           // Traverse every authored anchor from the default spawn, never invoking ir(), cuadro(), teleport or changing J/C positions.
+           const order=id==='32'?['juego','pariseo','matas','escenario','muelle']:audit.anchors.filter(x=>Math.hypot(x.x-start.J[0],x.z-start.J[2])>.75).map(x=>x.k);
+           for(const key of order){
+            const a=audit.anchors.find(x=>x.k===key);
+            if(id==='32'&&key==='juego'){
+             const door=audit.cfg.cosas.find(x=>x.t==='puerta');const before=await state();assert(before.dynamic.length>0);
+             await walkTo([door.p[0]+door.w/2,door.p[1]+.65],.28,'puerta Tu Juego');
+             const near=await p.evaluate(()=>pr.cosas.cerca(J.pos)?.texto?.());assert.equal(near,'abrir la puerta');await p.keyboard.press('e');await p.evaluate(()=>{for(let i=0;i<5;i++)avanza(.05)});assert((await state()).dynamic.length<before.dynamic.length);
+            }
+            await walkTo([a.x,a.z],a.auto?2.5:1.2,a.k);
+           }
+           // Existing parked car: approach continuously; exercise real entry/input if there is a safe straight three-metre segment.
+           const s=await state();await walkTo([s.C[0],s.C[2]],2.45,'auto estacionado');
+           await p.keyboard.press('e');await p.evaluate(()=>{for(let i=0;i<90;i++)avanza(.05)});const seated=await state();
+           let drive={entered:seated.auto,safeSegment:false};
+           if(seated.auto){
+            const q=planner(audit.floor,[...audit.cfg.cajas,...seated.dynamic],null,{radio:1.28}),from=[seated.C[0],seated.C[2]],dir=seated.Cdir;
+            let chosen=null;for(const sign of [1,-1])for(const d of [3,2,1.5]){const to=[from[0]+Math.sin(dir)*d*sign,from[1]+Math.cos(dir)*d*sign];if(!chosen&&q.rect(from,to))chosen={sign,d,to}}
+            if(chosen){const key=chosen.sign>0?'w':'s';await p.keyboard.down(key);const moved=await p.evaluate(d=>{let maxStep=0,old=C.pos.toArray(),samples=[];for(let i=0;i<60;i++){avanza(.05);const a=C.pos.toArray();maxStep=Math.max(maxStep,Math.hypot(a[0]-old[0],a[2]-old[2]));samples.push([a[0],a[2]]);old=a;if(samples.length&&Math.hypot(a[0]-samples[0][0],a[2]-samples[0][1])>=d*.65)break}return{maxStep,samples}},chosen.d);await p.keyboard.up(key);await p.keyboard.down('Space');await p.evaluate(()=>{for(let i=0;i<8;i++)avanza(.025)});await p.keyboard.up('Space');
+             const after=await state(),distance=Math.hypot(after.C[0]-seated.C[0],after.C[2]-seated.C[2]);drive={entered:true,safeSegment:true,distance,maxStep:moved.maxStep,chosen,arrival:after.C};assert(distance>.5&&moved.maxStep<.75&&after.auto);
+            }
+           }
+           const result={id,start,walks,drive,bounds:audit.floor.bounds,tri:jCount(audit.floor.tri),errors,scope:'Actual authored floor mesh + collision paths; steering yaw only, actual WASD/E/Space inputs; no teleport. Short driving check not full city route.'};fs.writeFileSync(path.join(out,id+'.json'),JSON.stringify(result,null,2));results.push(result);assert.deepEqual(errors,[]);assert(walks.length>=audit.anchors.length-1);assert(walks.some(x=>x.actualDistance>5));console.log('CONTINUIDAD PASS '+JSON.stringify(result));
+           }catch(e){fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({id,error:String(e),walks,errors,state:await state().catch(()=>null)},null,2));throw e}finally{await p.close()}
+          }}finally{await b.close();server.close()}
+          fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          const jCount=a=>a.length;
+          BROWSER_MJS
+          node --check continuidad.mjs
+          node --check browser-continuidad.mjs
+          node --test continuidad.test.mjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          test "$(git hash-object explorer/coordination/explorador32/explorador.mjs)" = 22a82eebc41ecc4d7f7d4d1c74440e36f48aafde
+          test "$(git hash-object explorer/coordination/explorador32/explorador.test.mjs)" = b82511e506c16486a90eaf0e01d8675224d71a42
+          test "$(git hash-object explorer/coordination/explorador32/browser-explorador.mjs)" = b44781c2ab9ddd6b021ecaded97f62dde06b2bf5
+          test "$(git hash-object continuidad.mjs)" = 7227ea3b0ba82cbe5158d232663f2f69452d144c
+          cp explorer/coordination/explorador32/{explorador.mjs,explorador.test.mjs,browser-explorador.mjs} .
+          node --check browser-explorador.mjs
+          node --test explorador.test.mjs
+          node browser-explorador.mjs qa continuidad-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: explorador32
+          path: continuidad-artifacts
+          retention-days: 1
