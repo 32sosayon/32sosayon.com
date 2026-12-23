@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:20:51.340Z",
+  "updated_at": "2026-12-23T04:21:16.373Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -165,8 +165,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "Señal 27 · recuperación y cámara al caminar",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T04:20:51.340Z"
+      "state": "done",
+      "updated_at": "2026-12-23T04:21:16.373Z",
+      "evidence": "59de51f4224e687f9d57569f1d8d8cb1764bd333 · Node 30/60/90/120 Hz simulados, pendiente WebGL y teléfono"
     }
   ],
   "next": [
