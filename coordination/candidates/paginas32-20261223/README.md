@@ -35,3 +35,6 @@ Teléfono real, GPU real (la nitidez y fluidez nuevas de Pulso), Safari, lector 
 Guardar los cuatro HTML antes de publicar y restaurarlos. `fondos32/saturno.webp` es un archivo nuevo.
 
 Capturas antes/después en `capturas/` (izquierda antes, derecha después; "miniatura" y "video" son rellenos de la prueba).
+
+## Imágenes vacías en la primera captura de la portada
+No eran rutas malas. A la copia de prueba le faltaban `miniaturas/*.jpg` y `bahia-beta.svg`; ambas existen y se ven en el sitio. La imagen grande de 32SOSAYON sí estaba en la copia y usa carga diferida: lo más probable es que la captura saliera antes de pintarla, y no se repitió. Con los archivos completos, la portada recorrida entera da 0 imágenes rotas en celular emulado y PC, antes y después. Las miniaturas de las capturas nuevas son recortes tomados del sitio en vivo, por eso se ven menos nítidas.
