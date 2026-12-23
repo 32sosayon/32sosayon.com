@@ -1,0 +1,107 @@
+name: Texturas publicas 32 · auditoria de bytes
+on:
+  workflow_dispatch:
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/texturas-publicas-audit.yml']
+permissions:
+  contents: read
+jobs:
+  texture-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: 32sosayon/32sosayon.com
+          ref: 0a05dfe2eb37250e79153ca76f5da31e3c67bf20
+          path: repo32
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 87574fd4e777d79df1ee8133f3d169a9150ea949
+          path: repo27
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: 32sosayon/lafnn509
+          ref: c24133d28be213553ae7abdb5310bc40a4aefad7
+          path: repo509
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pillow para validar decodificacion
+        run: python -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Verificar imagenes publicas vs checkout exacto
+        run: |
+          cat > qa-texturas-publicas.py <<'PYTEXTURAS'
+          #!/usr/bin/env python3
+          """QA read-only of public texture bytes against local known originals (Pillow required)."""
+          import argparse, concurrent.futures, hashlib, io, json, pathlib, urllib.request, urllib.parse, time
+          from PIL import Image, ImageChops, ImageStat
+          SITES={
+           '32':'https://32sosayon.com/jugar/32sosayon/t/',
+           '27':'https://32sosayon.github.io/27gunssosa/juego/t/',
+           '509':'https://32sosayon.github.io/lafnn509/juego/t/',
+          }
+          IMAGES='asfalto.jpg charcos.jpg cortina.jpg estuco.jpg hojas.png horizonte.jpg hormigon.jpg ladrillo.jpg madera.jpg marmol.jpg pasto.jpg pasto_foto.jpg productos.jpg tierra_dia.webp tierra_noche.webp tierra_nubes.webp ventanas.jpg vereda.jpg'.split()
+          MIME={'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'}
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def decode(b):
+           with Image.open(io.BytesIO(b)) as im:
+            im.load()
+            return im.copy(),im.format
+          def cmp(site,name,root,timeout):
+           p=root/name;url=SITES[site]+name;out={'site':site,'path':name}
+           try:
+            old=p.read_bytes();a,af=decode(old)
+           except Exception as e:return {**out,'status':'reference_missing_or_invalid','error':str(e)}
+           try:
+            req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 Motor32 Texture QA','Cache-Control':'no-cache'})
+            with urllib.request.urlopen(req,timeout=timeout) as r:
+             mime=r.headers.get('Content-Type','').split(';')[0]; final=r.geturl()
+             if urllib.parse.urlparse(final).netloc!=urllib.parse.urlparse(url).netloc: return {**out,'status':'foreign_redirect','final':final}
+             b=r.read(8*1024**2+1)
+             if len(b)>8*1024**2: return {**out,'status':'oversize'}
+             out.update(http=r.status,mime=mime,bytes_original=len(old),bytes_public=len(b),sha_original=sha(old),sha_public=sha(b))
+           except Exception as e:return {**out,'status':'network_or_http_blocked','error':str(e)}
+           try: c,cf=decode(b)
+           except Exception as e:return {**out,'status':'decode_failure','error':str(e)}
+           out.update(original_size=a.size,public_size=c.size,original_format=af,public_format=cf,original_mode=a.mode,public_mode=c.mode)
+           if mime!=MIME[p.suffix] or af!=cf or a.size!=c.size:return {**out,'status':'format_mime_or_dimension_mismatch'}
+           aa=a.convert('RGBA');cc=c.convert('RGBA')
+           diff=ImageChops.difference(aa,cc);stats=ImageStat.Stat(diff);out['rgb_mae']=sum(stats.mean[:3])/3;out['alpha_mae']=stats.mean[3];out['channel_max']=[ext[1] for ext in diff.getextrema()]
+           out['alpha_changed_pixels']=sum(aa.getchannel('A').histogram())-ImageChops.difference(aa.getchannel('A'),cc.getchannel('A')).histogram()[0]
+           out['status']='exact' if old==b else 'decoded_pixel_identical' if not diff.getbbox(alpha_only=False) else 'decoded_modified'
+           out['review_needed']=out['rgb_mae']>8 or out['alpha_changed_pixels']>0
+           return out
+          def main():
+           p=argparse.ArgumentParser();p.add_argument('--root32',type=pathlib.Path,required=True);p.add_argument('--root27',type=pathlib.Path,required=True);p.add_argument('--root509',type=pathlib.Path,required=True);p.add_argument('--timeout',type=float,default=12);p.add_argument('--workers',type=int,default=3);p.add_argument('--out',type=pathlib.Path,default=pathlib.Path('texturas32-report.json'));args=p.parse_args();roots={'32':args.root32,'27':args.root27,'509':args.root509}
+           results=[]
+           with concurrent.futures.ThreadPoolExecutor(max_workers=min(6,max(1,args.workers))) as e:
+            for r in e.map(lambda q:cmp(*q,args.timeout),[(site,n,root)for site,root in roots.items() for n in IMAGES]):
+             results.append(r);print(json.dumps(r,ensure_ascii=False),flush=True)
+           blocked=[r for r in results if r['status']=='network_or_http_blocked'];bad=[r for r in results if r['status'] not in ('exact','decoded_pixel_identical','decoded_modified','network_or_http_blocked')];review=[r for r in results if r.get('review_needed')]
+           report={'results':results,'blocked':len(blocked),'structural_failures':len(bad),'pixel_review':len(review),'note':'Pixel thresholds flag review, not perceived visual quality.'}
+           args.out.write_text(json.dumps(report,ensure_ascii=False,indent=2))
+           if bad:return 1
+           if blocked:return 2
+           if review:return 3
+           return 0
+          if __name__=='__main__':raise SystemExit(main())
+          PYTEXTURAS
+          echo "Referencias Git verificadas de las 3 copias:"
+          git -C repo32 rev-parse HEAD
+          git -C repo27 rev-parse HEAD
+          git -C repo509 rev-parse HEAD
+          python qa-texturas-publicas.py --root32 repo32/juego/t --root27 repo27/juego/t --root509 repo509/juego/t --timeout 8 --workers 3 --out texturas32-report.json
+      - name: Guardar evidencia incluso si hay bloqueo de red
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-texturas-publicas
+          path: texturas32-report.json
+          if-no-files-found: warn
+
