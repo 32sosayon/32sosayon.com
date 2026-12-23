@@ -10,7 +10,7 @@ jobs:
     if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.62.1-noble
-    timeout-minutes: 20
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -76,7 +76,7 @@ jobs:
           const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('not found')}});
           (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
           const b=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});const results=[];
-          try{for(const id of ids){
+          try{for(const [id,suite] of ids.flatMap(id=>[[id,'touch'],[id,'ab']])){
            const page=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),errors=[],graphics=[],optional=[],loads=[],modules=new Set();
            page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('crash'));
            page.on('console',m=>{const t=m.text();if(m.type()==='warning'&&t==='THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.')optional.push(t);else if(['warning','error'].includes(m.type())&&/GL_INVALID|shader|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(t))graphics.push(t)});
@@ -95,9 +95,10 @@ jobs:
             assert(worldStart.hidden&&!worldStart.lock&&!worldStart.auto&&worldStart.mode==='juego');
             assert(Math.hypot(worldStart.pos[0]-esperado[0],worldStart.pos[2]-esperado[1])<.75,'spawn '+JSON.stringify(worldStart));
             for(const f of ['juego.js','sistema.js','mar32.mjs','touch32.mjs','telefono-mano32.mjs','mundos32.mjs','cohete32.mjs','marcianos32.mjs','galaxia32.mjs','espacio.js'])assert(modules.has(f),'module missing '+f);
-            const rawPng=await page.screenshot({path:path.join(out,id+'-inicio-directo.png'),timeout:60000});
+            const rawPng=await page.screenshot({path:path.join(out,id+'-'+suite+'-inicio-directo.png'),timeout:60000});
             const pixels=await page.evaluate(async data=>{const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.drawImage(img,0,0,24,24);const a=g.getImageData(0,0,24,24).data,v=new Set();for(let k=0;k<a.length;k+=4)v.add(a[k]+','+a[k+1]+','+a[k+2]);return v.size},rawPng.toString('base64'));assert(pixels>8,'empty viewport');
             const phoneAB=[];
+            if(suite==='ab'){
             const rect=()=>page.evaluate(()=>{const t=document.querySelector('#tel'),b=t.getBoundingClientRect(),r=t.querySelector('.rej'),q=x=>{const z=x.getBoundingClientRect();return [z.width,z.height]};return {vista:t.dataset.vista,area:b.width*b.height/(innerWidth*innerHeight),rect:[b.x,b.y,b.width,b.height],viewport:[innerWidth,innerHeight],toggle:q(t.querySelector('.vista32')),icon:r?q(r.querySelector('.ico i')):null,apps:r?.children.length||0,scroll:r?.scrollTop||0,scrollHeight:r?.scrollHeight||0,clientHeight:r?.clientHeight||0}});
             for(const [w,h] of [[390,844],[844,390]]){
              await page.setViewportSize({width:w,height:h});await page.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await page.evaluate(()=>{for(let i=0;i<8;i++)window.avanza(.05)});await page.waitForFunction(()=>window.__qaTouch().phone&&window.__qaTouch().prop);
@@ -111,6 +112,9 @@ jobs:
              phoneAB.push({w,h,compact:a,expanded:b,prop:state.prop,handDist:state.propDist,propNdc:state.propNdc});
             }
             await page.setViewportSize({width:390,height:844});console.log('PHONE_AB',JSON.stringify({id,phoneAB}));
+            await page.waitForFunction(()=>innerWidth===390&&innerHeight===844&&Math.abs(visualViewport.width-390)<1&&Math.abs(visualViewport.height-844)<1&&Math.abs(visualViewport.scale-1)<.01,{},{timeout:15000});
+            const hit=await page.evaluate(()=>({vp:{w:visualViewport.width,h:visualViewport.height,x:visualViewport.offsetLeft,y:visualViewport.offsetTop,scale:visualViewport.scale},scroll:[scrollX,scrollY],hits:[[270,570],[320,570]].map(([x,y])=>{const e=document.elementFromPoint(x,y);return {x,y,tag:e?.tagName,id:e?.id,cls:String(e?.className||'')}}),tel:{hidden:document.querySelector('#tel').hidden,visibility:getComputedStyle(document.querySelector('#tel')).visibility},touch:window.__qaTouch()}));console.log('AFTER_RESIZE_HIT',JSON.stringify({id,hit}));assert(hit.hits.every(x=>x.tag==='CANVAS'),JSON.stringify(hit));}
+            await page.evaluate(()=>{window.__qaInput=[];for(const n of ['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel'])addEventListener(n,e=>{window.__qaInput.push({n,id:e.pointerId,x:e.clientX,y:e.clientY,target:e.target?.tagName,pt:e.pointerType,touches:e.touches?.length});if(window.__qaInput.length>64)window.__qaInput.shift()},true)});
             const cdp=await page.context().newCDPSession(page);const send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
             const p=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:.8});
             // Exact old trigger: same-side contacts within 85 pixels, near-simultaneous start/end.
@@ -131,7 +135,7 @@ jobs:
             // Explicit mobile control and actual bone-attached prop while standing.
             const antesPhoneFrame=await page.evaluate(()=>window.__qaTouchMain.frame);await page.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await page.evaluate(()=>{for(let i=0;i<8;i++)window.avanza(.05)});
             await page.waitForFunction(n=>window.__qaTouch().phone&&window.__qaTouch().prop&&window.__qaTouchMain.frame>n,antesPhoneFrame,{timeout:60000});const opened=await get();assert(opened.propN===2&&opened.propDist<.25&&!opened.apunta);assert.deepEqual(opened.move,[0,0]);
-            await page.screenshot({path:path.join(out,id+'-telefono.png'),timeout:60000});
+            await page.screenshot({path:path.join(out,id+'-'+suite+'-telefono.png'),timeout:60000});
             await page.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await page.evaluate(()=>window.avanza(.05));assert(!(await get()).phone&&!(await get()).prop);
             await page.keyboard.press('t');await page.evaluate(()=>window.avanza(.05));assert((await get()).phone);await page.keyboard.press('t');await page.evaluate(()=>window.avanza(.05));assert(!(await get()).phone);
             // Check contextual sea access after phone is closed; setup only existing authored pier.
@@ -139,7 +143,7 @@ jobs:
             assert.equal(await page.getByText('Explorar el mar',{exact:true}).count(),0);
             await page.evaluate(pos=>{J.sec=J.silla=null;J.enAuto=false;J.pos.set(...pos);J.vel.set(0,0,0);J.alt=J.vy=0;for(let i=0;i<5;i++)window.avanza(.05)},worldStart.pos);
             assert(!(await page.locator('#ay').innerText()).includes('sumergirse'));
-            if(id==='32'){
+            if(id==='32'&&suite==='touch'){
              await page.evaluate(()=>{J.sec=J.silla=null;J.enAuto=false;J.pos.set(3.7,0,12);J.vel.set(0,0,0);J.alt=J.vy=0;for(let i=0;i<12;i++)window.avanza(.05)});
              await page.waitForFunction(()=>document.querySelector('#ay').textContent.includes('sumergirse'),null,{timeout:8000});
              const start=await page.evaluate(()=>J.pos.toArray());
@@ -150,8 +154,8 @@ jobs:
              const end=await page.evaluate(()=>J.pos.toArray());assert(Math.hypot(...end.map((v,i)=>v-start[i]))<.35);assert.equal(await page.locator('body.mar32-activo').count(),0);marQA={...marQA,atPier:true,triangles,returned:true};
             }
             const gl=await page.evaluate(()=>{const c=document.querySelector('canvas[data-mar32-render]')||document.querySelector('canvas'),g=c?.getContext('webgl2');return g?g.getExtension('KHR_parallel_shader_compile')!==null:null});assert.equal(typeof gl,'boolean');if(gl&&optional.length)graphics.push(...optional);assert.deepEqual(errors,[]);assert.deepEqual(graphics,[]);assert.deepEqual(loads,[]);
-            const result={id,physicalPS4:false,liveHosting:false,place,worldStart,pixels,modules:[...modules].sort(),marQA,sameSideNoPhone:true,delta,lookDelta:moved.mira[0]-start.mira[0],touchRelease:true,explicitPhone:true,keyboardT:true,prop:{meshes:opened.propN,handDistance:opened.propDist},main:await page.evaluate(()=>window.__qaTouchMain),errors,graphics,loads,optional,parallelExtensionSupported:gl};results.push(result);fs.writeFileSync(path.join(out,id+'-touch.json'),JSON.stringify(result,null,2));console.log('TOUCH PASS',JSON.stringify(result))
-           }catch(e){let diag=null;try{diag=await get()}catch{};fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({id,error:String(e),diag,errors,graphics,loads,optional},null,2));throw e}finally{await page.close()}
+            const result={id,suite,phoneAB,physicalPS4:false,liveHosting:false,place,worldStart,pixels,modules:[...modules].sort(),marQA,sameSideNoPhone:true,delta,lookDelta:moved.mira[0]-start.mira[0],touchRelease:true,explicitPhone:true,keyboardT:true,prop:{meshes:opened.propN,handDistance:opened.propDist},main:await page.evaluate(()=>window.__qaTouchMain),errors,graphics,loads,optional,parallelExtensionSupported:gl};results.push(result);fs.writeFileSync(path.join(out,id+'-'+suite+'-touch.json'),JSON.stringify(result,null,2));console.log('TOUCH PASS',JSON.stringify(result))
+           }catch(e){let diag=null;try{diag=await get()}catch{};let inputs=[];try{inputs=await page.evaluate(()=>window.__qaInput||[]);await page.screenshot({path:path.join(out,id+'-'+suite+'-failure.png'),timeout:10000})}catch{};fs.writeFileSync(path.join(out,id+'-'+suite+'-failure.json'),JSON.stringify({id,suite,error:String(e),diag,inputs,errors,graphics,loads,optional},null,2));console.log('PHONE_FAIL',JSON.stringify({id,suite,diag,inputs,error:String(e)}));throw e}finally{await page.close()}
            }}finally{await b.close();server.close()}
            fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));
           })().catch(e=>{console.error(e);server.close();process.exitCode=1});
