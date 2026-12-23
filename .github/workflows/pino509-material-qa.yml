@@ -14,15 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 03029775e6286f398808dd42ef4a907639bc5d6f
-          path: candidate
-          sparse-checkout: coordination/candidatos/regresion-combinada-claude32.json
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
           repository: 32sosayon/lafnn509
-          ref: 2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a
+          ref: 0b1b9e44eca134543b8f4108d2f92881019e1491
           path: qa/509
           sparse-checkout: juego
           persist-credentials: false
@@ -30,19 +23,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object candidate/coordination/candidatos/regresion-combinada-claude32.json)" = 51370ef44fda7daccfafe5814de3a982b8195a27
-          node <<'PREP'
-          const fs=require('fs'),crypto=require('crypto'),z=require('zlib'),assert=require('assert/strict');
-          const r=JSON.parse(fs.readFileSync('candidate/coordination/candidatos/regresion-combinada-claude32.json'));
-          const blob=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
-          for(const [f,sha] of Object.entries(r.baseBlobs['509']))assert.equal(blob(fs.readFileSync('qa/509/juego/'+f)),sha);
-          for(const f of ['juego.js','sistema.js']){const a=r.outputs[f],b=z.gunzipSync(Buffer.from(a.gzipBase64,'base64'));assert.equal(blob(b),a.blob);fs.writeFileSync('qa/509/juego/'+f,b)}
-          PREP
+          test "$(git hash-object qa/509/juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+          test "$(git hash-object qa/509/juego/sistema.js)" = 41f634d3aba81550c9464abdc4cb69f65021305e
           cat > pino-material-patch.json <<'PATCH'
           {
             "base": {
-              "main": "2e32ec435e1c38dd41326ab7ace04f7514586ff0",
-              "phone": "33fc4fbcf05676f4244f0ea8f9e4bf48c31d3717"
+              "main": "0f8727b16df434c11267afb1569c98af81965c88",
+              "phone": "0f8727b16df434c11267afb1569c98af81965c88"
             },
             "replacements": [
               [
@@ -57,7 +44,6 @@ jobs:
             "scope": "only shader baked color multiplication of material pino, only edition 509; blend squared color with linear response .55, bounded vColor^2 <= response <= vColor, no added geometry/textures/draw passes or lighting changes. Material-specific cache key prevents reuse in normal materials. A/B required."
           }
           PATCH
-          echo 'eb5c33c968e0f4256e84233e86ac08f0c4d13f5effeb6c5f6b3345b55a6f46d6  pino-material-patch.json' | sha256sum -c -
           cat > qa-pino509.cjs <<'PINO'
           'use strict';
           // Disposable staged exact FN phone candidate only; material A/B with same camera, no production.
@@ -68,7 +54,7 @@ jobs:
           const blob=x=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(x)+'\0').update(x).digest('hex');
           assert.equal(blob(original),patch.base.phone);
           function one(s,a,b){assert.equal(s.split(a).length,2,a);return s.replace(a,b)}
-          let s=original;for(const [a,b] of patch.replacements)s=one(s,a,b);
+          let s=original;for(const [a,b] of patch.replacements)s=one(s,a,b);assert.equal(blob(s),'6a486c0c4e90f0f720d68be2e2accbea32de69d8');
           // Instrument only a private copy: test both exact shader paths with distinct cache keys.
           s=s.replaceAll("e.m==='pino'&&String(NUM)==='509'?","e.m==='pino'&&String(NUM)==='509'&&!window.__pinoQaBefore32?");
           s=one(s,'const q = new T.Mesh(g, m); q.matrixAutoUpdate = false; (e.suelo ? suelos : muros).add(q)','const q = new T.Mesh(g, m); q.userData.qaMundoMaterial=e.m; q.matrixAutoUpdate = false; (e.suelo ? suelos : muros).add(q)');
