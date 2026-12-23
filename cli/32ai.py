@@ -33,6 +33,8 @@ DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:3b")
 DEFAULT_TIMEOUT = float(os.environ.get("SOSAYON_TIMEOUT", "180"))
 USER_AGENT = "32AI-CLI/1.0"
 MAX_REPLY_BYTES = 131072
+LLAMA_LOCAL_URL = 'http://127.0.0.1:11437'
+LLAMA_LOCAL_MODEL = 'qwen2.5-0.5b-instruct-q4_0.gguf'
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -131,6 +133,37 @@ def local_health(base_url: str) -> bool:
         return False
 
 
+def llama_local_health() -> bool:
+    """Existing fixed local llama.cpp engine; never starts a service or opens a tunnel."""
+    try:
+        if http_json('GET', LLAMA_LOCAL_URL+'/health', timeout=2).get('status') != 'ok':
+            return False
+        data=http_json('GET', LLAMA_LOCAL_URL+'/v1/models', timeout=2).get('data',[])
+        return isinstance(data,list) and any(isinstance(m,dict) and m.get('id')==LLAMA_LOCAL_MODEL for m in data)
+    except ApiError:
+        return False
+
+
+def llama_local_margin() -> bool:
+    try: return os.getloadavg()[0] < max(1, os.cpu_count() or 1)
+    except (OSError,AttributeError): return False
+
+
+def llama_local_chat(messages: list[dict[str,str]]) -> str:
+    if not llama_local_margin():
+        raise ApiError('El Acer está ocupado. Qwen local espera margen de CPU; no se envió a Colab.')
+    mm=messages[-6:]
+    if not mm or mm[-1].get('role')!='user' or any(not isinstance(m.get('content'),str) for m in mm):
+        raise ApiError('Mensajes locales inválidos.')
+    if len(mm[-1]['content'])>3000:raise ApiError('Reduce el mensaje a 3000 caracteres para Qwen local.')
+    while len(mm)>1 and sum(len(m['content']) for m in mm)>4000: mm=mm[1:]
+    q=http_json('POST',LLAMA_LOCAL_URL+'/v1/chat/completions',{'model':LLAMA_LOCAL_MODEL,'messages':mm,'stream':False,'max_tokens':96,'temperature':.3},timeout=30)
+    try: text=q['choices'][0]['message']['content']
+    except (KeyError,IndexError,TypeError): raise ApiError('Respuesta de llama.cpp no compatible.') from None
+    if not isinstance(text,str) or not text.strip():raise ApiError('Qwen local no devolvió texto.')
+    return text.strip()
+
+
 def bridge_health(base_url: str) -> dict[str, Any]:
     return http_json("GET", f"{checked_url(base_url, True)}/health", timeout=8.0)
 
@@ -155,12 +188,9 @@ def choose_backend(args) -> tuple[str, str]:
     backend = args.backend
 
     if backend == "local":
-        if not local_health(args.ollama_url):
-            raise ApiError(
-                f"Ollama no responde en {args.ollama_url}. "
-                "Inicia ollama serve o usa --backend colab."
-            )
-        return "local", args.ollama_url
+        if local_health(args.ollama_url):return "local", args.ollama_url
+        if llama_local_health():return 'llama-local',LLAMA_LOCAL_URL
+        raise ApiError('No responde Ollama ni el Qwen local existente. No se consultó Colab.')
 
     if backend in {"colab", "bridge"}:
         url = resolve_colab_url(args.url)
@@ -174,6 +204,8 @@ def choose_backend(args) -> tuple[str, str]:
 
     if local_health(args.ollama_url):
         return "local", args.ollama_url
+    if llama_local_health():
+        return 'llama-local',LLAMA_LOCAL_URL
 
     if not args.permitir_colab:
         raise ApiError("Ollama no responde. No se envió el pedido a Colab. Para autorizarlo usa --permitir-colab.")
@@ -223,6 +255,8 @@ def bridge_chat(
 
 def chat_once(args, messages: list[dict[str, str]]) -> tuple[str, str]:
     backend, url = choose_backend(args)
+    if backend == 'llama-local':
+        return llama_local_chat(messages), f'local-llama:{LLAMA_LOCAL_MODEL}'
     if backend == "local":
         try:
             reply = local_chat(url, args.model, messages, args.plazo_local if args.backend == "auto" else DEFAULT_TIMEOUT)
@@ -255,6 +289,7 @@ def remote_opt_in(args) -> bool:
 def command_health(args) -> int:
     runtime = read_runtime()
     local_ok = local_health(args.ollama_url)
+    llama_ok = llama_local_health()
     colab_url = None
     colab = None
     colab_error = None
@@ -268,9 +303,15 @@ def command_health(args) -> int:
 
     result = {
         "local": {
-            "ok": local_ok,
-            "url": args.ollama_url,
-            "model": args.model,
+            "ok": local_ok or llama_ok,
+            "ollama": local_ok,
+            "llama_cpp": llama_ok,
+            "llama_modelo": LLAMA_LOCAL_MODEL if llama_ok else None,
+            "llama_cpu_disponible": llama_local_margin() if llama_ok else False,
+            "url": args.ollama_url if local_ok or not llama_ok else LLAMA_LOCAL_URL,
+            "model": args.model if local_ok or not llama_ok else LLAMA_LOCAL_MODEL,
+            "ollama_url": args.ollama_url,
+            "llama_url": LLAMA_LOCAL_URL,
         },
         "colab": {
             "consultado": remote_opt_in(args),
@@ -282,7 +323,7 @@ def command_health(args) -> int:
         "runtime_indica_colab": isinstance(runtime.get("colab_url"),str) and bool(runtime["colab_url"]),
     }
     print(json.dumps(result, indent=2, ensure_ascii=False))
-    return 0 if local_ok or colab else 2
+    return 0 if local_ok or llama_ok or colab else 2
 
 
 def command_chat(args) -> int:
