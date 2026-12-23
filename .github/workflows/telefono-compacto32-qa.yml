@@ -1,0 +1,175 @@
+name: QA teléfono compacto 3D (sin publicar)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/telefono-compacto32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 630e5f76c1fd3d9e8730d8e58b3cc77aa19fa803
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 8f1f117f3c3c178b23a5011ad23dfdea71150c6d
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact source hashes and immutable staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/telefono-compacto32
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 2e32ec435e1c38dd41326ab7ace04f7514586ff0
+            test "$(git -C qa/$n hash-object juego/sistema.js)" = 428d8e085eadffa93797f4c211db128edabdb9aa
+            test "$(git -C qa/$n hash-object juego/mar32.mjs)" = 22ac9342d5710a1f5637f09d7dc8377474fc70fc
+            test "$(git -C qa/$n hash-object juego/touch32.mjs)" = fdb9460954954907409220fb44c8770be2d0256e
+            test "$(git -C qa/$n hash-object juego/telefono-mano32.mjs)" = e80f20cb2b0330cd7f31dde6418c87efa9a7ca1b
+            for f in mundos32.mjs cohete32.mjs marcianos32.mjs galaxia32.mjs espacio.js; do test -s "qa/$n/juego/$f"; node --input-type=module --check < "qa/$n/juego/$f"; done
+            for f in juego.js sistema.js mar32.mjs touch32.mjs telefono-mano32.mjs; do node --input-type=module --check < "qa/$n/juego/$f"; done
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > regresion.cjs <<'REG_QA'
+          // Actual Chromium CDP multitouch, disposable 3 artist copies only; no PS4 hardware.
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const sourceById=new Map(),systemById=new Map();const ids=['32','27','509'],root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||'touch-artifacts');fs.mkdirSync(out,{recursive:true});
+          const one=(s,a,b)=>{assert.equal(s.split(a).length,2,a.slice(0,80));return s.replace(a,b)};
+          for(const id of ids){let f=path.join(root,id,'juego','juego.js'),s=fs.readFileSync(f,'utf8');assert(!s.includes('window.__qaTouch='));s=one(s,"for(const n of ['pointerup','pointercancel','lostpointercapture'])",`
+          window.__qaTouch=()=>{const g=J.obj.getObjectByName('Teléfono en mano 32'),h=J.h.RightHand;return {dedos:dd.size,roles:[...dd.values()].map(x=>x.rol),move:[toque.x,toque.y],apunta:apuntaTactil,mira:[mira.y,mira.p],pos:J.pos.toArray(),modo,phone:!!sis?.telefonoAbierto,abierto:!!sis?.abierto,button:!botonTelefono32.hidden,rig:!!h,prop:!!g?.visible,propN:g?.children.length||0,propDist:g&&h?g.getWorldPosition(V3()).distanceTo(h.getWorldPosition(V3())):null,camera:cam.position.toArray(),qcam:cam.quaternion.toArray(),propNdc:g?.visible?g.getWorldPosition(V3()).project(cam).toArray():null,webgl2:R.capabilities.isWebGL2}};
+          for(const n of ['pointerup','pointercancel','lostpointercapture'])`);s=one(s,'R.render(e ? esp.S : S, e ? esp.cam : cam);','R.render(e ? esp.S : S, e ? esp.cam : cam);window.__qaTouchMain={calls:R.info.render.calls,tris:R.info.render.triangles,mode:modo,frame:(window.__qaTouchMain?.frame||0)+1};');sourceById.set(id,s);let sys=fs.readFileSync(path.join(root,id,"juego","sistema.js"),"utf8");for(const [x,y] of [["@media(prefers-reduced-motion:reduce){#tel{transition:none}}","#tel[data-vista=compacta]{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:min(220px,48vw);height:min(430px,55vh);padding:5px;border-radius:22px;box-shadow:0 0 0 1px #3a3d44,0 8px 22px #0007;font-size:14px}#tel[data-vista=compacta] .pant{border-radius:17px}#tel[data-vista=compacta] .isla{display:none}#tel[data-vista=compacta] .bar{padding:2px 5px;align-items:center;gap:4px}#tel .vista32{min-width:44px;min-height:44px;font:600 18px system-ui;color:#fff;background:#182236a8;border:1px solid #8e99ac99;border-radius:10px;cursor:pointer}#tel[data-vista=compacta] .rej{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 3px;padding:6px 4px;overscroll-behavior:contain;touch-action:pan-y}#tel[data-vista=compacta] .ico{font-size:11px;min-width:0;overflow-wrap:anywhere}#tel[data-vista=compacta] .ico i{width:44px;height:44px;border-radius:11px}#tel[data-vista=compacta] .ico svg{width:25px;height:25px}#tel[data-vista=compacta] .cab{font-size:14px;padding:3px;gap:3px;overflow-wrap:anywhere}#tel[data-vista=compacta] .cue{padding:3px 6px 10px;gap:6px;overflow-wrap:anywhere;overscroll-behavior:contain;touch-action:pan-y}#tel[data-vista=compacta] .cue button,#tel[data-vista=compacta] .cab button,#tel[data-vista=compacta] .cue .b{font-size:13px;padding:6px;min-width:44px}#tel .cab button,#tel .cas{min-height:44px;min-width:44px}#tel[data-vista=compacta] .cas{min-height:44px}#tel[data-vista=compacta] .cas:before{width:65px}#tel[data-vista=compacta] .gr{font-size:26px}@media(max-height:500px){#tel[data-vista=compacta]{height:min(330px,calc(100vh - 16px))}}\n  @media(prefers-reduced-motion:reduce){#tel{transition:none}}"],["D.body.append(tel); let act = null, pc = null","D.body.append(tel); const vista32=el('button',{className:'vista32',type:'button'}); function cambiarVista32(amplia){tel.dataset.vista=amplia?'ampliada':'compacta';vista32.textContent=amplia?'↙':'⤢';vista32.setAttribute('aria-label',amplia?'Vista compacta':'Ampliar teléfono');vista32.title=vista32.getAttribute('aria-label');vista32.setAttribute('aria-pressed',String(amplia))} vista32.onclick=()=>cambiarVista32(tel.dataset.vista!=='ampliada');tel.querySelector('.bar').append(vista32);cambiarVista32(false); let act = null, pc = null"],["tel.hidden = false; reloj();","cambiarVista32(false); tel.hidden = false; reloj();"]])sys=one(sys,x,y);assert.equal(crypto.createHash("sha1").update("blob "+Buffer.byteLength(sys)+"\0").update(sys).digest("hex"),"eae0ef08f1db9a74312b3d5917515e5213b5af38");systemById.set(id,sys)}
+          if(process.argv.includes('--prepare-only')){console.log('QA observer anchors only; no source writes');process.exit(0)}
+          const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg','.wasm':'application/wasm'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('not found')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+          const b=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});const results=[];
+          try{for(const id of ids){
+           const page=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),errors=[],graphics=[],optional=[],loads=[],modules=new Set();
+           page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('crash'));
+           page.on('console',m=>{const t=m.text();if(m.type()==='warning'&&t==='THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.')optional.push(t);else if(['warning','error'].includes(m.type())&&/GL_INVALID|shader|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(t))graphics.push(t)});
+           const relevant=u=>u.startsWith(origin+'/')&&!/favicon\.ico(?:\?|$)|\.map(?:\?|$)/.test(u);
+           page.on('response',r=>{if(relevant(r.url())&&r.status()>=400)loads.push(r.status()+' '+r.url());if(relevant(r.url())&&r.ok()&&/\.(?:js|mjs)$/.test(r.url()))modules.add(r.url().split('/').pop())});page.on('requestfailed',r=>{if(relevant(r.url()))loads.push(r.url()+' '+r.failure()?.errorText)});
+           await page.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sourceById.get(id)});if(u===origin+'/'+id+'/juego/sistema.js')return r.fulfill({status:200,contentType:'text/javascript',body:systemById.get(id)});return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+           const get=()=>page.evaluate(()=>window.__qaTouch());
+           try{
+            await page.goto(origin+'/'+id+'/juego/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.listo===1||window.listo===-1,{},{timeout:150000});assert.equal(await page.evaluate(()=>window.listo),1);
+            await page.waitForFunction(()=>window.estado().modo==='juego'&&document.getElementById('ini').hidden&&window.__qaTouchMain?.calls>3&&window.__qaTouchMain.tris>100,{},{timeout:60000});
+            const place={'32':'La costanera','27':'La bencinera','509':'Bajo la lluvia'}[id];
+            await page.waitForFunction(()=>window.__qaTouch().modo==='juego'&&window.__qaTouch().button,{},{timeout:60000});
+            const base=await get();assert(base.webgl2&&!base.phone&&base.rig);
+            const worldStart=await page.evaluate(()=>({mode:window.estado().modo,hidden:document.getElementById('ini').hidden,lock:!!document.pointerLockElement,auto:!!J.enAuto,pos:J.pos.toArray(),frame:window.__qaTouchMain}));
+            const esperado={'32':[-3.4,-10.6],'27':[-1.5,-11.6],'509':[-33,-12]}[id];
+            assert(worldStart.hidden&&!worldStart.lock&&!worldStart.auto&&worldStart.mode==='juego');
+            assert(Math.hypot(worldStart.pos[0]-esperado[0],worldStart.pos[2]-esperado[1])<.75,'spawn '+JSON.stringify(worldStart));
+            for(const f of ['juego.js','sistema.js','mar32.mjs','touch32.mjs','telefono-mano32.mjs','mundos32.mjs','cohete32.mjs','marcianos32.mjs','galaxia32.mjs','espacio.js'])assert(modules.has(f),'module missing '+f);
+            const rawPng=await page.screenshot({path:path.join(out,id+'-inicio-directo.png'),timeout:60000});
+            const pixels=await page.evaluate(async data=>{const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.drawImage(img,0,0,24,24);const a=g.getImageData(0,0,24,24).data,v=new Set();for(let k=0;k<a.length;k+=4)v.add(a[k]+','+a[k+1]+','+a[k+2]);return v.size},rawPng.toString('base64'));assert(pixels>8,'empty viewport');
+            const phoneAB=[];
+            const rect=()=>page.evaluate(()=>{const t=document.querySelector('#tel'),b=t.getBoundingClientRect(),r=t.querySelector('.rej'),q=x=>{const z=x.getBoundingClientRect();return [z.width,z.height]};return {vista:t.dataset.vista,area:b.width*b.height/(innerWidth*innerHeight),rect:[b.x,b.y,b.width,b.height],viewport:[innerWidth,innerHeight],toggle:q(t.querySelector('.vista32')),icon:r?q(r.querySelector('.ico i')):null,apps:r?.children.length||0,scroll:r?.scrollTop||0,scrollHeight:r?.scrollHeight||0,clientHeight:r?.clientHeight||0}});
+            for(const [w,h] of [[390,844],[844,390]]){
+             await page.setViewportSize({width:w,height:h});await page.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await page.evaluate(()=>{for(let i=0;i<8;i++)window.avanza(.05)});await page.waitForFunction(()=>window.__qaTouch().phone&&window.__qaTouch().prop);
+             const state=await get(),a=await rect();assert.equal(a.vista,'compacta');assert(a.area<.28&&a.apps>10&&Math.min(...a.toggle)>=44&&Math.min(...a.icon)>=44&&a.scrollHeight>a.clientHeight,JSON.stringify(a));
+             await page.screenshot({path:path.join(out,id+'-'+w+'-compacto.png')});await page.getByRole('button',{name:'Ampliar teléfono',exact:true}).tap();const b=await rect();assert.equal(b.vista,'ampliada');assert.equal(b.apps,a.apps);assert(a.area<b.area*.75,JSON.stringify({a,b}));
+             const stateB=await get();assert(stateB.prop&&Math.hypot(...stateB.pos.map((v,i)=>v-state.pos[i]))<.05&&Math.hypot(...stateB.mira.map((v,i)=>v-state.mira[i]))<.02);assert(Math.hypot(...stateB.camera.map((v,i)=>v-state.camera[i]))<.15&&Math.abs(stateB.qcam.reduce((v,x,i)=>v+x*state.qcam[i],0))>.98);
+             await page.screenshot({path:path.join(out,id+'-'+w+'-ampliado.png')});await page.getByRole('button',{name:'Vista compacta',exact:true}).tap();
+             const app=page.locator('#tel').getByRole('button',{name:'Controles',exact:true});await app.scrollIntoViewIfNeeded();assert((await rect()).scroll>0);await app.tap();await page.waitForFunction(()=>document.querySelector('#tel .cab')?.textContent.includes('Controles'));
+             const back=page.locator('#tel').getByRole('button',{name:'Volver',exact:true});const bb=await back.boundingBox();assert(bb.height>=44&&bb.width>=44);await page.getByRole('button',{name:'Ampliar teléfono',exact:true}).tap();await page.waitForFunction(()=>document.querySelector('#tel .cab')?.textContent.includes('Controles'));await back.tap();
+             await page.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await page.evaluate(()=>window.avanza(.05));assert(!(await get()).phone);await page.keyboard.press('t');assert.equal((await rect()).vista,'compacta');await page.keyboard.press('t');assert(!(await get()).phone);
+             phoneAB.push({w,h,compact:a,expanded:b,prop:state.prop,handDist:state.propDist,propNdc:state.propNdc});
+            }
+            await page.setViewportSize({width:390,height:844});console.log('PHONE_AB',JSON.stringify({id,phoneAB}));
+            const cdp=await page.context().newCDPSession(page);const send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+            const p=(id,x,y)=>({id,x,y,radiusX:5,radiusY:5,force:.8});
+            // Exact old trigger: same-side contacts within 85 pixels, near-simultaneous start/end.
+            await send('touchStart',[p(1,270,570),p(2,320,570)]);await page.waitForFunction(()=>window.__qaTouch().dedos===2,{},{timeout:10000});
+            await send('touchEnd',[]);await page.waitForFunction(()=>window.__qaTouch().dedos===0,{},{timeout:10000});
+            assert(!(await get()).phone,'same-side double touch opened phone');
+            // Real CDP two fingers: separate joystick and camera drag while simultaneously held.
+            const start=await get();
+            await send('touchStart',[p(3,75,620),p(4,300,600)]);await page.waitForFunction(()=>window.__qaTouch().dedos===2,{},{timeout:10000});
+            await send('touchMove',[p(3,75,560),p(4,335,608)]);
+            await page.waitForFunction(()=>{const x=window.__qaTouch();return x.dedos===2&&x.apunta&&Math.abs(x.move[1])>.5&&!x.phone},{},{timeout:15000});
+            await page.evaluate(()=>{for(let i=0;i<20;i++)window.avanza(.05)});
+            let moved=await get(),delta=Math.hypot(moved.pos[0]-start.pos[0],moved.pos[2]-start.pos[2]);
+            if(delta<.08){await send('touchMove',[p(3,75,680),p(4,340,608)]);await page.evaluate(()=>{for(let i=0;i<20;i++)window.avanza(.05)});moved=await get();delta=Math.hypot(moved.pos[0]-start.pos[0],moved.pos[2]-start.pos[2])}
+            assert(moved.roles.includes('mover')&&moved.roles.includes('mirar')&&moved.apunta&&!moved.phone);
+            assert(Math.abs(moved.mira[0]-start.mira[0])>.05&&delta>.08,'actual simultaneous movement/aim '+JSON.stringify({delta,start,moved}));
+            await send('touchEnd',[]);await page.waitForFunction(()=>window.__qaTouch().dedos===0,{},{timeout:15000});const released=await get();assert.deepEqual(released.move,[0,0]);assert(!released.apunta&&!released.phone);
+            // Explicit mobile control and actual bone-attached prop while standing.
+            const antesPhoneFrame=await page.evaluate(()=>window.__qaTouchMain.frame);await page.getByRole('button',{name:'Abrir teléfono',exact:true}).tap();await page.evaluate(()=>{for(let i=0;i<8;i++)window.avanza(.05)});
+            await page.waitForFunction(n=>window.__qaTouch().phone&&window.__qaTouch().prop&&window.__qaTouchMain.frame>n,antesPhoneFrame,{timeout:60000});const opened=await get();assert(opened.propN===2&&opened.propDist<.25&&!opened.apunta);assert.deepEqual(opened.move,[0,0]);
+            await page.screenshot({path:path.join(out,id+'-telefono.png'),timeout:60000});
+            await page.getByRole('button',{name:'Cerrar teléfono',exact:true}).tap();await page.evaluate(()=>window.avanza(.05));assert(!(await get()).phone&&!(await get()).prop);
+            await page.keyboard.press('t');await page.evaluate(()=>window.avanza(.05));assert((await get()).phone);await page.keyboard.press('t');await page.evaluate(()=>window.avanza(.05));assert(!(await get()).phone);
+            // Check contextual sea access after phone is closed; setup only existing authored pier.
+            let marQA={id,noFalseButton:true,atPier:false};
+            assert.equal(await page.getByText('Explorar el mar',{exact:true}).count(),0);
+            await page.evaluate(pos=>{J.sec=J.silla=null;J.enAuto=false;J.pos.set(...pos);J.vel.set(0,0,0);J.alt=J.vy=0;for(let i=0;i<5;i++)window.avanza(.05)},worldStart.pos);
+            assert(!(await page.locator('#ay').innerText()).includes('sumergirse'));
+            if(id==='32'){
+             await page.evaluate(()=>{J.sec=J.silla=null;J.enAuto=false;J.pos.set(3.7,0,12);J.vel.set(0,0,0);J.alt=J.vy=0;for(let i=0;i<12;i++)window.avanza(.05)});
+             await page.waitForFunction(()=>document.querySelector('#ay').textContent.includes('sumergirse'),null,{timeout:8000});
+             const start=await page.evaluate(()=>J.pos.toArray());
+             await page.keyboard.press('KeyE');await page.waitForFunction(()=>window.estado().modo==='mar32',null,{timeout:30000});
+             const triangles=await page.evaluate(()=>{const gl=document.querySelector('[data-mar32-render]').getContext('webgl2');let n=0;const de=gl.drawElements,da=gl.drawArrays;gl.drawElements=function(mode,count,...a){if(mode===gl.TRIANGLES)n+=count/3;return de.call(this,mode,count,...a)};gl.drawArrays=function(mode,first,count){if(mode===gl.TRIANGLES)n+=count/3;return da.call(this,mode,first,count)};try{window.dibuja();return n}finally{gl.drawElements=de;gl.drawArrays=da}});
+             assert(triangles>12);
+             await page.screenshot({path:path.join(out,id+'-mar.png'),timeout:60000});await page.getByRole('button',{name:'Volver seguro',exact:true}).tap();await page.waitForFunction(()=>window.estado().modo==='juego',null,{timeout:30000});
+             const end=await page.evaluate(()=>J.pos.toArray());assert(Math.hypot(...end.map((v,i)=>v-start[i]))<.35);assert.equal(await page.locator('body.mar32-activo').count(),0);marQA={...marQA,atPier:true,triangles,returned:true};
+            }
+            const gl=await page.evaluate(()=>{const c=document.querySelector('canvas[data-mar32-render]')||document.querySelector('canvas'),g=c?.getContext('webgl2');return g?g.getExtension('KHR_parallel_shader_compile')!==null:null});assert.equal(typeof gl,'boolean');if(gl&&optional.length)graphics.push(...optional);assert.deepEqual(errors,[]);assert.deepEqual(graphics,[]);assert.deepEqual(loads,[]);
+            const result={id,physicalPS4:false,liveHosting:false,place,worldStart,pixels,modules:[...modules].sort(),marQA,sameSideNoPhone:true,delta,lookDelta:moved.mira[0]-start.mira[0],touchRelease:true,explicitPhone:true,keyboardT:true,prop:{meshes:opened.propN,handDistance:opened.propDist},main:await page.evaluate(()=>window.__qaTouchMain),errors,graphics,loads,optional,parallelExtensionSupported:gl};results.push(result);fs.writeFileSync(path.join(out,id+'-touch.json'),JSON.stringify(result,null,2));console.log('TOUCH PASS',JSON.stringify(result))
+           }catch(e){let diag=null;try{diag=await get()}catch{};fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({id,error:String(e),diag,errors,graphics,loads,optional},null,2));throw e}finally{await page.close()}
+           }}finally{await b.close();server.close()}
+           fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          REG_QA
+          node --check regresion.cjs
+          node regresion.cjs qa /tmp/telefono-compacto32 --prepare-only
+      - name: Actual WebGL2 Chromium / no intro click / 3 editions / contextual port
+        shell: bash
+        run: |
+          set -euo pipefail
+          node regresion.cjs qa /tmp/telefono-compacto32
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 2e32ec435e1c38dd41326ab7ace04f7514586ff0
+            test -z "$(git -C qa/$n status --porcelain)"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: telefono-compacto32
+          path: /tmp/telefono-compacto32/
+          retention-days: 1
