@@ -67,7 +67,15 @@ function transform(n){if(n.matrix)return new Float32Array(n.matrix);const [x,y,z
 function compile(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
 function setupShader(){shader=gl.createProgram();gl.attachShader(shader,compile(gl.VERTEX_SHADER,`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNorm;layout(location=2) in vec2 aUV;uniform mat4 uModel,uVP;out vec3 vP,vN;out vec2 vUV;void main(){vec4 p=uModel*vec4(aPos,1.);vP=p.xyz;vN=normalize(transpose(inverse(mat3(uModel)))*aNorm);vUV=aUV;gl_Position=uVP*p;}`));gl.attachShader(shader,compile(gl.FRAGMENT_SHADER,`#version 300 es
-precision highp float;in vec3 vP,vN;in vec2 vUV;uniform sampler2D uTex;uniform vec3 uBase,uEmit,uEye;out vec4 frag;vec3 lamp(float z,vec3 N,vec3 V,vec3 base,float wet){
+precision highp float;in vec3 vP,vN;in vec2 vUV;uniform sampler2D uTex;uniform vec3 uBase,uEmit,uEye;out vec4 frag;float dampPatch(vec2 p){
+ vec2 cell=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ vec4 h=fract(dot(cell,vec2(.1031,.11369))+vec4(0.,.1031,.11369,.21679));
+ h=h*(h+33.33);
+ h=fract(h*(h+h));
+ return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+vec3 lamp(float z,vec3 N,vec3 V,vec3 base,float wet){
  float x=3.7+mix(8.16,23.328,clamp((z+48.)/96.,0.,1.));
  vec3 delta=vec3(x,5.9,z)-vP;
  float r2=max(dot(delta,delta),.0001);
@@ -79,13 +87,20 @@ precision highp float;in vec3 vP,vN;in vec2 vUV;uniform sampler2D uTex;uniform v
   float rv=max(dot(reflect(-L,N),V),0.);
   spec=wet*pow(rv,24.)/(1.+.035*r2);
  }
- return vec3(1.,.65,.34)*edge*(base*nl*4.3/(1.+.13*r2)+spec);
+ return vec3(1.,.65,.34)*edge*(base*(nl*4.3+0.32*(1.-abs(N.y))*(1.-smoothstep(.15,2.7,vP.y)))/(1.+.13*r2)+spec);
 }
 void main(){
  vec3 N=normalize(vN),V=normalize(uEye-vP);
  vec3 base=texture(uTex,vUV).rgb*uBase;
  float grazing=1.-clamp(dot(N,V),0.,1.);
  float wet=smoothstep(.85,.97,N.y)*(1.-smoothstep(.7,1.,vP.y))*(.12+.88*grazing*grazing);
+ if(wet>0.){
+  vec2 q=vP.xz*vec2(.72,1.15);
+  float mask=smoothstep(.29,.74,dampPatch(q)*.76+dampPatch(q*3.7)*.24);
+  mask=mix(mask,.45,smoothstep(14.,32.,distance(vP,uEye)));
+  base*=1.-.29*mask;
+  wet*=mix(.22,1.65,mask);
+ }
  float z=clamp(floor((vP.z+38.)/16.)*16.-38.,-38.,26.);
  // Warm ground bounce and cool skylight in linear RGB.
  vec3 ambient=mix(vec3(.115,.087,.072),vec3(.24,.29,.34),clamp(.5+.5*N.y,0.,1.));
@@ -103,4 +118,41 @@ function drawObj(g,m,mat){gl.uniformMatrix4fv(uni.uModel,false,m);gl.uniform3fv(
 function draw(){resize();gl.clearColor(.031,.043,.061,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(shader);const eye=[pos.x,pos.y+1.70-.62*stance+(reducedMotion.matches?0:bob),pos.z],d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];gl.uniformMatrix4fv(uni.uVP,false,mul(perspective(canvas.width/canvas.height),look(eye,d)));gl.uniform3fv(uni.uEye,eye);drawCalls=triangles=0;for(const o of model)drawObj(o.geom,o.matrix,o.mat);for(const c of checkpoints){const done=completed.includes(c.id);const emit=done?[.04,.32,.10]:c.color.map(x=>x*.8);drawObj(marker,transform({translation:[c.x+.23,c.y,c.z],scale:[.16,.64,.16]}),{base:done?[.04,.12,.05]:c.color,emit,tex:white})}frames++}
 function loop(t){if(!ready)return;if(t-lastFrameDraw<30){requestAnimationFrame(loop);return}const dt=Math.min(.065,Math.max(0,(t-(lastTick||t))/1000));lastTick=t;lastFrameDraw=t;step(dt);if(!paused||dirty){draw();dirty=false;if(frames%3===0||paused)updateHUD();if(frames%120===0&&gl.getError()!==gl.NO_ERROR){fail('error al dibujar');return}}requestAnimationFrame(loop)}
 async function init(){try{gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power',preserveDrawingBuffer:false});if(!gl)throw Error('WebGL2 no compatible');setupShader();const [raw,manifest]=await Promise.all([checked('tile.glb',GSH),checked('manifest.json',MSH)]);const m=JSON.parse(new TextDecoder().decode(manifest));if(m.schema!=='motor32.signal27.anchor96.v1'||m.asset_hash!==GSH||m.mission_id!=='rrcv00mMTlc'||m.path?.length!==51)throw Error('manifest inválido');path=m.path;solids=m.proxies.filter(x=>x.kind==='solid').map(x=>x.vertices.slice(0,4));floors=m.proxies.filter(x=>x.kind==='ground').map(x=>x.vertices);checkpoints=defs.map(d=>({...d,...path[d.at]}));pos={...path[0]};loadProgress();await parseGLB(raw);marker=makeMarker();draw();const e=gl.getError();if(e!==gl.NO_ERROR)throw Error('Error WebGL2 '+e);webgl=ready=true;paused=true;updateHUD();requestAnimationFrame(loop)}catch(e){fail(e?.message??e)}}
+function advise27(p,angle,points,done){
+ let target=null,meters=Infinity;
+ for(const c of points){
+  if(done.includes(c.id))continue;
+  const d=Math.hypot(c.x-p.x,c.z-p.z);
+  if(d<meters){target=c;meters=d}
+ }
+ if(!target)return 'Barrio completo. Sigue a Ruta FN desde la portada del juego.';
+ const a=Math.atan2(target.x-p.x,p.z-target.z)-angle;
+ const turn=Math.atan2(Math.sin(a),Math.cos(a));
+ const tip=meters<2.6?'Activa la señal con E':Math.abs(turn)>2.6?'Da media vuelta':Math.abs(turn)<.35?'Mira al frente':turn>0?'Gira a la derecha':'Gira a la izquierda';
+ return target.name+' · '+Math.ceil(meters)+' m en línea recta. '+tip+'.';
+}
+const phone=document.createElement('dialog'),openMap=document.createElement('button');
+phone.style.cssText='margin:auto;background:#091018;color:#ffe1ae;border:1px solid #a88255;border-radius:16px;padding:14px;width:min(340px,86vw);max-height:86vh;overflow:auto;pointer-events:auto';
+phone.innerHTML='<button type="button">Cerrar mapa</button><h2>27 · Radio Madrugá</h2><p></p><canvas width="320" height="320" style="display:block;width:100%;height:auto;position:static" aria-label="Ruta y señales del barrio"></canvas><small>Blanco · tú / Gris · recuperada / Color · pendiente</small>';
+openMap.textContent='Mapa 27';
+if(typeof phone.showModal==='function'){
+ document.body.append(phone);$('#buttons').append(openMap);
+}
+phone.querySelector('button').onclick=()=>phone.close();
+openMap.onclick=()=>{
+ if(!ready||phone.open)return;
+ pause(true);
+ phone.querySelector('p').textContent=active?'Pulso en curso. Cierra y pulsa Continuar para seguir el ritmo.':advise27(pos,yaw,checkpoints,completed);
+ phone.showModal();
+ const ctx=phone.querySelector('canvas').getContext('2d');if(!ctx)return;
+ ctx.fillStyle='#101d29';ctx.fillRect(0,0,320,320);
+ const xy=p=>[160+3*p.x,160+3*p.z];
+ ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(...xy(p)):ctx.moveTo(...xy(p)));
+ ctx.strokeStyle='#586977';ctx.lineWidth=5;ctx.stroke();
+ for(const c of checkpoints){
+  ctx.fillStyle=completed.includes(c.id)?'#78818a':'rgb('+c.color.map(v=>Math.round(v*255)).join(',')+')';
+  ctx.beginPath();ctx.arc(...xy(c),7,0,Math.PI*2);ctx.fill();
+ }
+ ctx.save();ctx.translate(...xy(pos));ctx.rotate(yaw);ctx.fillStyle='white';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(-6,6);ctx.lineTo(6,6);ctx.fill();ctx.restore();
+};
 init();
