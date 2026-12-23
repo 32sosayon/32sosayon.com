@@ -1,0 +1,61 @@
+name: QA Clip32 · tres fotogramas reales de juego desde plan sintético
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/clip32-render-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60861238d707a782b00f06a106d02ef40e1030b4
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verify exact game, authored paths, synthetic plan and original clock
+        shell: bash
+        run: |
+          set -euo pipefail
+          recipe=candidato/coordination/candidatos/clip32-render-qa.json
+          test "$(git hash-object "$recipe")" = 458afd96326624d60e09849e02d7f0b62dcdca23
+          node - "$recipe" <<'JS'
+          const fs=require('fs'),crypto=require('crypto'),assert=require('assert/strict');
+          const r=JSON.parse(fs.readFileSync(process.argv[2])),git=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+          for(const [f,v] of Object.entries(r.inputBlobs))assert.equal(git(fs.readFileSync('qa/32/juego/'+f)),v,f);
+          for(const [f,m] of Object.entries(r.files)){const b=Buffer.from(m.content);assert.equal(git(b),m.blob);assert.equal(sha(b),m.sha256);fs.writeFileSync(f,b)}
+          JS
+          asset=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$asset")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$asset" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          node --check qa-clip32.cjs
+          node qa-clip32.cjs qa /tmp/clip32-render-artifacts --prepare-only
+      - name: Render actual three WebGL2 frames from selected authored cameras, test return
+        run: node qa-clip32.cjs qa /tmp/clip32-render-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: clip32-real-frame-qa
+          path: /tmp/clip32-render-artifacts/
+          retention-days: 1
