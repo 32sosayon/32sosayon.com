@@ -1,0 +1,82 @@
+name: QA material pavimento oeste 32 (no publicar)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/distrito-oeste32-material-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: receta
+          sparse-checkout: |
+            coordination/candidatos/combinada-portadas-pref-ia32.json
+            coordination/candidatos/distrito-oeste32-qa.json
+            coordination/candidatos/distrito-oeste32-material-qa.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/32sosayon.com
+          ref: 60861238d707a782b00f06a106d02ef40e1030b4
+          path: qa32
+          sparse-checkout: juego
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Verify exact manifests, materialize candidate and test
+        shell: bash
+        run: |
+          set -euo pipefail
+          c=receta/coordination/candidatos/combinada-portadas-pref-ia32.json
+          p=receta/coordination/candidatos/distrito-oeste32-qa.json
+          d=receta/coordination/candidatos/distrito-oeste32-material-qa.json
+          test "$(git hash-object "$c")" = 14ebf32a120d11694b22a31cecd1a41f46e9206f
+          test "$(git hash-object "$p")" = 1ffb080952f95e460a8cc4164485ac1c28cd4218
+          test "$(git hash-object "$d")" = 48550afe3ddbebbda52ec6647d3672ba7dbb04e7
+          mkdir candidato distrito previo
+          python3 - "$c" "$d" "$p" <<'PY'
+          import json,sys,pathlib,hashlib,gzip,base64
+          c,d,p=(json.load(open(x)) for x in sys.argv[1:])
+          blob=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          for f,h in c['editions']['32']['inputs'].items():assert blob(pathlib.Path('qa32/juego',f).read_bytes())==h
+          for f,r in c['outputs'].items():
+              assert pathlib.Path(f).name==f
+              b=gzip.decompress(base64.b64decode(r['gzipBase64'],validate=True))
+              assert len(b)==r['bytes'] and blob(b)==r['blob'] and hashlib.sha256(b).hexdigest()==r['sha256']
+              pathlib.Path('candidato',f).write_bytes(b)
+          for folder,m in [('distrito',d),('previo',p)]:
+              for f,r in m['files'].items():
+                  assert pathlib.Path(f).name==f
+                  b=r['text'].encode()
+                  assert len(b)==r['bytes'] and blob(b)==r['blob'] and hashlib.sha256(b).hexdigest()==r['sha256']
+                  pathlib.Path(folder,f).write_bytes(b)
+              q=json.loads(pathlib.Path(folder,'patch.json').read_text())
+              a=pathlib.Path('candidato/juego.js').read_bytes()
+              assert blob(a)==q['base']==m['baseGame']
+              text=a.decode()
+              for e in q['edits']:
+                  assert text.count(e['old'])==1
+                  text=text.replace(e['old'],e['new'])
+              out=text.encode()
+              assert blob(out)==q['result']==m['candidateGame']
+              pathlib.Path(folder,'juego.oeste.candidato.js').write_bytes(out)
+          PY
+          sed -i "s@/workspace/shared/combinada-portadas-pref-ia32/source32/lib/three.module.min.js@../qa32/juego/lib/three.module.min.js@" distrito/test.mjs
+          INDEX32="$PWD/qa32/juego/index.html" node distrito/test.mjs
+          cp distrito/qa-oeste32.cjs .
+          node --check qa-oeste32.cjs
+          node qa-oeste32.cjs candidato qa32/juego distrito /tmp/distrito-oeste32 previo
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: distrito-oeste32-material-qa
+          path: /tmp/distrito-oeste32/
+          if-no-files-found: ignore
+          retention-days: 3
