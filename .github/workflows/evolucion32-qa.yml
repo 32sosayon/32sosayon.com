@@ -1,0 +1,23 @@
+name: QA evoluciones originales por artista (fixture)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/evolucion32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 945a1d7e7a981656a091e4806a310036a209926e
+          sparse-checkout: coordination/candidatos/evolucion32
+          persist-credentials: false
+      - run: |
+          cd coordination/candidatos/evolucion32
+          echo '348b96c7e399ff15996edd46281f641d2c09a56ffcf7a5140a229db9f4ad9e0a  evolucion32.mjs' | sha256sum -c -
+          node --check evolucion32.mjs
+          node evolucion32.test.mjs
