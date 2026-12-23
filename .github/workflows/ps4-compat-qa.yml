@@ -1,0 +1,83 @@
+name: QA PS4 modo compatible y acceso estático
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/ps4-compat-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b119a06a7d67aa887b919d24d46a0307f59c24fd
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a37519e6641c8691083ea4018d5a568b092835a4
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 338386f2e4991f23333133827432b763c5044410
+          path: base27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: f2d0e829a1810418fab122544f2ac804b156347d
+          path: base509
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Stage three separate editions; preserve original game
+        run: |
+          python3 - <<'PY'
+          import pathlib,json,hashlib
+          pages=json.loads(pathlib.Path('candidato/coordination/candidatos/ps4-compatible.json').read_text())
+          marca='<p id="est" role="status">Cargando la noche…</p>'
+          nav="<p><a class=\"b\" style=\"display:inline-block;padding:10px;color:#fff;background:#263744;border:1px solid #aaa\" href=\"./compatible.html\">Modo ligero para PS4 y navegadores antiguos</a> <span id=\"compat32estado\" role=\"status\"></span></p><script>(function(){var d=document.getElementById('compat32estado'),s=window.HTMLScriptElement,ok=!!(s&&typeof s.supports==='function'&&s.supports('importmap')&&window.WebGL2RenderingContext);if(d&&!ok)d.innerHTML='Si el juego 3D no abre, entra al modo ligero.';}());</script>"
+          for id,repo,sha in [('32','32sosayon.com','62537d8b24dc4e03e5a0e8a0601de6e17dc9001a'),('27','27gunssosa','8d4dac7ffa17db69b8f7a3661dabc0adee117e5c'),('509','lafnn509','0148cac26df2852f649239ee455c80001201854e')]:
+              d=pathlib.Path('/tmp/ps4qa')/id; d.mkdir(parents=True)
+              b=(pathlib.Path('base'+id)/'juego/index.html').read_bytes()
+              assert hashlib.sha1(('blob %d\0'%len(b)).encode()+b).hexdigest()==sha
+              t=b.decode('utf-8');assert t.count(marca)==1
+              (d/'index.html').write_bytes(t.replace(marca,marca+nav,1).encode('utf-8'))
+              (d/'compatible.html').write_text(pages[repo])
+          PY
+      - name: Install matching harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Classic HTML works with module and WebGL2 unavailable
+        run: |
+          set -eu
+          python3 -m http.server 8954 --bind 127.0.0.1 --directory /tmp/ps4qa >/tmp/ps4qa.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl']});try{
+            for(const id of ['32','27','509']){
+              const p=await b.newPage({viewport:{width:960,height:540},userAgent:'Mozilla/5.0 (PlayStation 4) AppleWebKit/605.1.15'});
+              await p.addInitScript(()=>{Object.defineProperty(HTMLScriptElement,'supports',{configurable:true,value:undefined});Object.defineProperty(window,'WebGL2RenderingContext',{configurable:true,value:undefined});});
+              await p.goto('http://127.0.0.1:8954/'+id+'/',{waitUntil:'domcontentloaded'});
+              const link=p.getByRole('link',{name:'Modo ligero para PS4 y navegadores antiguos'});
+              if(!await link.isVisible())throw Error('missing visible entry '+id);
+              await link.click();
+              const errs=[];p.on('pageerror',e=>errs.push(e.message));
+              const move=async(name,n)=>{for(let i=0;i<n;i++)await p.getByRole('button',{name,exact:true}).click()};
+              await move('Derecha',5);await move('Arriba',9);await move('Derecha',10);await move('Abajo',8);await move('Derecha',9);await move('Arriba',9);
+              if(!(await p.locator('#estado').innerText()).includes('Ruta completa')||errs.length)throw Error('did not finish '+id+JSON.stringify(errs));
+              await p.getByRole('button',{name:'Reiniciar'}).click();
+              if(!(await p.locator('#estado').innerText()).includes('0 de 3'))throw Error('reset');
+              console.log(id,'COMPAT',{complete:true,reset:true,errors:errs,actualPS4:false});await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
