@@ -55,18 +55,18 @@ jobs:
           const old='smoothstep(14.,3.,distance(p,c))',next='(smoothstep(.25,1.1,distance(p,c))*(1.-smoothstep(3.,14.,distance(p,c))))';
           assert.equal(raw.toString().split(old).length,2);const candidate=raw.toString().replace(old,next);
           const anchor='window.entrarReal = entrarReal;';assert.equal(raw.toString().split(anchor).length,2);
-          const inject=`window.__rain32qa=()=>{const shader=lluvia.material.vertexShader,patch=shader.replace('${old}','${next}');if(shader===patch)throw Error('No rain shader anchor');
+          const inject=`window.__rain32qa=()=>{window.__rainFail=null;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);const shader=lluvia.material.vertexShader,patch=shader.replace('${old}','${next}');if(shader===patch)throw Error('No rain shader anchor');
           const pos=lluvia.geometry.attributes.position.array,te4=lluvia.material.uniforms.te4.value,teh=lluvia.material.uniforms.teh.value,center=cam.position.clone(),w=R.domElement.width,h=R.domElement.height;
-          const mod=(x,m)=>((x%m)+m)%m;let picks=[];
-          for(let time=0;time<80;time+=.31){let best=null,far=null;for(let i=0;i<pos.length;i+=6){
+          const mod=(x,m)=>((x%m)+m)%m;let picks=[],nearCount=0,farCount=0;const sep=(a,b)=>{const bb=q=>[Math.min(q.A[0],q.B[0])-8,Math.min(q.A[1],q.B[1])-8,Math.max(q.A[0],q.B[0])+8,Math.max(q.A[1],q.B[1])+8],A=bb(a),B=bb(b);return A[2]<B[0]||B[2]<A[0]||A[3]<B[1]||B[3]<A[1]};
+          for(let time=0;time<80;time+=.31){let best=null,far=[];for(let i=0;i<pos.length;i+=6){
            const p=new T.Vector3(mod(pos[i]+time*.9-center.x+13,26)-13+center.x,mod(pos[i+1]-time*11-center.y+6,16)-6+center.y,mod(pos[i+2]-center.z+13,26)-13+center.z);
            if(p.y<0||te4.some((b,j)=>p.x>b.x&&p.x<b.z&&p.z>b.y&&p.z<b.w&&p.y<teh[j]))continue;
            const d=p.distanceTo(center);if(d<.09||d>5)continue;const a=p.clone().project(cam),b=p.clone().add(new T.Vector3(-.03,.38,0)).project(cam);
            if(![a,b].every(q=>q.z>-1&&q.z<1&&Math.abs(q.x)<.9&&Math.abs(q.y)<.9))continue;
            const xy=q=>[(q.x*.5+.5)*w,(q.y*.5+.5)*h],A=xy(a),B=xy(b),len=Math.hypot(A[0]-B[0],A[1]-B[1]),row={time,d,len,A,B};
-           if(d<.95&&len>30&&(!best||len>best.len))best=row;
-           if(d>2&&d<4&&len>10&&(!far||len>far.len))far=row;
-           }if(best&&far)picks.push({near:best,far})}
+           if(d>=.35&&d<.85&&len>30){nearCount++;if(!best||len>best.len)best=row}
+           if(d>2&&d<4&&len>10){farCount++;far.push(row)}
+           }if(best){far.sort((a,b)=>b.len-a.len);const f=far.find(q=>sep(best,q));if(f)picks.push({near:best,far:f})}}
            picks.sort((a,b)=>b.near.len-a.near.len);
            const oldNow=performance.now,vis=lluvia.visible,c0=lluvia.material.uniforms.c.value.clone(),t0=lluvia.material.uniforms.t.value,gl=R.getContext();
            function render(v,sh,t){lluvia.visible=v;if(lluvia.material.vertexShader!==sh){lluvia.material.vertexShader=sh;lluvia.material.needsUpdate=true}lluvia.material.uniforms.c.value.copy(center);lluvia.material.uniforms.t.value=t;dibuja();const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);return{px,png:R.domElement.toDataURL('image/png'),error:gl.getError()}}
@@ -76,10 +76,10 @@ jobs:
              const t=pick.near.time;Object.defineProperty(performance,'now',{configurable:true,value:()=>t*1000});render(false,shader,t);
              const D=render(false,shader,t),A=render(true,shader,t),A1=render(true,shader,t),B=render(true,patch,t),D1=render(false,patch,t);
              const near=box(pick.near),far=box(pick.far),nA=diff(A.px,D.px,near),nB=diff(B.px,D.px,near),fA=diff(A.px,D.px,far),fB=diff(B.px,D.px,far);
-             const result={pick,nearA:nA,nearB:nB,farA:fA,farB:fB,aa:diff(A.px,A1.px),dry:diff(D.px,D1.px),errors:[D.error,A.error,A1.error,B.error,D1.error],sameTriangles:lluvia.geometry.attributes.position.count===pos.length/3,frame:{w,h},pngA:A.png,pngB:B.png,pngDry:D.png};
-             if(nA.sum>200&&nB.sum<nA.sum*.85&&fA.sum>30&&Math.abs(fA.sum-fB.sum)<Math.max(15,fA.sum*.08))return result;
+             const result={pick,diagnostic:{center:center.toArray(),picks:picks.length,nearCount,farCount},nearA:nA,nearB:nB,farA:fA,farB:fB,aa:diff(A.px,A1.px),dry:diff(D.px,D1.px),errors:[D.error,A.error,A1.error,B.error,D1.error],sameTriangles:lluvia.geometry.attributes.position.count===pos.length/3,frame:{w,h},pngA:A.png,pngB:B.png,pngDry:D.png};
+             if(nA.sum>200&&nB.sum<nA.sum*.85&&fA.sum>30&&Math.abs(fA.sum-fB.sum)<Math.max(15,fA.sum*.08)&&result.aa.mae<.1&&result.dry.mae<.1&&result.errors.every(e=>e===0)&&result.sameTriangles)return result;
              window.__rainFail=result;
-           }return window.__rainFail||{error:'No projected near/far drops in actual camera'};}finally{Object.defineProperty(performance,'now',{configurable:true,value:oldNow});lluvia.material.vertexShader=shader;lluvia.material.needsUpdate=true;lluvia.visible=vis;lluvia.material.uniforms.c.value.copy(c0);lluvia.material.uniforms.t.value=t0}}
+           }return window.__rainFail||{error:'No projected near/far drops in actual camera',diagnostic:{center:center.toArray(),picks:picks.length,nearCount,farCount}};}finally{Object.defineProperty(performance,'now',{configurable:true,value:oldNow});lluvia.material.vertexShader=shader;lluvia.material.needsUpdate=true;lluvia.visible=vis;lluvia.material.uniforms.c.value.copy(c0);lluvia.material.uniforms.t.value=t0}}
           window.__rainPlace32=()=>{const k=Object.keys(LUG).find(k=>!LUG[k].auto);return k};`;
           const src=raw.toString().replace(anchor,inject+anchor);
           const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg'};
@@ -91,7 +91,7 @@ jobs:
            p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/.test(m.text()))errors.push(m.text().slice(0,200))});p.on('response',r=>{if(r.status()>=400)missing.push(new URL(r.url()).pathname)});
            await p.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().startsWith('blob:')||r.request().url().startsWith('data:')?r.continue():r.abort());
            await p.goto(origin+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1,'actual game failed to load');
-           await p.evaluate(()=>cuadro({ir:window.__rainPlace32(),n:60}));const report=await p.evaluate(()=>window.__rain32qa());
+           const attempts=[];let report;for(let i=0;i<3;i++){await p.evaluate(i=>cuadro({ir:'lluvia',cam:CFG.lugares.lluvia.cam[i],ver:CFG.lugares.lluvia.ver[i],fov:58,n:90}),i);const r=await p.evaluate(()=>window.__rain32qa());const {pngA,pngB,pngDry,...diag}=r;attempts.push(diag);console.log('RAIN_POSE '+i+' '+JSON.stringify(diag));report=r;if(!r.error&&r.nearA.sum>200&&r.nearB.sum<r.nearA.sum*.85&&r.farA.sum>30&&Math.abs(r.farA.sum-r.farB.sum)<Math.max(15,r.farA.sum*.08)&&r.aa.mae<.1&&r.dry.mae<.1&&r.errors.every(e=>e===0)&&r.sameTriangles)break}report.attempts=attempts;
            for(const [name,key] of [['before','pngA'],['after','pngB'],['dry','pngDry']])if(report[key]){fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(report[key].split(',')[1],'base64'));delete report[key]}
            report.errorsJS=errors;report.missing=missing;report.base=gitBlob(raw);report.candidate=gitBlob(Buffer.from(candidate));
            fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));
@@ -102,7 +102,6 @@ jobs:
            console.log('PASS actual authored 509 rain near fade, far control and dry world unchanged; no FPS claim');
            }finally{await b.close();server.close()}
           })().catch(e=>{console.error(e);server.close();process.exitCode=1});
-          
           QA
           node --check qa-rain-ab.cjs
           node qa-rain-ab.cjs candidato qa509/juego qa509/juego/index.html /tmp/lluvia-cercania32
