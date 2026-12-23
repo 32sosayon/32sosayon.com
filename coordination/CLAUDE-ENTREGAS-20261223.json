@@ -1,8 +1,8 @@
 {
   "schema": "motor32.coordinacion.claude.v1",
-  "actualizado_utc": "2026-12-23T06:09:00Z",
+  "actualizado_utc": "2026-12-23T08:11:32.969Z",
   "rama": "coordination/live-dev",
-  "alcance": "12 commits públicos recuperados con coautoría explícita en los 3 repositorios. Las fuentes completas ya residen en cada commit original; este índice fija rutas y referencias exactas para no duplicar binarios ni copiar una revisión vieja sobre main. Atribución por etiqueta del commit, no conversación privada. Ningún acceso a trabajo no publicado.",
+  "alcance": "16 commits recuperados con coautoría explícita de Claude en los 3 repositorios (12 anteriores + 4 nuevos). Las fuentes completas residen en cada commit original, con rutas y referencias exactas; evitar duplicar binarios o sobreescribir main. Atribución por etiqueta del commit, no conversación privada. Ningún acceso a trabajo no publicado.",
   "regla": "Para una nueva entrega de Claude: registrar repo, commit exacto, rutas, pruebas realizadas y estado (candidato, validado, publicado); no copiar contenido de conversaciones, credenciales o archivos de terceros. Preservar identidad de artista. Consultar este índice y el registro común antes de integrar.",
   "commits": [
     {
@@ -346,6 +346,422 @@
         }
       ],
       "url": "https://github.com/32sosayon/lafnn509/commit/a529dc2a518fd142c58bbc0086ef4448b393378a"
+    },
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "sha": "b1708d52b88701e63142d967adce7dfcca65e70b",
+      "attribution": true,
+      "message": "Tipos de archivo para el servidor",
+      "time": "2026-12-23T08:07:09Z",
+      "files": [
+        {
+          "path": "juego/.htaccess"
+        }
+      ],
+      "url": "https://github.com/32sosayon/32sosayon.com/commit/b1708d52b88701e63142d967adce7dfcca65e70b",
+      "estado": "commit publicado en GitHub; inspección de archivos y referencias, no prueba integral de gameplay"
+    },
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "sha": "d8d84983a3f5a7350d86e22527be4507aea24c84",
+      "attribution": true,
+      "message": "Espacio real, cohete, otros mundos, marcianos y panel de trucos",
+      "time": "2026-12-23T08:05:48Z",
+      "files": [
+        {
+          "path": "juego/clasico-lector.js"
+        },
+        {
+          "path": "juego/clasico.html"
+        },
+        {
+          "path": "juego/clasico.js"
+        },
+        {
+          "path": "juego/cohete32.mjs"
+        },
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/e/CREDITOS.md"
+        },
+        {
+          "path": "juego/e/anillos.png"
+        },
+        {
+          "path": "juego/e/calisto.webp"
+        },
+        {
+          "path": "juego/e/cielo.json"
+        },
+        {
+          "path": "juego/e/encelado.webp"
+        },
+        {
+          "path": "juego/e/estrellas.bin"
+        },
+        {
+          "path": "juego/e/europa.webp"
+        },
+        {
+          "path": "juego/e/gaia.webp"
+        },
+        {
+          "path": "juego/e/galaxias.bin"
+        },
+        {
+          "path": "juego/e/ganimedes.webp"
+        },
+        {
+          "path": "juego/e/io.webp"
+        },
+        {
+          "path": "juego/e/jupiter.webp"
+        },
+        {
+          "path": "juego/e/luna.webp"
+        },
+        {
+          "path": "juego/e/luna_h.webp"
+        },
+        {
+          "path": "juego/e/marte.webp"
+        },
+        {
+          "path": "juego/e/mercurio.webp"
+        },
+        {
+          "path": "juego/e/neptuno.webp"
+        },
+        {
+          "path": "juego/e/pluton.webp"
+        },
+        {
+          "path": "juego/e/saturno.webp"
+        },
+        {
+          "path": "juego/e/titan.webp"
+        },
+        {
+          "path": "juego/e/triton.webp"
+        },
+        {
+          "path": "juego/e/urano.webp"
+        },
+        {
+          "path": "juego/e/venus.webp"
+        },
+        {
+          "path": "juego/espacio.js"
+        },
+        {
+          "path": "juego/galaxia32.mjs"
+        },
+        {
+          "path": "juego/index.html"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/marcianos32.mjs"
+        },
+        {
+          "path": "juego/mundos32.mjs"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/teselas.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/32sosayon.com/commit/d8d84983a3f5a7350d86e22527be4507aea24c84",
+      "estado": "commit publicado en GitHub; inspección de archivos y referencias, no prueba integral de gameplay"
+    },
+    {
+      "repo": "32sosayon/27gunssosa",
+      "sha": "8f1f117f3c3c178b23a5011ad23dfdea71150c6d",
+      "attribution": true,
+      "message": "Espacio real, cohete, otros mundos, marcianos y panel de trucos",
+      "time": "2026-12-23T08:05:40Z",
+      "files": [
+        {
+          "path": "juego/clasico-lector.js"
+        },
+        {
+          "path": "juego/clasico.html"
+        },
+        {
+          "path": "juego/clasico.js"
+        },
+        {
+          "path": "juego/cohete32.mjs"
+        },
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/e/CREDITOS.md"
+        },
+        {
+          "path": "juego/e/anillos.png"
+        },
+        {
+          "path": "juego/e/calisto.webp"
+        },
+        {
+          "path": "juego/e/cielo.json"
+        },
+        {
+          "path": "juego/e/encelado.webp"
+        },
+        {
+          "path": "juego/e/estrellas.bin"
+        },
+        {
+          "path": "juego/e/europa.webp"
+        },
+        {
+          "path": "juego/e/gaia.webp"
+        },
+        {
+          "path": "juego/e/galaxias.bin"
+        },
+        {
+          "path": "juego/e/ganimedes.webp"
+        },
+        {
+          "path": "juego/e/io.webp"
+        },
+        {
+          "path": "juego/e/jupiter.webp"
+        },
+        {
+          "path": "juego/e/luna.webp"
+        },
+        {
+          "path": "juego/e/luna_h.webp"
+        },
+        {
+          "path": "juego/e/marte.webp"
+        },
+        {
+          "path": "juego/e/mercurio.webp"
+        },
+        {
+          "path": "juego/e/neptuno.webp"
+        },
+        {
+          "path": "juego/e/pluton.webp"
+        },
+        {
+          "path": "juego/e/saturno.webp"
+        },
+        {
+          "path": "juego/e/titan.webp"
+        },
+        {
+          "path": "juego/e/triton.webp"
+        },
+        {
+          "path": "juego/e/urano.webp"
+        },
+        {
+          "path": "juego/e/venus.webp"
+        },
+        {
+          "path": "juego/espacio.js"
+        },
+        {
+          "path": "juego/galaxia32.mjs"
+        },
+        {
+          "path": "juego/hogar32.mjs"
+        },
+        {
+          "path": "juego/index.html"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/mar32.mjs"
+        },
+        {
+          "path": "juego/marcianos32.mjs"
+        },
+        {
+          "path": "juego/mundos32.mjs"
+        },
+        {
+          "path": "juego/polvo32.mjs"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/salud32.mjs"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/telefono-mano32.mjs"
+        },
+        {
+          "path": "juego/teselas.js"
+        },
+        {
+          "path": "juego/touch32.mjs"
+        }
+      ],
+      "url": "https://github.com/32sosayon/27gunssosa/commit/8f1f117f3c3c178b23a5011ad23dfdea71150c6d",
+      "estado": "commit publicado en GitHub; inspección de archivos y referencias, no prueba integral de gameplay"
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "sha": "2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a",
+      "attribution": true,
+      "message": "Espacio real, cohete, otros mundos, marcianos y panel de trucos",
+      "time": "2026-12-23T08:05:44Z",
+      "files": [
+        {
+          "path": "juego/clasico-lector.js"
+        },
+        {
+          "path": "juego/clasico.html"
+        },
+        {
+          "path": "juego/clasico.js"
+        },
+        {
+          "path": "juego/cohete32.mjs"
+        },
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/e/CREDITOS.md"
+        },
+        {
+          "path": "juego/e/anillos.png"
+        },
+        {
+          "path": "juego/e/calisto.webp"
+        },
+        {
+          "path": "juego/e/cielo.json"
+        },
+        {
+          "path": "juego/e/encelado.webp"
+        },
+        {
+          "path": "juego/e/estrellas.bin"
+        },
+        {
+          "path": "juego/e/europa.webp"
+        },
+        {
+          "path": "juego/e/gaia.webp"
+        },
+        {
+          "path": "juego/e/galaxias.bin"
+        },
+        {
+          "path": "juego/e/ganimedes.webp"
+        },
+        {
+          "path": "juego/e/io.webp"
+        },
+        {
+          "path": "juego/e/jupiter.webp"
+        },
+        {
+          "path": "juego/e/luna.webp"
+        },
+        {
+          "path": "juego/e/luna_h.webp"
+        },
+        {
+          "path": "juego/e/marte.webp"
+        },
+        {
+          "path": "juego/e/mercurio.webp"
+        },
+        {
+          "path": "juego/e/neptuno.webp"
+        },
+        {
+          "path": "juego/e/pluton.webp"
+        },
+        {
+          "path": "juego/e/saturno.webp"
+        },
+        {
+          "path": "juego/e/titan.webp"
+        },
+        {
+          "path": "juego/e/triton.webp"
+        },
+        {
+          "path": "juego/e/urano.webp"
+        },
+        {
+          "path": "juego/e/venus.webp"
+        },
+        {
+          "path": "juego/espacio.js"
+        },
+        {
+          "path": "juego/galaxia32.mjs"
+        },
+        {
+          "path": "juego/hogar32.mjs"
+        },
+        {
+          "path": "juego/index.html"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/mar32.mjs"
+        },
+        {
+          "path": "juego/marcianos32.mjs"
+        },
+        {
+          "path": "juego/mundos32.mjs"
+        },
+        {
+          "path": "juego/polvo32.mjs"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/salud32.mjs"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/telefono-mano32.mjs"
+        },
+        {
+          "path": "juego/teselas.js"
+        },
+        {
+          "path": "juego/touch32.mjs"
+        }
+      ],
+      "url": "https://github.com/32sosayon/lafnn509/commit/2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a",
+      "estado": "commit publicado en GitHub; inspección de archivos y referencias, no prueba integral de gameplay"
     }
   ],
   "revision_QA": "Claude revisó el QA público el 23/12 05:22 UTC; sugerencias: aislar canvas/HUD, comparar frames, errores GL/JS, respuestas locales fallidas y movimiento causal frente a inacción; restore instrumentación. Revisiones no equivalen a pruebas ejecutadas.",
@@ -354,5 +770,9 @@
     "juego_blob": "15855fbf75c43759ddf44c45fddfb7004960bfcb",
     "sitios": "3/3, 14 HTTP hashes",
     "higiene": "51260786911 browser 3/3; actualización main 32 364232ed04f7113b5c06c34dc2faaf2ac4f819ac; otros candidatos no activados"
+  },
+  "verificacion_adicional": {
+    "tipo": "lectura HTTP y fuentes, sin mutaciones",
+    "resultado": "Confirmados en 3 sitios públicos los índices nuevos y juego.js exacto 2e32ec435e1c38dd41326ab7ace04f7514586ff0; comprobación de MIME y hashes, no ejecución de gameplay. El arranque directo, control táctil explícito y orilla Mar32 se conservan en fuentes. Higiene conserva módulos y UI de 32SOSAYON. Regresión pública de /jugar/32sosayon/compatible.html a 2D blob 29c5d6066c54bf19559c4ea8591936dc892596dc; corrección Git main 630e5f76, publicación Hostinger pendiente de autorización, no reintentar. Los dos artistas conservan redirección 3D."
   }
 }
