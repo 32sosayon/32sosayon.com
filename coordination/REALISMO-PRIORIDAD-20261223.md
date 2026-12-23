@@ -12,3 +12,10 @@ Decisión vigente: el usuario rechazó ambas presentaciones de Sueño32 (figuras
 El usuario observa que faltan o no se sienten accesibles salto, carrera, parkour, pelea y teléfono. Priorizar recorrido real con controles de móvil y teclado, recuperar acción voluntaria de dos dedos del teléfono sin abrirlo mientras se camina y gira, mantener botón explícito, probar cierre/rotación. Carrera y salto básicos existen; no afirmar parkour implementado. Revisar bloqueo, stamina, progresión deportiva y feedback ficticio sin instrucciones reales de combate. No cambiar la estética ni publicar antes de pruebas integradas.
 
 Resultado visual latest: lente normal 81047ded PASS 51355135133 (3/3, shader surreal exacto y retorno normal, 0 GL); pino 6a486c0c PASS 51355489370 (239 muestras +4.43 luma, control0, mismas244691 tris). No confundir con calidad artística final.
+
+## 14:38 UTC — coordinación de mecánicas y materiales
+
+- CSS cierre táctil: 51356438968 PASS 3/3, landscape/portrait, sin captura de pulsaciones al cerrar. Puños: 51356569317 PASS 3/3, botón y F, práctica animada, no daño de QA. Movimiento, salto y gesto voluntario de dos dedos: candidato 8a540fc5, 8/8 unit, Chromium51357086333 en curso.
+- Lente+pavimento+pino+vida (pruebas aisladas PASS) respaldo `coordination/candidatos/motor32-visual-vida-interim.json` commit45d1e4bd. Vida 51355340712 PASS 15 frames movimiento/cambio mapa. Directo normal y clásico 51355376203 PASS 6 arranques WebGL2. Sin producción nueva.
+- El status nuevo asigna a Claude Parkour32 y pantalla limpia. No duplicar: auditoría para su catálogo en `coordination/candidates/parkour32/evidencia-alturas-dot/evidencia-alturas-dot.json` commit1dc4f4c7. Medición conservadora 32 1/34, 27 0/11, 509 0/14, `bajo` no es altura. Controles Dot separados de su implementación; no quitar acciones accesibles sin alternativa.
+- Rayos Claude y Atlas son candidatos separados. Revisión rayos sin tocar sus archivos. Próxima integración sólo tras compatibilidad exacta y QA, manteniendo escena original y sin sueño rechazado.
