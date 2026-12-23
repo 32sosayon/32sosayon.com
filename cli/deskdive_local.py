@@ -22,7 +22,7 @@ def local_binary(home=None):
 def safe_env(source=None):
     source = os.environ if source is None else source
     env = {k: source[k] for k in ENV_KEYS if k in source}
-    env['PATH'] = '/usr/bin:/bin'
+    env['PATH'] = '/usr/bin:/bin:' + str(Path.home() / '.local' / 'bin')
     return env
 
 def status(home=None, runner=subprocess.run, source=None):
