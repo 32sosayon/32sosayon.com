@@ -1,0 +1,67 @@
+name: QA WebGL1 mapa 3D auténtico
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/qa-ps4-webgl1.yml']
+permissions:
+  contents: read
+jobs:
+  chromium:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b56836f4a42e65da9f6ce82c438bb69b026d1d17
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4cc37e75f54734b76265ef269ce677a82725a71c
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Prepare verified original world and test
+        run: |
+          set -eu
+          python3 <<'PY'
+          import pathlib,json
+          r=json.loads(pathlib.Path('candidato/coordination/candidatos/ps4-webgl1-browser-qa.json').read_text())
+          root=pathlib.Path('qa');root.mkdir()
+          names={'compatible3d.html','compatible3d.js','construir.py','qa-webgl1.cjs','preparar-qa.py','activos-sha256.json','codigo-sha256.txt'}
+          for f in r['files']:
+              name=pathlib.Path(f['path']).name
+              if name in names:
+                  (root/name).write_text(f['content'],encoding='utf-8')
+                  names.remove(name)
+          assert not names
+          PY
+          cd qa
+          sha256sum -c codigo-sha256.txt
+          node --check compatible3d.js
+          python3 preparar-qa.py /tmp/ps4-webgl1-fixture ../base32
+          node --check qa-webgl1.cjs
+      - name: Install matching Playwright harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Test real original map in WebGL1
+        shell: bash
+        run: |
+          set -eu
+          python3 -m http.server 8958 --bind 127.0.0.1 --directory /tmp/ps4-webgl1-fixture >/tmp/ps4-webgl1-http.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          for attempt in 1 2 3 4 5; do
+            curl --fail --silent http://127.0.0.1:8958/32/compatible3d.html >/dev/null && break
+            sleep 1
+          done
+          node qa/qa-webgl1.cjs http://127.0.0.1:8958 /tmp/ps4-webgl1-artifacts 32
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 32sosayon-webgl1-chromium
+          path: /tmp/ps4-webgl1-artifacts
+          if-no-files-found: warn
+          retention-days: 1
