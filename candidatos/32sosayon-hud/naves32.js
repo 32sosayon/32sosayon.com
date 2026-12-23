@@ -36,3 +36,11 @@ export function telemetriaNave({enEsp,esp,nave}={}){
   const velocidadKmS=nave.c*C_KM_S, ficcion=nave.c>1;
   return {destino,distancia,estado,velocidadKmS,ficcion,referenciaS:distancia&&!ficcion?km/velocidadKmS:null,etaJuegoS:activa&&Number.isFinite(restante)?Math.max(0,restante):null};
 }
+
+// Calcula velocidad media solicitada para un tiempo elegido; viajes >c son ficción.
+export function velocidadPara(km,segundos){
+  if(!Number.isFinite(km)||km<0||!Number.isFinite(segundos)||segundos<=0)return null;
+  const kmS=km/segundos,vecesC=kmS/C_KM_S;
+  if(!Number.isFinite(kmS)||!Number.isFinite(vecesC))return null;
+  return {kmS,vecesC,segundos,ficcion:vecesC>=1};
+}
