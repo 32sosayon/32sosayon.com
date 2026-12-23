@@ -1,0 +1,7 @@
+# Motor32 integrado · rebase de Claude
+
+**Candidato, no despliegue.** Bases verificadas: 32 `afbd0b9407b364fdd820f73583fca7dbb7ff202f`, 27 `625af76dde986459fbc79853cb41efd71287cea7`, 509 `44a30d002944b4f2585de3e05722ab9b66d694d9`; juego común `048e0a3f2d90193e8ce7f8ee47d5c3c45a0d10c3`. Parche exacto `480a48246580243acd253d38665629d88bc17e2f` (Git), SHA256 `059889aa537f85cab157390aa2ac7cfbb962924ec2763fcac8521d9c826b21ab`. Verificar las siete fuentes base antes de aplicar; no usar el candidato anterior 6086123.
+
+Preserva todos los mapas, assets, portadas y lógica de los artistas. Guarda solar/reflector mar; limpieza de estados al salir de pie, auto/teléfono/espacio/mar/cine/blur; H explícito, C y multifinger no capturados. Se deshabilita trepar/vault de forma conservadora hasta identificar colisiones auténticas; rodada normal se conserva. No modifica combate ni añade obstáculos genéricos.
+
+Pruebas: 7/7 fuentes exactas tras git apply, siete sintaxis Node, 43 grupos de fixtures de transiciones/controles/filtros de obstáculos. Pruebas de shader aisladas ya verificadas en GLES3. No es prueba del juego completo. En navegador nube la web abre pero GL_VENDOR/GL_RENDERER Disabled; no hay WebGL. No afirmar PS4 ni producción; los intentos HTTP de archivos públicos agotaron tiempo. QA real pendiente con entorno gráfico y base actual. No tocar main ni ref ni desplegar sin autorización y nuevas pruebas.
