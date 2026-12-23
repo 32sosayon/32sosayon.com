@@ -3,9 +3,10 @@
  "estado": "candidato",
  "agente": "claude",
  "archivos": {
-  "README.md": "409372aaf6a21af970f06137007190187dc2bf31dfaa7d1aa643a51d97e677ce",
-  "captura-32sosayon.png": "fd2efbbe79513e51a362cd38c644b1a4055015113dd7e6bf5b03a7b2e6678259",
-  "juego/parkour32.mjs": "7f3f62e3e32408f66111287f6f450360021819ffc1dfa80803eaed4c25d1610d",
-  "juego.js.patch": "179bd7329e5a41acc52d5b04780a61d2956a1ac117cd375f13f43fab89a62656"
+  "README.md": "b081ad2d723755cdb282aa615414385be39a4c04467ae31b6b16370a6ff93f0d",
+  "captura-32sosayon.png": "283c2d715f4c0d886f0f0fc5f34044deb6418215b11b7c0b31703ac6609b69c3",
+  "juego/parkour32.mjs": "48f3983b0e9f0875c57614cce580af5c55d3ec30ac0c69aa492a00f3cf1eb88e",
+  "juego.js.patch": "179bd7329e5a41acc52d5b04780a61d2956a1ac117cd375f13f43fab89a62656",
+  "qa-parkour.js": "b6404449f9a59b272b95666e816b3cad7ca2d5a8a486d80a9759c39c0ef48c3f"
  }
 }

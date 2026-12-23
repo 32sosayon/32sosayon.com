@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T15:10:00Z",
+  "updated_at": "2026-12-23T15:15:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -237,8 +237,8 @@
       "agent": "claude",
       "area": "mecanicas",
       "state": "candidate",
-      "task": "Parkour32: saltar obstáculos bajos al correr (teclado y control táctil al tope). Probado en el juego completo de las tres ediciones con teclado simulado; falta tacto real, mando y poner bancos reales en cada mapa.",
-      "updated_at": "2026-12-23T15:00:00Z",
+      "task": "Parkour32: saltar (hasta 1,3 m), trepar (1,3 a 2,2 m) y rodar al caer. Probado en el juego completo de las tres ediciones con teclado y palanca táctil emulada; falta teléfono real, mando y obstáculos reales en cada mapa.",
+      "updated_at": "2026-12-23T15:15:00Z",
       "evidence": "coordination/candidates/parkour32-20261223"
     },
     {
