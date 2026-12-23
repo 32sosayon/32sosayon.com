@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:57:08.253Z",
+  "updated_at": "2026-12-23T04:57:35.060Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -205,8 +205,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "Señal 27 · consultas sin conexión en Radio Madrugá",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T04:57:08.253Z"
+      "state": "done",
+      "updated_at": "2026-12-23T04:57:35.060Z",
+      "evidence": "b7fb4fa10a2643361ae49adb6d235287fbb20d7f · 8 respuestas y 14 eventos simulados OK; pendiente Android"
     }
   ],
   "next": [
