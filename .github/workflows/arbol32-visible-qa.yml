@@ -191,14 +191,19 @@ jobs:
             for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
              const origin={x:x-dx*4,z:z-dz*4},end={x:x+dx*3,z:z+dz*3};
              let clear=true;for(let t=0;t<=1;t+=.125){const q={x:origin.x+(end.x-origin.x)*t,y:0,z:origin.z+(end.z-origin.z)*t},before={...q};real.choca(q,1.25,true);if(Math.hypot(q.x-before.x,q.z-before.z)>eps){clear=false;break}}if(!clear)continue;
+             // A valid isolated fallen-trunk crossing needs free approach on BOTH perpendicular sides.
+             const lenExpected=([2.5,2.5,8.6,7.35][a[4]]??3.4)*scale,midExpected={x:x+dx*lenExpected*.7,z:z+dz*lenExpected*.7};
+             for(let u=-2;u<=2;u+=.25){const q={x:midExpected.x-dz*u,y:0,z:midExpected.z+dx*u},before={...q};real.choca(q,.32,true);if(Math.hypot(q.x-before.x,q.z-before.z)>eps){clear=false;break}}if(!clear)continue;
              const matrices=[];real.g.traverse(o=>{if(!o.isInstancedMesh||!o.geometry?.attributes?.aK)return;const m=o.instanceMatrix.array;for(let i=0;i<o.count;i++){const k=i*16;if(Math.hypot(m[k+12]-x,m[k+14]-z)<.001&&Math.abs(m[k+5]-scale)<.002)matrices.push({o,k,before:Array.from(m.slice(k,k+16))})}});if(!matrices.length)continue;
              const person={...end,y:0};real.choca(person,.32,false,origin);if((person.x-x)*dx+(person.z-z)*dz>=-.31)continue;
              C.pos.set(end.x,0,end.z);C.v=1;real.choca(C.pos,1.25,false,origin);const slowNoDamage=!a[6]?.daño;C.pos.set(end.x,0,end.z);C.v=20;real.choca(C.pos,1.25,false,origin);
              const d=a[6];if(!d?.caido)continue;const after=matrices.map(({o,k,before})=>({before,after:Array.from(o.instanceMatrix.array.slice(k,k+16))}));
              const moved=after.every(m=>Math.abs(m.after[5])<.002&&Math.hypot(m.after[4],m.after[6])>scale*.95);
              const len=([2.5,2.5,8.6,7.35][a[4]]??3.4)*scale,mid={x:x-d.nx*len*.7,z:z-d.nz*len*.7};
-             const low={...mid,y:0},cam={...mid,y:0},high={...mid,y:2};real.choca(low,.32,false);real.choca(cam,.32,true);real.choca(high,.32,false);
-             return{tree:[x,z,scale,a[4]],loadedTrees:trees.length,fallen:d.caido,slowNoDamage,moved,after,mid,low,cam,high,fallenBlocks:Math.hypot(low.x-mid.x,low.z-mid.z)>.1,cameraFree:Math.hypot(cam.x-mid.x,cam.z-mid.z)<eps,highFree:Math.hypot(high.x-mid.x,high.z-mid.z)<eps};
+             const vx=-d.nz,vz=d.nx,crossFrom={x:mid.x+vx*2,z:mid.z+vz*2},crossTo={x:mid.x-vx*2,z:mid.z-vz*2};
+             const low={...crossTo,y:0},cam={...crossTo,y:0},high={...crossTo,y:2};real.choca(low,.32,false,crossFrom);real.choca(cam,.32,true,crossFrom);real.choca(high,.32,false,crossFrom);
+             const staticProbe={...mid,y:0};real.choca(staticProbe,.32,false);const projected=(low.x-mid.x)*vx+(low.z-mid.z)*vz;
+             return{tree:[x,z,scale,a[4]],loadedTrees:trees.length,fallen:d.caido,slowNoDamage,moved,after,mid,low,cam,high,crossFrom,crossTo,projected,staticProbe,staticDisplacement:Math.hypot(staticProbe.x-mid.x,staticProbe.z-mid.z),fallenBlocks:projected>=.29&&Math.hypot(low.x-crossTo.x,low.z-crossTo.z)>2.2,cameraFree:Math.hypot(cam.x-crossTo.x,cam.z-crossTo.z)<eps,highFree:Math.hypot(high.x-crossTo.x,high.z-crossTo.z)<eps};
             }
            }return null});
           assert(q,'No se encontró tronco pequeño OSM aislado con matriz real e impacto frontal');assert(q.fallen&&q.slowNoDamage&&q.moved&&q.fallenBlocks&&q.cameraFree&&q.highFree,JSON.stringify(q));const focus=await p.evaluate(async q=>{const T=await import('./lib/three.module.min.js'),real=realM(),[x,z,scale]=q.tree,mid=q.mid,dx=mid.x-x,dz=mid.z-z,L=Math.hypot(dx,dz);if(L<.1)throw Error('Tronco caído sin dirección');const nx=-dz/L,nz=dx/L;
