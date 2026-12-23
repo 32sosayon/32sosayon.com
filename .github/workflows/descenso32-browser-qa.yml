@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0c96b9bc88762f2784e7ee414e25debebe266a2e
+          ref: 94027cc45596a4b090444a7480f1f711b398d294
           path: candidato
           sparse-checkout: coordination/candidatos
           persist-credentials: false
