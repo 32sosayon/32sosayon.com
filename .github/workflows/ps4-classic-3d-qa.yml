@@ -10,31 +10,31 @@ jobs:
     if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.62.1-noble
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7569ac5c51e046b05c2b88e4bbd183de29250e5b
+          ref: 9438462a5b46e95cdf2fa70dea85683d24f691d2
           path: candidato
           sparse-checkout: coordination/candidatos
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4cc37e75f54734b76265ef269ce677a82725a71c
+          ref: 6ecb2b07b150b6bdc1a3e844094fbd883e7dc16e
           path: base32
           sparse-checkout: juego
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: 32sosayon/27gunssosa
-          ref: 24992d63eff2e471e49ce06e425dc825c2ef8523
+          ref: 8ebe49dcb61de39f73283fa7b8b2bac9211323aa
           path: base27
           sparse-checkout: juego
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: 32sosayon/lafnn509
-          ref: e7b1a1fe7adb6a4a0199e1b074542c4fed8d11b1
+          ref: afb6b4accac1e8a4650fab2cf452fabfd9bb5f57
           path: base509
           sparse-checkout: juego
           persist-credentials: false
@@ -44,10 +44,11 @@ jobs:
         run: |
           set -eu
           node <<'JS'
-          const fs=require('fs');const {build,test}=JSON.parse(fs.readFileSync('candidato/coordination/candidatos/ps4-classic-builder.json','utf8'));fs.writeFileSync('build-classic.cjs',build);fs.writeFileSync('test-classic.cjs',test);
+          const fs=require('fs');const {build,test,qa}=JSON.parse(fs.readFileSync('candidato/coordination/candidatos/classic-mar32-recipe.json','utf8'));fs.writeFileSync('build-classic.cjs',build);fs.writeFileSync('test-classic.cjs',test);fs.writeFileSync('qa-world-mar32.cjs',qa);
           JS
           for n in 32 27 509; do
-            test "$(git hash-object base$n/juego/juego.js)" = dff5f717152b221b2fe175b005372dd1a930c6b0
+            test "$(git hash-object base$n/juego/juego.js)" = b4b277a30868e5e1bfe6cf46f7e78192e418ad6d
+            test "$(git hash-object base$n/juego/mar32.mjs)" = bcf3eac59a5d3a58c93c573dfdfb2a18c0419f33
             mkdir -p /tmp/classicqa/$n /tmp/classic-artifact/$n
             node build-classic.cjs base$n/juego /tmp/classic-artifact/$n
             node test-classic.cjs /tmp/classic-artifact/$n
@@ -58,12 +59,11 @@ jobs:
         shell: bash
         run: |
           set -eu
-          cp candidato/coordination/candidatos/qa-world-screenshot.cjs qa-world-screenshot.cjs
-          node --check qa-world-screenshot.cjs
+          node --check qa-world-mar32.cjs
           python3 -m http.server 8957 --bind 127.0.0.1 --directory /tmp/classicqa >/tmp/qa-classic.log 2>&1 &
           pid=$!
           trap 'kill $pid || true' EXIT
-          node qa-world-screenshot.cjs /tmp/classicqa /tmp/classic-artifact http://127.0.0.1:8957
+          node qa-world-mar32.cjs /tmp/classicqa /tmp/classic-artifact http://127.0.0.1:8957
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ps4-classico3d-candidato
