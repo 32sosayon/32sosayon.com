@@ -1,0 +1,94 @@
+name: QA táctil del juego común
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/claude-juego-tactil-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: claude-juego-tactil-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2d5d239b3779cab1dcc42fa1ba168c08d614295e
+          path: candidato
+          sparse-checkout: candidatos/32sosayon-hud
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e289e1a90c6127ab344326c8611742045875b4c0
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 8a8108d56a8d8ac365f5ca48d1a85fa109e6fd78
+          path: base27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 588bc9980e6e13a412e25c03b8fc710dbc2fd238
+          path: base509
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Prepare isolated copies from the three verified bases
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object candidato/candidatos/32sosayon-hud/aplicar-tactil.mjs)" = 3834ea1529e632a7c1de89a04fb6df26cedacdd3
+          mkdir -p /tmp/qa32
+          for n in 32 27 509; do
+            test "$(git hash-object base$n/juego/juego.js)" = 971cedce6d8db22e8ca031f5cc8685932886dae4
+            cp -a base$n/juego /tmp/qa32/$n
+            rm /tmp/qa32/$n/juego.js
+            node candidato/candidatos/32sosayon-hud/aplicar-tactil.mjs base$n/juego/juego.js /tmp/qa32/$n/juego.js
+            node --input-type=module --check < /tmp/qa32/$n/juego.js
+          done
+      - name: Install matching test harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Mobile viewport smoke and multitouch
+        shell: bash
+        run: |
+          set -eu
+          python3 -m http.server 8941 --bind 127.0.0.1 --directory /tmp/qa32 >/tmp/qa-http.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+            for(const id of ['32','27','509']){
+              const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8941/'+id+'/',{waitUntil:'domcontentloaded',timeout:20000});
+              await p.waitForFunction(()=>window.listo===1||window.listo===-1,{}, {timeout:45000});
+              const initial=await p.evaluate(()=>({listo:window.listo,estado:window.estado?.(),status:document.getElementById('est')?.textContent,webgl:!!document.createElement('canvas').getContext('webgl2')}));
+              console.log(id,'INITIAL',JSON.stringify(initial));
+              if(initial.listo!==1)throw Error(id+' failed game load');
+              const r=await p.evaluate(()=>{
+                const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+                const send=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',bubbles:true,clientX:x,clientY:y}));
+                const before=window.M32.mira.y;
+                send('pointerdown',1,60,510);send('pointerdown',2,305,510);send('pointermove',1,100,465);send('pointermove',2,330,510);
+                const moving={phone:window.M32.sis.abierto,delta:Math.abs(window.M32.mira.y-before)};
+                send('pointercancel',1,100,465);send('pointercancel',2,330,510);
+                send('pointerdown',3,300,510);send('pointermove',3,306,510);send('pointerup',3,306,510);
+                const microNoPhone=!window.M32.sis.abierto;
+                send('pointerdown',4,300,520);send('pointerdown',5,320,520);send('pointerup',4,300,520);send('pointerup',5,320,520);
+                return {moving,microNoPhone,phone:window.M32.sis.abierto};
+              });
+              console.log(id,'TOUCH',JSON.stringify(r),'PAGE_ERRORS',JSON.stringify(errors));
+              if(r.moving.phone||r.moving.delta<.05||!r.microNoPhone||!r.phone||errors.length)throw Error(id+' multitouch checks failed');
+              await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
