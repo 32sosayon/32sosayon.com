@@ -1,0 +1,231 @@
+name: Mar32 browser QA (no deploy)
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/mar32-browser-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mar32-browser-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: 32sosayon/32sosayon.com
+          ref: 4cc37e75f54734b76265ef269ce677a82725a71c
+          path: qa/32
+          persist-credentials: false
+          sparse-checkout: juego
+      - name: Verify pinned game 32
+        run: test "$(git -C qa/32 hash-object juego/juego.js)" = dff5f717152b221b2fe175b005372dd1a930c6b0
+      - uses: actions/checkout@v4
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 24992d63eff2e471e49ce06e425dc825c2ef8523
+          path: qa/27
+          persist-credentials: false
+          sparse-checkout: juego
+      - name: Verify pinned game 27
+        run: test "$(git -C qa/27 hash-object juego/juego.js)" = dff5f717152b221b2fe175b005372dd1a930c6b0
+      - uses: actions/checkout@v4
+        with:
+          repository: 32sosayon/lafnn509
+          ref: e7b1a1fe7adb6a4a0199e1b074542c4fed8d11b1
+          path: qa/509
+          persist-credentials: false
+          sparse-checkout: juego
+      - name: Verify pinned game 509
+        run: test "$(git -C qa/509 hash-object juego/juego.js)" = dff5f717152b221b2fe175b005372dd1a930c6b0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare local candidate only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mar32qa"
+          cd "$RUNNER_TEMP/mar32qa"
+          cat > mar32.mjs <<'MAR32_EOF'
+          // Expedition ficticia autocontenida. No modifica jugador, mapa ni inventario.
+          const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+          export const HITOS=Object.freeze([
+            {id:'eco',x:-12,z:-16,y:-9,titulo:'Eco del barco de luz',nota:'Ficción inspirada en el Caleuche, barco mítico de la tradición chilota.'},
+            {id:'jardin',x:13,z:-11,y:-5,titulo:'Jardín de corrientes',nota:'Ficción inspirada en la Pincoya y su vínculo con la abundancia marina.'},
+            {id:'corrientes',x:2,z:-28,y:-14,titulo:'Las dos corrientes',nota:'Ficción inspirada en el relato de Tentén y Caicai Vilú; no es recreación de un sitio real.'}
+          ]);
+          const PALETAS={'32':[0x06394c,0x26e2d3], '27':[0x182c46,0x91c5fa], '509':[0x352233,0xf99b98]};
+          export function crearBitacoraMar(num,storage) {
+            const key='motor32.mar.v1.'+String(num);
+            let ids=[];
+            try {const q=JSON.parse(storage?.getItem(key)||'[]'); if(Array.isArray(q))ids=HITOS.filter(h=>q.includes(h.id)).map(h=>h.id)}catch{}
+            return {lista:()=>ids.slice(), registrar(id){if(!HITOS.some(h=>h.id===id)||ids.includes(id))return false; ids.push(id);try{storage?.setItem(key,JSON.stringify(ids))}catch{}return true;}};
+          }
+          export function crearInmersion(num,storage){
+           const log=crearBitacoraMar(num,storage);
+           let activa=false,x=0,y=-2,z=4,rumbo=0,ox=100,aviso='';
+           const distancia=h=>Math.hypot(h.x-x,h.y-y,h.z-z);
+           return {get activa(){return activa}, get estado(){return {activa,x,y,z,rumbo,ox,aviso,descubrimientos:log.lista()}},
+           iniciar(){if(activa)return false;activa=true;x=0;y=-2;z=4;rumbo=0;ox=100;aviso='Sigue las balizas y pulsa Examinar.';return true;},
+           salir(){if(!activa)return false;activa=false;return true},
+           paso(dt,input={}){if(!activa||!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.1);
+            const n=v=>Number.isFinite(v)?clamp(v,-1,1):0; const a=n(input.lateral),f=n(input.avance),v=n(input.vertical),g=n(input.giro), mag=Math.max(1,Math.hypot(a,f,v));
+            rumbo-=g*dt*1.7; x=clamp(x+(a*Math.cos(rumbo)-f*Math.sin(rumbo))*5*dt/mag,-24,24);
+            z=clamp(z+(-a*Math.sin(rumbo)-f*Math.cos(rumbo))*5*dt/mag,-34,8);
+            y=clamp(y+v*4*dt/mag,-16,-1); ox=clamp(ox+dt*(y> -2?6:-.48),0,100);
+            if(ox===0){aviso='Rescate automático. Volviendo al punto de partida.';activa=false}
+           },
+           cerca(pendientes=false){const vistos=log.lista();const hs=pendientes?HITOS.filter(h=>!vistos.includes(h.id)):HITOS;return (hs.length?hs:HITOS).map(h=>[h,distancia(h)]).sort((a,b)=>a[1]-b[1])[0]},
+           examinar(){if(!activa)return false;const [h,d]=this.cerca();if(d>4){aviso='Acércate a menos de 4 m de una baliza.';return false}const nuevo=log.registrar(h.id);aviso=h.titulo+' · '+h.nota+(nuevo?' Registrado.':' Ya registrado.');return nuevo}
+           };
+          }
+          export function construirEscenaMar(T,num) {
+           const [fondo,acento]=PALETAS[num]||PALETAS['32'], S=new T.Scene(), cam=new T.PerspectiveCamera(62,1,.1,90);
+           S.background=new T.Color(fondo);S.fog=new T.FogExp2(fondo,.047);
+           S.add(new T.HemisphereLight(0x9acde5,0x233e36,2.0));const luz=new T.DirectionalLight(0x99dfe1,1.6);luz.position.set(-5,9,4);S.add(luz);
+           const geometria=new Set(), materiales=new Set();
+           const mat=(color,opt={})=>{const m=new T.MeshStandardMaterial({color,roughness:.86,...opt});materiales.add(m);return m};
+           const caja=new T.BoxGeometry(1,1,1),roca=new T.IcosahedronGeometry(1,1),baliza=new T.SphereGeometry(.6,10,6),pez=new T.ConeGeometry(.18,.8,6); for(const g of [caja,roca,baliza,pez])geometria.add(g);
+           function mesh(g,m,x,y,z,sx=1,sy=1,sz=1,group=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);group.add(o);return o}
+           const arena=mat(0x697869),piedra=mat(0x394d49),metal=mat(0x34464a,{metalness:.45}),madera=mat(0x594839),liga=mat(acento,{emissive:acento,emissiveIntensity:.8}),alga=mat(0x2c8069),piel=mat(0x88bdc1),azul=mat(0x326472);
+           mesh(caja,arena,0,-18,-13,58,.6,55);
+           let seed=32027;const rnd=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
+           for(let i=0;i<26;i++){const x=rnd()*46-23,z=rnd()*38-31,h=.5+rnd()*1.2;mesh(roca,piedra,x,-17.4,z,h,h*.65,h*.9).rotation.y=rnd()*Math.PI}
+           for(let i=0;i<18;i++){const x=8+rnd()*11,z=-6-rnd()*11;mesh(caja,alga,x,-16+rnd()*.7,z,.15,2+rnd()*2,.16).rotation.z=(rnd()-.5)*.6}
+           // Naufragio inventado: silueta de casco y costillas; se observa, no se extraen objetos.
+           const casco=new T.Group();casco.position.set(-12,-16,-16);casco.rotation.y=.28;S.add(casco);
+           mesh(caja,madera,0,-.1,0,3,.6,9,casco);
+           for(let i=0;i<6;i++)for(const lado of [-1,1]){const o=mesh(caja,madera,lado*1.4,1,i*1.2-3,.25,2.2,.25,casco);o.rotation.z=lado*.25}
+           mesh(caja,metal,0,2,-1,.2,3,.2,casco);mesh(caja,madera,0,3,-1,2.7,.18,.18,casco);
+           const marcadores=HITOS.map(h=>mesh(baliza,liga,h.x,h.y,h.z));
+           const peces=Array.from({length:12},(_,i)=>mesh(pez,i%2?piel:azul,0,0,0));
+           function actualizar(e,t,w,h){
+            cam.aspect=Math.max(1,w)/Math.max(1,h);cam.updateProjectionMatrix();cam.position.set(e.x,e.y,e.z);
+            cam.lookAt(e.x-Math.sin(e.rumbo)*5,e.y-.3,e.z-Math.cos(e.rumbo)*5);
+            marcadores.forEach((o,i)=>{o.scale.setScalar(1+Math.sin(t*2+i)*.13);});
+            peces.forEach((o,i)=>{const a=t*.24+i*.53;o.position.set(Math.sin(a)*(7+i%3),-4-i%5, -13+Math.cos(a)*6);o.rotation.set(0,-a,Math.PI/2)});
+           }
+           return {S,cam,actualizar,dispose(){for(const g of geometria)g.dispose();for(const m of materiales)m.dispose();S.clear()}};
+          }
+          // UI accesible: el mismo renderer, una sola escena activa; no WebGL extra.
+          export function crearMar32({T,R,num,storage,puedeEntrar,alEntrar,alSalir,doc=document,win=window}){
+           const sim=crearInmersion(num,storage);let esc=null,t=0,entrada=false;const teclas=new Set(), pulsos=new Set();
+           const root=doc.createElement('section');root.dataset.mar32Root='1';root.setAttribute('aria-label','Expedición marítima');
+           const css=doc.createElement('style');css.textContent='body.mar32-activo > :not([data-mar32-root]):not([data-mar32-render]){visibility:hidden!important}[data-mar32-root]{position:fixed;inset:0;z-index:2147482000;pointer-events:none;color:white;font:14px system-ui,sans-serif}body.mar32-activo [data-mar32-root]{pointer-events:auto;touch-action:none}[data-mar32-root] button{pointer-events:auto;background:#092936e8;border:1px solid #87c5d4;border-radius:8px;color:white;padding:9px;margin:3px;touch-action:none;font:inherit}[data-mar32-root] button:focus-visible{outline:3px solid #fff}';doc.head.append(css);doc.body.append(root);R.domElement.dataset.mar32Render='1';
+           const trigger=doc.createElement('button');trigger.textContent='Explorar el mar';trigger.hidden=true;trigger.style.cssText='position:absolute;right:10px;top:35%;max-width:130px';root.append(trigger);
+           const panel=doc.createElement('div');panel.hidden=true;root.append(panel);
+           const hud=doc.createElement('div');hud.style.cssText='position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));max-width:min(78%,420px);background:#041d2bd9;border-radius:10px;padding:10px';panel.append(hud);
+           const título=doc.createElement('div');título.textContent='EXPEDICIÓN MARINA · Ficción inspirada en relatos chilotes';hud.append(título);
+           const estado=doc.createElement('div'),nota=doc.createElement('div');nota.setAttribute('role','status');hud.append(estado,nota);
+           const botones=doc.createElement('div');botones.style.cssText='position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:8px;right:8px;display:flex;flex-wrap:wrap;max-width:630px';panel.append(botones);
+           function btn(text,fn){const b=doc.createElement('button');b.textContent=text;b.addEventListener('click',fn);botones.append(b);return b}
+           function hold(text,key){const b=btn(text,()=>{});b.addEventListener('pointerdown',e=>{pulsos.add(key);b.setPointerCapture?.(e.pointerId);e.preventDefault()});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>pulsos.delete(key));return b}
+           hold('↑ Avanzar','KeyW');hold('↓ Retroceder','KeyS');hold('← Girar','ArrowLeft');hold('→ Girar','ArrowRight');hold('Subir','Space');hold('Bajar','KeyC');btn('Examinar',()=>sim.examinar());const salida=btn('Volver seguro',()=>cerrar());salida.style.background='#6b2c32';
+           function limpiar(){teclas.clear();pulsos.clear()}
+           function abrir(){if(entrada||!puedeEntrar())return;try{esc=construirEscenaMar(T,num);alEntrar?.();sim.iniciar();entrada=true;t=0;doc.body.classList.add('mar32-activo');panel.hidden=false;trigger.hidden=true;root.setAttribute('tabindex','-1');root.focus();}catch(e){esc?.dispose();esc=null;sim.salir();doc.body.classList.remove('mar32-activo');panel.hidden=true;alSalir?.();entrada=false}}
+           function cerrar(){if(!entrada)return;entrada=false;sim.salir();limpiar();esc?.dispose();esc=null;panel.hidden=true;doc.body.classList.remove('mar32-activo');alSalir?.();trigger.hidden=!puedeEntrar();if(!trigger.hidden)trigger.focus();}
+           trigger.addEventListener('click',abrir);
+           function captura(e){if(!entrada||!['KeyW','KeyS','KeyA','KeyD','KeyC','KeyE','Space','ArrowLeft','ArrowRight','Escape'].includes(e.code))return;if(e.code==='Space'&&e.target?.tagName==='BUTTON')return;e.stopImmediatePropagation();e.preventDefault();if(e.type==='keyup')teclas.delete(e.code);else if(e.code==='Escape')cerrar();else if(e.code==='KeyE'&&!e.repeat)sim.examinar();else teclas.add(e.code)}
+           win.addEventListener('keydown',captura,true);win.addEventListener('keyup',captura,true);win.addEventListener('blur',limpiar);
+           doc.addEventListener('visibilitychange',limpiar);
+           const down=k=>teclas.has(k)||pulsos.has(k);
+           return {get activa(){return entrada},actualizarEntrada(){if(!entrada)trigger.hidden=!puedeEntrar()},abrir,cerrar,paso(dt){
+            if(!entrada)return;sim.paso(dt,{avance:+down('KeyW')- +down('KeyS'),lateral:+down('KeyD')- +down('KeyA'),vertical:+down('Space')- +down('KeyC'),giro:+down('ArrowRight')- +down('ArrowLeft')});if(!sim.activa){cerrar();return}
+            t+=Number.isFinite(dt)?Math.min(dt,.1):0;const e=sim.estado,[h,d]=sim.cerca(true);
+            const rumbo=Math.atan2(-(h.x-e.x),-(h.z-e.z));const delta=Math.atan2(Math.sin(rumbo-e.rumbo),Math.cos(rumbo-e.rumbo));
+            estado.textContent='Oxígeno '+Math.round(e.ox)+'% · Prof. '+(-e.y).toFixed(1)+' m · '+e.descubrimientos.length+'/3 · '+h.titulo+' '+d.toFixed(1)+' m · '+(Math.abs(delta)<.18?'al frente':delta>0?'gira ←':'gira →')+' · '+(Math.abs(h.y-e.y)<1?'a tu nivel':h.y<e.y?'baja':'sube');
+            if(nota.textContent!==e.aviso)nota.textContent=e.aviso;
+            esc.actualizar(e,t,win.innerWidth,win.innerHeight);
+           },dibujar(){if(!entrada||!esc)return false;R.setRenderTarget(null);R.clear();R.render(esc.S,esc.cam);return true}};
+          }
+          MAR32_EOF
+          cat > integrar.py <<'MAR32_EOF'
+          import pathlib, hashlib, sys
+          src=pathlib.Path(sys.argv[1]).read_bytes()
+          # Only exact tested version; no silent overwrites.
+          sha=hashlib.sha1(b'blob '+str(len(src)).encode()+b'\0'+src).hexdigest()
+          if sha!='dff5f717152b221b2fe175b005372dd1a930c6b0': raise SystemExit('base distinta: revisar anclas y revalidar, no aplicar a ciegas')
+          s=src.decode()
+          def once(old,new):
+           global s
+           if s.count(old)!=1: raise SystemExit('ancla ambigua '+old[:60])
+           s=s.replace(old,new,1)
+          once("import * as T from 'three'","import * as T from 'three'\nimport { crearMar32 } from './mar32.mjs'")
+          once('function bucle(t) { requestAnimationFrame(bucle);','''const mar32 = crearMar32({T,R,num:String(NUM),storage:(()=>{try{return localStorage}catch{return null}})(),puedeEntrar:()=>cargado && modo==='juego' && !enEsp && !sube && !sis?.abierto && !J.enAuto && !J.sec && !J.silla && Math.abs(J.alt||0)<.1,alEntrar:()=>{modo='mar32';for(const k in K)K[k]=0;toque.x=toque.y=0;document.exitPointerLock?.()},alSalir:()=>{if(modo==='mar32')modo='juego';for(const k in K)K[k]=0;toque.x=toque.y=0}});
+          function bucle(t) { requestAnimationFrame(bucle);''')
+          once("const dt = Math.min(.05, r / 1000 || .016); if (enEsp)", "const dt = Math.min(.05, r / 1000 || .016); mar32.actualizarEntrada(); if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp)")
+          once("window.avanza = dt => { if (enEsp)", "window.avanza = dt => { if(mar32.activa){mar32.paso(dt);return} if (enEsp)")
+          once("window.dibuja = dibuja;", "window.dibuja = () => mar32.activa ? mar32.dibujar() : dibuja();")
+          pathlib.Path(sys.argv[2]).write_text(s)
+          MAR32_EOF
+          cat > browser-qa.cjs <<'MAR32_EOF'
+          // Run: node browser-qa.cjs /absolute/artists-root
+          // expected /32/juego, /27/juego, /509/juego, with all real game assets staged.
+          const {chromium}=require('playwright');
+          const fs=require('node:fs'), path=require('node:path'), http=require('node:http'),assert=require('node:assert/strict');
+          const root=path.resolve(process.argv[2]||'.'), out=path.resolve(process.env.MAR32_ARTIFACTS||'mar32-artifacts');
+          fs.mkdirSync(out,{recursive:true});
+          const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg'};
+          const server=http.createServer((req,res)=>{let p;try{p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end()}});
+          (async()=>{
+           await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+           const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+           const resultados=[];
+           try{
+            for(const id of ['32','27','509']){
+             const page=await browser.newPage({viewport:{width:id==='32'?1000:390,height:id==='32'?680:844},hasTouch:id!=='32',isMobile:id!=='32',reducedMotion:'reduce'});
+             const errores=[];page.on('pageerror',e=>errores.push(String(e)));const shaderErrors=[];page.on('console',msg=>{if(msg.type()==='error'&&/shader|WebGLProgram/i.test(msg.text()))shaderErrors.push(msg.text())});
+             await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+             await page.goto(origin+'/'+id+'/juego/',{waitUntil:'domcontentloaded'});
+             await page.waitForFunction(()=>window.listo===1||window.listo===-1,{},{timeout:150000});assert.equal(await page.evaluate(()=>window.listo),1,'game real failed: '+await page.locator('#est').textContent());
+             await page.waitForFunction(()=>window.estado().modo==='intro'&&!document.getElementById('lug').children[0].disabled,{},{timeout:15000});
+             const lugar=await page.evaluate(()=>Object.values(window.CFG?.lugares||{}).find(x=>!x.auto)?.n||'La bencinera');
+             await page.getByRole('button',{name:lugar,exact:true}).click();
+             await page.waitForFunction(()=>window.estado().modo==='juego',{},{timeout:15000});
+             const abrir=page.getByRole('button',{name:'Explorar el mar',exact:true});await abrir.waitFor();
+             await abrir.click();await page.waitForFunction(()=>window.estado().modo==='mar32');
+             const comienzo=await page.evaluate(()=>({pos:J.pos.toArray(),auto:C.pos.toArray(),num:String(CFG.num||'27')}));
+             assert.equal(comienzo.num,id);
+             const hud=page.locator('[data-mar32-root] [role=status]');
+             const pixels=await page.evaluate(()=>{window.dibuja();const c=document.querySelector('[data-mar32-render]'),gl=c.getContext('webgl2'),p=new Uint8Array(4),set=new Set();if(!gl)return 0;for(let i=1;i<8;i++)for(let j=1;j<8;j++){gl.readPixels(Math.floor(c.width*i/8),Math.floor(c.height*j/8),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);set.add(p.join(','))}return set.size});
+             assert(pixels>=4,'render did not produce visible 3D scene: '+pixels);
+             async function mover(k,n){await page.keyboard.down(k);await page.evaluate(n=>{for(let i=0;i<n;i++)window.avanza(.1)},n);await page.keyboard.up(k)}
+             // Actual touch event holding button in mobile cases.
+             if(id!=='32'){
+              const antesTouch=await page.locator('[data-mar32-root] div').filter({hasText:/Oxígeno.*Prof/}).last().textContent();const b=await page.getByRole('button',{name:'↑ Avanzar',exact:true}).boundingBox();const cdp=await page.context().newCDPSession(page);const p={x:b.x+b.width/2,y:b.y+b.height/2,id:1};
+              await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});await page.evaluate(()=>{for(let i=0;i<10;i++)window.avanza(.1)});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});const despuesTouch=await page.locator('[data-mar32-root] div').filter({hasText:/Oxígeno.*Prof/}).last().textContent();assert.notEqual(antesTouch,despuesTouch,'touch hold did not move');await mover('KeyS',10);await cdp.detach();
+             }
+             await mover('KeyA',24);await mover('KeyW',40);await mover('KeyC',17);
+             await page.getByRole('button',{name:'Examinar',exact:true}).click();
+             await page.waitForFunction(()=>document.querySelector('[data-mar32-root] [role=status]').textContent.includes('Registrado.'),{},{timeout:3000});
+             assert((await hud.textContent()).includes('Caleuche'));assert.deepEqual(await page.evaluate(id=>JSON.parse(localStorage.getItem('motor32.mar.v1.'+id)),id),['eco']);await page.screenshot({path:path.join(out,id+'-mar.png')});
+             assert.deepEqual(await page.evaluate(()=>({pos:J.pos.toArray(),auto:C.pos.toArray(),num:String(CFG.num||'27')})),comienzo);
+             await page.getByRole('button',{name:'Volver seguro',exact:true}).click();await page.waitForFunction(()=>window.estado().modo==='juego');
+             const fin=await page.evaluate(()=>J.pos.toArray());assert(Math.hypot(...fin.map((x,i)=>x-comienzo.pos[i]))<.35);
+             await abrir.click();await page.waitForFunction(()=>window.estado().modo==='mar32');assert((await page.locator('[data-mar32-root]').textContent()).includes('1/3'));
+             await page.keyboard.press('Escape');await page.waitForFunction(()=>window.estado().modo==='juego');assert.equal(await page.locator('body.mar32-activo').count(),0);
+             assert.deepEqual(errores,[]);assert.deepEqual(shaderErrors,[]);
+             resultados.push({artist:id,pixels,descubrimiento:true,regreso:true,touch:id!=='32'});await page.close();
+            }
+            fs.writeFileSync(path.join(out,'resultados.json'),JSON.stringify(resultados,null,2));console.log(JSON.stringify(resultados));
+           }finally{await browser.close();server.close();}
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          MAR32_EOF
+          for id in 32 27 509; do
+            python integrar.py "$GITHUB_WORKSPACE/qa/$id/juego/juego.js" juego.qa.js
+            cp juego.qa.js "$GITHUB_WORKSPACE/qa/$id/juego/juego.js"
+            cp mar32.mjs "$GITHUB_WORKSPACE/qa/$id/juego/"
+          done
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+          MAR32_ARTIFACTS="$GITHUB_WORKSPACE/mar32-artifacts" node browser-qa.cjs "$GITHUB_WORKSPACE/qa"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mar32-browser-qa
+          path: mar32-artifacts/
+          if-no-files-found: ignore
+          retention-days: 3
