@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T15:15:00Z",
+  "updated_at": "2026-12-23T15:35:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -256,6 +256,14 @@
       "task": "Arreglos de las portadas de 32sosayon.com, 27gunssosa y LaFnn509. No toca juego ni concierto. Falta aplicar los de artistas sobre el HTML de Cloudflare. Sin publicar.",
       "updated_at": "2026-12-23T15:24:00Z",
       "evidence": "coordination/candidates/paginas32-20261223/README.md"
+    },
+    {
+      "agent": "claude",
+      "area": "evoluciones",
+      "state": "candidate",
+      "task": "Evolucion32: pulso, tres formas originales por edición con aura, velocidad, salto y onda; teclado H/C y tres toques. Probado en el juego completo de las tres ediciones. Sigue: jefe rival y asalto.",
+      "updated_at": "2026-12-23T15:35:00Z",
+      "evidence": "coordination/candidates/evolucion32-20261223"
     }
   ],
   "next": [

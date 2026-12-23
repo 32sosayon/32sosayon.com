@@ -1,0 +1,15 @@
+{
+ "base": "main 7a8ef7ff61791c27f993442c5dfdb847aaeae362",
+ "estado": "candidato",
+ "agente": "claude",
+ "archivos": {
+  "README.md": "93236d8f3087b8ec7ba96e52138382c19dd1cc5e9964b12a41542e32d9b425f8",
+  "aura-27gunssosa.png": "3b6a6751349402291cf827603887623c1f43abdab77d21d1cfbcbfc7f8bfb60f",
+  "aura-32sosayon.png": "5ca335997f4f33034407855feedf9691f1366c1f979ccc202a8af00a0264d2f8",
+  "aura-lafnn509.png": "a7f65fdc0f3a757cf0d6960e8be4ffb6851afd734a993cae71b1908425c342fd",
+  "juego/evolucion32.mjs": "f3ef4e491728ed62fa66a3ad21f44ebf18238c0879701acb18c21937ed698701",
+  "juego/parkour32.mjs": "48f3983b0e9f0875c57614cce580af5c55d3ec30ac0c69aa492a00f3cf1eb88e",
+  "juego.js.patch": "fc711dd0f669d6cdc8ab5febb07b14cf8e3f2946f24b6245945b279d22eb24b8",
+  "qa-evo.js": "9198762e689dc44f82d4d7a6b9568520b1829cebd314b2c8e40f8f239fc4b894"
+ }
+}
