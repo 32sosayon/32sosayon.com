@@ -60,6 +60,10 @@ jobs:
         run: |
           set -eu
           node --check qa-world-mar32.cjs
+          # Absolute URL present in the pinned 32 index; exact public asset checked.
+          curl --fail --location --max-time 30 https://32sosayon.com/32sosayon-bahia-portada.webp -o /tmp/classicqa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  /tmp/classicqa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          test "$(wc -c </tmp/classicqa/32sosayon-bahia-portada.webp)" -eq 129550
           python3 -m http.server 8957 --bind 127.0.0.1 --directory /tmp/classicqa >/tmp/qa-classic.log 2>&1 &
           pid=$!
           trap 'kill $pid || true' EXIT
