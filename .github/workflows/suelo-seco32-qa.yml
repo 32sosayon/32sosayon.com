@@ -1,0 +1,138 @@
+name: QA authored dry pavement and baked lightmap
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/suelo-seco32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 4095d84191744aef24131884af205af23303e86f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 0b1b9e44eca134543b8f4108d2f92881019e1491
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Exact dry-ground hook and original photograph A/B
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > prepare.py <<'PREPARE_PY'
+          from pathlib import Path
+          import json,hashlib,sys
+          def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          src=Path(sys.argv[1]);dst=Path(sys.argv[2]);b=src.read_bytes();assert blob(b)=='0f8727b16df434c11267afb1569c98af81965c88'
+          a="const s = sueloMojado(m, e.m !== 'asfalto'), o = m.onBeforeCompile;"
+          z="if (!CFG.seco) sueloMojado(m, e.m !== 'asfalto'); else m.customProgramCacheKey = () => 'suelo-seco32'; const o = m.onBeforeCompile;"
+          s=b.decode();assert s.count(a)==1;s=s.replace(a,z);x=s.encode();assert s.replace(z,a).encode()==b
+          dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(x)
+          print(blob(x))
+          if len(sys.argv)>3:Path(sys.argv[3]).write_text(json.dumps({'schema':'motor32.patch.exact.v1','scope':'Authored ground dry only; preserve original baked lightmap and reflection pass; no OSM changes','file':'juego/juego.js','beforeBlob':blob(b),'afterBlob':blob(x),'replace':{'from':a,'to':z},'sourcePins':{'32':'7a8ef7ff61791c27f993442c5dfdb847aaeae362','27':'4095d84191744aef24131884af205af23303e86f','509':'0b1b9e44eca134543b8f4108d2f92881019e1491'}},ensure_ascii=False,indent=2)+'\n')
+          PREPARE_PY
+          cat > browser-suelo.cjs <<'BROWSER_CJS'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||'suelo-seco32-artifacts');fs.mkdirSync(out,{recursive:true});
+          const ids=['27','32','509'],sources=new Map();
+          const only=(s,a,b)=>{assert.equal(s.split(a).length,2,a.slice(0,60));return s.replace(a,b)};
+          const hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
+          for(const id of ids){
+           const src=fs.readFileSync(path.join(root,id,'juego','juego.js'),'utf8'),candidate=fs.readFileSync('juego-candidato.js','utf8');
+           assert.equal(hash(src),'0f8727b16df434c11267afb1569c98af81965c88');assert.equal(hash(candidate),'34dfdc39b6c73f5b5cd073a1d296f58640afb357');
+           let s=only(candidate,'const q = new T.Mesh(g, m); q.matrixAutoUpdate', 'const q = new T.Mesh(g, m); if(e.suelo && m.lightMap)q.userData.qaMaterial=e.m; q.matrixAutoUpdate');
+           s=only(s,'window.entrarReal = entrarReal;',`
+           // QA only: full authored scene, candidate hook and exact original on same ground at fixed pose/time.
+           window.__qaSuelo=()=>{
+            if(REAL||SUP||enEsp||!cargado||location.hash!=='#foto')throw Error('not authored photo scene');
+            const items=suelos.children.filter(o=>o.userData.qaMaterial!==undefined&&o.material.lightMap);if(!items.length)throw Error('missing baked ground');
+            const desc=Object.getOwnPropertyDescriptor(performance,'now');Object.defineProperty(performance,'now',{configurable:true,value:()=>123456});
+            const before=items.map(q=>({q,hook:q.material.onBeforeCompile,key:q.material.customProgramCacheKey,map:q.material.lightMap,uv:q.geometry.attributes.uv1}));
+            function signature(q){const m=q.material,x={uniforms:{},vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader};m.onBeforeCompile(x,R);return {name:q.userData.qaMaterial,key:m.customProgramCacheKey(),wet:x.fragmentShader.includes('float moj='),baked:x.fragmentShader.includes('lightMapTexel.rgb*lightMapTexel.rgb'),uv:!!q.geometry.attributes.uv1};}
+            const signaturesCandidate=items.map(signature),gl=R.getContext();
+            function snap(){let passes=[];const render=R.render;R.render=function(scene,camera){const v=render.call(this,scene,camera);passes.push({calls:R.info.render.calls,tris:R.info.render.triangles,main:scene===S&&camera===cam});return v};try{dibuja();gl.finish();const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return{w,h,a,png:R.domElement.toDataURL('image/png'),error:gl.getError(),passes,position:cam.position.toArray(),quaternion:cam.quaternion.toArray(),clock:performance.now()}}finally{R.render=render}}
+            function diff(a,b){let d=0,changed=0,uniq=new Set(),n=a.a.length/4;for(let i=0;i<a.a.length;i+=4){let k=0;for(let j=0;j<3;j++)k+=Math.abs(a.a[i+j]-b.a[i+j]);d+=k;if(k>3)changed++;if(i%128===0)uniq.add(a.a[i]+','+a.a[i+1]+','+a.a[i+2])}return {mae:d/(n*3),changed:changed/n,unique:uniq.size}}
+            try{
+             // Existing authored cinematic camera pose, no inventing stage.
+             const k=CFG.intro.cam.length-2,p=CFG.intro.cam[k],v=CFG.intro.ver[k];window.cuadro({n:1,cam:p,ver:v,fov:58});uL_.t.value=123.456;
+             const cand=snap();
+             for(const {q} of before){const m=q.material;sueloMojado(m,q.userData.qaMaterial!=='asfalto');const o=m.onBeforeCompile;m.onBeforeCompile=(x,r)=>{o(x,r);x.fragmentShader=x.fragmentShader.replace('reflectedLight.indirectDiffuse += lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI;', 'reflectedLight.indirectDiffuse += lightMapTexel.rgb*lightMapTexel.rgb;')};m.needsUpdate=true;}
+             const signaturesOriginal=items.map(signature),orig=snap();
+             const preservado=before.every(({q,map,uv})=>q.material.lightMap===map&&q.geometry.attributes.uv1===uv);
+             for(const {q,hook,key} of before){q.material.onBeforeCompile=hook;q.material.customProgramCacheKey=key;q.material.needsUpdate=true}
+             const restored=snap(),difference=diff(cand,orig),restoreDifference=diff(cand,restored);
+             return {num:String(NUM),dry:!!CFG.seco,real:REAL,webgl2:R.capabilities.isWebGL2,signaturesCandidate,signaturesOriginal,preservado,difference,restoreDifference,cand:{...cand,a:undefined},orig:{...orig,a:undefined},restored:{...restored,a:undefined}};
+            }finally{if(desc)Object.defineProperty(performance,'now',desc);else delete performance.now;for(const {q,hook,key} of before){q.material.onBeforeCompile=hook;q.material.customProgramCacheKey=key;q.material.needsUpdate=true}}
+           };
+           window.entrarReal = entrarReal;`);
+           sources.set(id,s)
+          }
+          if(process.argv.includes('--prepare-only')){console.log('exact source & observer anchors validated');process.exit(0)}
+          const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg','.wasm':'application/wasm'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('not found')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']});let results=[];
+          try{for(const id of ids){const p=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:1,reducedMotion:'reduce'}),errors=[],graphics=[],loads=[];
+          p.on('pageerror',e=>errors.push(String(e)));p.on('crash',()=>errors.push('crash'));p.on('console',m=>{if(['warning','error'].includes(m.type())&&/GL_INVALID|shader error|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(m.text()))graphics.push(m.text())});
+          p.on('response',r=>{if(r.url().startsWith(origin+'/')&&r.status()>=400&&!/favicon\.ico|\.map(?:\?|$)/.test(r.url()))loads.push(r.status()+' '+r.url())});
+          try{
+          await p.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sources.get(id)});return u.startsWith(origin+'/')||u.startsWith('data:')||u.startsWith('blob:')?r.continue():r.abort()});
+          await p.goto(origin+'/'+id+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+          const r=await p.evaluate(()=>window.__qaSuelo());
+          for(const [name,x] of [['antes',r.orig],['despues',r.cand],['restaurado',r.restored]]){fs.writeFileSync(path.join(out,id+'-'+name+'.png'),Buffer.from(x.png.split(',')[1],'base64'));delete x.png;assert.equal(x.error,0);assert(x.passes.some(z=>z.main&&z.calls>3&&z.tris>100),'no real 3D scene');}
+          results.push({id,...r,errors,graphics,loads});fs.writeFileSync(path.join(out,id+'.json'),JSON.stringify(results.at(-1),null,2));
+          assert.equal(r.num,id);assert.equal(r.dry,id==='27');assert(r.webgl2&&!r.real&&r.preservado);assert(r.signaturesCandidate.length>0);assert(r.signaturesOriginal.every(x=>x.wet&&x.baked&&x.uv));assert(r.signaturesCandidate.every(x=>x.wet!==(id==='27')&&x.baked&&x.uv));
+          assert.deepEqual(r.cand.position,r.orig.position);assert.deepEqual(r.cand.quaternion,r.orig.quaternion);assert.equal(r.cand.clock,r.orig.clock);assert.equal(r.cand.w,r.orig.w);assert.equal(r.cand.h,r.orig.h);assert.deepEqual(r.cand.passes,r.orig.passes);assert(r.difference.unique>30);assert(r.restoreDifference.mae<.01,'same scene rerender noise '+JSON.stringify(r.restoreDifference));
+          if(id==='27')assert(r.difference.mae>.01&&r.difference.changed>.001,'no visible difference '+JSON.stringify(r.difference));else assert(r.difference.mae<.01,'wet appearance changed '+JSON.stringify(r.difference));
+          assert.deepEqual(errors,[]);assert.deepEqual(graphics,[]);assert.deepEqual(loads,[]);console.log('SUELO PASS '+JSON.stringify(results.at(-1)));
+          }finally{await p.close()}}}finally{await browser.close();server.close()}
+          fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          BROWSER_CJS
+          python3 prepare.py qa/32/juego/juego.js juego-candidato.js suelo-seco32.json
+          test "$(git hash-object juego-candidato.js)" = 34dfdc39b6c73f5b5cd073a1d296f58640afb357
+          node --input-type=module --check < juego-candidato.js
+          node --check browser-suelo.cjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          node browser-suelo.cjs qa suelo-artifacts --prepare-only
+          node browser-suelo.cjs qa suelo-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: suelo-seco32
+          path: suelo-artifacts
+          retention-days: 1
