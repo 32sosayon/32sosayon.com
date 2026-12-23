@@ -1,0 +1,65 @@
+name: Fachada32 PBR y ciudad real (sin publicar)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/fachada32-browser-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 210b3f2fa6e6b04a68a43d63afc18ffb3fd4ce40
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6ecb2b07b150b6bdc1a3e844094fbd883e7dc16e
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Preparar fuente real y receta exacta
+        shell: bash
+        run: |
+          set -eu
+          test "$(git hash-object base32/juego/juego.js)" = b4b277a30868e5e1bfe6cf46f7e78192e418ad6d
+          test "$(git hash-object base32/juego/real.js)" = 196949f18724ae706761b7db3de15f79d80446e4
+          python3 <<'PY'
+          import pathlib,json,hashlib
+          x=json.loads(pathlib.Path('candidato/coordination/candidatos/fachada32-candidato.json').read_text())
+          names={'aplicar.py','math.test.py','browser-fachada-qa.cjs'}
+          for f in x['files']:
+              n=pathlib.Path(f['path']).name
+              if n in names:
+                  pathlib.Path(n).write_bytes(f['content'].encode())
+                  names.remove(n)
+          assert not names
+          PY
+          python3 math.test.py
+          python3 aplicar.py base32/juego/real.js /tmp/real-candidato.js
+          test "$(git hash-object /tmp/real-candidato.js)" = e32b3a0a038bad6855154c29fc4d39206d39d4d8
+          cp /tmp/real-candidato.js base32/juego/real.js
+          node --check browser-fachada-qa.cjs
+      - name: Install pinned Playwright harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Ciudad real, shader activo y condiciones de clima
+        shell: bash
+        run: |
+          set -eu
+          python3 -m http.server 8951 --bind 127.0.0.1 --directory base32/juego >/tmp/fachada-qa.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node browser-fachada-qa.cjs http://127.0.0.1:8951/ /tmp/fachada-browser
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fachada32-browser
+          path: /tmp/fachada-browser
+          if-no-files-found: ignore
+          retention-days: 1
