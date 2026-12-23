@@ -1,0 +1,131 @@
+name: QA draw submits ciudad real Claude
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/vida-render32-audit.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Read-only exact source and audit staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C qa hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+          test "$(git -C qa hash-object juego/real.js)" = 592e84448081437aeffb2a1b7d148c347979a8fd
+          test "$(git -C qa hash-object juego/vida.js)" = df8fa506405bc3dc81712bb2eed612beb3f3ac47
+          test "$(git -C qa hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > audit.cjs <<'AUDIT_SCRIPT'
+          'use strict';
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);fs.mkdirSync(out,{recursive:true});
+          const js=fs.readFileSync(path.join(root,'juego','juego.js'),'utf8'),anchor='window.entrarReal = entrarReal;';
+          assert.equal(js.split(anchor).length,2);
+          const observer=`window.__vidaRenderAudit32=()=>{
+           const report=[],save=R.render,groups={};
+           const cats=[[vida.g,'vida'],[real.g,'real'],[real.gs,'real.suelo'],[cielo.g,'cielo'],[crimen.g,'crimen'],[vallas.g,'vallas']];
+           const tipo=o=>{let a=o;for(;a;a=a.parent){const q=cats.find(c=>c[0]===a);if(q)return q[1]}return 'resto'};
+           for(const q of vida.gente){const mesh=q.t.o;if(!groups[mesh.uuid])groups[mesh.uuid]={mesh,kind:'peaton',rows:[]};groups[mesh.uuid].rows[q.i]=q}
+           const am=vida.g.children.find(o=>o.isInstancedMesh&&o.geometry.attributes.aB);
+           if(!am)throw Error('No se identificó instancia autos de vida');groups[am.uuid]={mesh:am,kind:'auto',rows:vida.autos};
+           const frustum=new T.Frustum(),mat=new T.Matrix4(),im=new T.Matrix4(),wmat=new T.Matrix4(),sphere=new T.Sphere();
+           const membership=new Map(),focus=J.enAuto?C.pos:J.pos;
+           const collect=(camera,kind)=>{
+             if(kind!=='main'&&kind!=='mirror')return;
+             camera.updateMatrixWorld(true);frustum.setFromProjectionMatrix(mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+             for(const [id,g] of Object.entries(groups)){
+               const o=g.mesh,geometry=o.geometry;if(!geometry.boundingSphere)geometry.computeBoundingSphere();
+               const s=membership.get(id)||{id,kind:g.kind,capacity:o.count,active:0,main:[],mirror:[],near:[],triPer:(geometry.index?.count??geometry.attributes.position.count)/3};
+               s.active=0;
+               for(let i=0;i<o.count;i++){const q=g.rows[i];if(!q?.seg)continue;
+                 o.getMatrixAt(i,im);wmat.multiplyMatrices(o.matrixWorld,im);sphere.copy(geometry.boundingSphere).applyMatrix4(wmat);sphere.radius+=2; // conservative shader animation & motion margin; not a reduction instruction
+                 if(!Number.isFinite(sphere.center.x+sphere.radius))throw Error('Matriz no finita');
+                 s.active++;if(frustum.intersectsSphere(sphere))s[kind].push(i);
+                 if(Math.hypot(q.x-focus.x,q.z-focus.z)<20)s.near.push(i);
+               }membership.set(id,s);
+             }
+           };
+           R.render=function(scene,camera){
+             const kind=scene!==S?'post/space':camera===cam?'main':camera===camE?'mirror':'shadow/other';
+             const catsum={},hooks=[];
+             scene.updateMatrixWorld(true);collect(camera,kind);
+             scene.traverseVisible(o=>{
+               if(!o.isMesh&&!o.isLine&&!o.isPoints)return;
+               const old=o.onBeforeRender;hooks.push([o,old]);
+               o.onBeforeRender=function(renderer,sc,ca,geometry,material,group){
+                 old?.apply(this,arguments);
+                 const range=geometry.drawRange,available=geometry.index?.count??geometry.attributes.position?.count??0;
+                 const lo=Math.max(0,range.start,group?.start??0),hi=Math.min(available,range.start+range.count,(group?.start??0)+(group?.count??Infinity));
+                 let a=tipo(o);if(groups[o.uuid])a+='.'+groups[o.uuid].kind;else if(a==='vida')a+='.'+(o.isInstancedMesh?'otras-instancias':'otras-mallas');
+                 const bucket=catsum[a]??={calls:0,tri:0,instances:0};const instances=o.isInstancedMesh?o.count:geometry.isInstancedBufferGeometry?geometry.instanceCount:1;
+                 bucket.calls++;if(o.isMesh)bucket.tri+=Math.max(0,hi-lo)/3*instances;bucket.instances+=instances;
+               }
+             });
+             try{save.call(this,scene,camera);report.push({kind,tri:R.info.render.triangles,calls:R.info.render.calls,cat:catsum})}
+             finally{for(const [o,old] of hooks)o.onBeforeRender=old}
+           };
+           try{dibuja()}finally{R.render=save}
+           return {passes:report,groups:[...membership.values()].map(s=>({...s,union:[...new Set([...s.main,...s.mirror,...s.near])].sort((a,b)=>a-b)})),nube,position:focus.toArray(),glerr:R.getContext().getError()};
+          };`;
+          const source=js.replace(anchor,observer+anchor);
+          const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});if(p===path.join(root,'juego','juego.js'))res.end(source);else fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('missing')}});
+          (async()=>{
+           await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+           const b=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage']});
+           const p=await b.newPage({viewport:{width:900,height:600},reducedMotion:'reduce'}),err=[],net=[];
+           try{
+           const mapURL=u=>{try{const x=new URL(u);return x.protocol==='https:'&&/(^|\.)openfreemap\.org$/.test(x.hostname)}catch{return false}};
+           p.on('pageerror',e=>err.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))err.push(m.text())});p.on('response',r=>{if(mapURL(r.url()))net.push({path:new URL(r.url()).pathname,status:r.status()})});
+           await p.route('**/*',r=>r.request().url().startsWith(origin+'/')||mapURL(r.request().url())?r.continue():r.abort());
+           await p.goto(origin+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+           const city=await p.evaluate(async()=>Promise.race([entrarReal(-33.4489,-70.6693,'Santiago QA'),new Promise((_,reject)=>setTimeout(()=>reject(Error('BLOQUEADO_MAPA_REAL')),90000))]));
+           assert(city?.edificios>0&&net.some(r=>r.status===200&&/\/14\/\d+\/\d+/.test(r.path)),JSON.stringify({city,net}));
+           await p.waitForFunction(()=>[...realM().celdas.values()].some(c=>c.o&&c.ca.length),null,{timeout:60000});
+           await p.evaluate(()=>{for(let i=0;i<70;i++)avanza(.05);dibuja()});
+           const reports=[];
+           for(let i=0;i<3;i++){
+             if(i)await p.evaluate(()=>{for(let k=0;k<20;k++)avanza(.05)});
+             const report=await p.evaluate(()=>{const x=window.__vidaRenderAudit32(),cv=document.querySelector('canvas'),gl=cv.getContext('webgl2'),a=new Uint8Array(4),c=new Set(),l=[];for(let i=2;i<22;i++)for(let j=2;j<22;j++){gl.readPixels(Math.floor(gl.drawingBufferWidth*i/24),Math.floor(gl.drawingBufferHeight*j/24),1,1,gl.RGBA,gl.UNSIGNED_BYTE,a);c.add([a[0]>>4,a[1]>>4,a[2]>>4].join(','));l.push(a[0]*.2126+a[1]*.7152+a[2]*.0722)}return{...x,pixels:{colors:c.size,range:Math.max(...l)-Math.min(...l)},png:cv.toDataURL('image/png')}});
+             fs.writeFileSync(path.join(out,'santiago-'+i+'.png'),Buffer.from(report.png.split(',')[1],'base64'));delete report.png;
+             reports.push(report);
+             assert(report.nube<.02&&report.pixels.colors>=12&&report.pixels.range>=30&&report.glerr===0,JSON.stringify(report));
+             for(const kind of ['main','mirror']){const pass=report.passes.find(p=>p.kind===kind);assert(pass&&pass.tri>0);const sum=Object.values(pass.cat).reduce((a,b)=>a+b.tri,0);assert(Math.abs(sum-pass.tri)<1,'Categorías no concilian: '+JSON.stringify(pass))}
+           }
+           const result={city,net,reports,errors:err,scope:'actual renderer draw calls; conservative visibility counterfactual only, no optimization and no FPS claim'};
+           fs.writeFileSync(path.join(out,'audit.json'),JSON.stringify(result,null,2));assert.deepEqual(err,[]);console.log('VIDA_RENDER_AUDIT '+JSON.stringify(result))
+           }finally{await b.close();server.close()}
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          AUDIT_SCRIPT
+          node --check audit.cjs
+          node audit.cjs qa /tmp/vida-render32-audit
+          test -z "$(git -C qa status --porcelain --untracked-files=no)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: vida-render32-audit
+          path: /tmp/vida-render32-audit/
+          retention-days: 1
