@@ -24,3 +24,10 @@ Objetivo: globo con relieve, zoom por teselas, navegación de coordenadas preser
 - Luego streaming por sectores + presupuesto de celdas, sin alterar colisiones. Comparar capturas del original de 3 artistas.
 - Luego un interior con puertas, muebles y NPC (prueba entrar/salir y persistir); sólo después multiplicar.
 - Unity validación de arte/import y materiales cuando se pueda ejecutar realmente; exportar datos abiertos a Motor32 final. No afirmar ejecución Unity por una prueba de browser.
+
+## Generación de mallas asistida (revisión 23 dic 2026)
+- [TripoSR](https://github.com/VAST-AI-Research/TripoSR): fuente/pesos MIT; reconstrucción objeto desde una imagen, no escaneo exacto. El README estima ~6 GB VRAM configuración por defecto; no descargar ni iniciar Colab tarifado sin permiso.
+- [TRELLIS](https://github.com/microsoft/TRELLIS): código y modelos mayoritariamente MIT, representaciones 3D incluidas mallas y gaussianas; dependencias CUDA. Comprobar licencias de subcomponentes (y permiso de imagen) antes de redistribuir. No contar como ejecutado.
+- [Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2): geometría/texturizado separado, licencia del modelo no comercial en esta versión; no usar para el producto monetizado sin licencia compatible, revisar versión exacta.
+- [Meshy](https://docs.meshy.ai/en): imagen/texto, remallado y exportación GLB. APIs consumen créditos ([tarifas](https://www.meshy.ai/api)); no activar ni contratar. Su salida es un activo de autoría, no una dependencia de ejecución del juego.
+Malla propia: imagen autorizada -> geometría aproximada -> limpiar/topología/colisiones -> baking de normales/albedo y LOD -> GLB compacto -> medir silueta/material/VRAM y juego real. Blender/Unity sirven para elaborar/validar, el resultado final Motor32. No usar activos sin permiso comercial claro. Enviar a IA32 una receta de trabajo reproducible y a Claude sólo información pública autorizada. No afirmar generación ejecutada ni fotorrealismo de una captura aislada.
