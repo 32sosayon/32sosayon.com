@@ -1,0 +1,72 @@
+name: QA triage de fotos viales abiertas y licencia
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/panoramax-triage32.yml']
+permissions:
+  contents: read
+jobs:
+  triage:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Evaluate 4 exact public sample metadata, thumbnail in memory only
+        shell: bash
+        run: |
+          python3 <<'PY'
+          import json,urllib.request as U,urllib.parse as P,hashlib,pathlib,struct
+          END='https://api.panoramax.xyz/api/search'
+          HOSTS={'api.panoramax.xyz','panoramax.openstreetmap.fr','panoramax.mapcomplete.org'}
+          zones={'santiago-centro':([-70.71,-33.50,-70.63,-33.40],{'ec990ae9-6746-4627-af3a-eb2ad990d62b':'e7ad3e80-f557-458b-bf9b-b53dc7235a52','6d1eabaf-c6f4-4004-ba67-8040da8a7cbc':'e7ad3e80-f557-458b-bf9b-b53dc7235a52'}),'puente-alto':([-70.65,-33.67,-70.52,-33.56],{'a3985cde-0116-4e6d-bb20-caf0a1804075':'1de6f4a1-73ac-4c75-ab7f-2a2aabddf50a','4dc6b95a-69fd-4ac3-8ac2-23ddde457752':'1de6f4a1-73ac-4c75-ab7f-2a2aabddf50a'})}
+          def safe(u):
+           x=P.urlsplit(u)
+           assert x.scheme=='https' and x.hostname in HOSTS and not x.username and not x.password and x.port in (None,443)
+           assert not any(any(q in k.lower() for q in ['token','signature','api_key','auth','credential']) for k,v in P.parse_qsl(x.query))
+           return u
+          class Redirect(U.HTTPRedirectHandler):
+           max_redirections=2
+           def redirect_request(self,req,fp,code,msg,headers,newurl):return super().redirect_request(req,fp,code,msg,headers,safe(newurl))
+          op=U.build_opener(Redirect())
+          def get(u,accept,cap):
+           with op.open(U.Request(safe(u),headers={'Accept':accept,'User-Agent':'Motor32 bounded public street imagery triage'}),timeout=12) as r:
+            assert r.status==200 and int(r.headers.get('Content-Length',0))<=cap;d=r.read(cap+1);assert len(d)<=cap
+            return d,r.headers.get_content_type(),P.urlsplit(safe(r.geturl())).hostname
+          def jpeg_size(d):
+           assert d[:2]==b'\xff\xd8';i=2
+           while i+4<len(d):
+            assert d[i]==255
+            while i<len(d) and d[i]==255:i+=1
+            marker=d[i];i+=1
+            if marker in [0xd8,0xd9]:continue
+            n=int.from_bytes(d[i:i+2],'big');assert n>=2 and i+n<=len(d)
+            if marker in [0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]:return int.from_bytes(d[i+5:i+7],'big'),int.from_bytes(d[i+3:i+5],'big')
+            i+=n
+           raise ValueError('JPEG dimensions unavailable')
+          out=[]
+          for area,(box,pins) in zones.items():
+           try:
+            raw,mime,_=get(END+'?'+P.urlencode({'bbox':','.join(map(str,box)),'limit':5}),'application/geo+json, application/json',1024*1024)
+            assert mime in ('application/geo+json','application/json');fs=json.loads(raw)['features'];assert len(fs)<=5
+           except Exception as e:out.append({'area':area,'status':'metadata blocked','error':type(e).__name__});continue
+           for id,collection in pins.items():
+            row={'area':area,'id':id,'collection':collection,'texture_approved':False,'raw_preview_retained':False};out.append(row)
+            try:
+             items=[x for x in fs if x.get('id')==id and x.get('collection')==collection];assert len(items)==1
+             x=items[0];g=x['geometry'];lon,lat=g['coordinates'][:2];assert g['type']=='Point' and box[0]<=lon<=box[2] and box[1]<=lat<=box[3]
+             p=x['properties'];lic=p.get('license') or x.get('license');assert lic=='CC-BY-SA-4.0' and any(l.get('rel')=='license' and l.get('href') in ['https://spdx.org/licenses/CC-BY-SA-4.0.html','https://creativecommons.org/licenses/by-sa/4.0/'] for l in x.get('links',[]))
+             credit=p.get('geovisio:producer') or p.get('attribution');credit=credit if isinstance(credit,str) and '@' not in credit and 0<len(credit)<=160 else None
+             orient=p.get('pers:interior_orientation');orient=orient if isinstance(orient,dict) else {}
+             row.update(bbox_verified=True,license=lic,license_url='https://creativecommons.org/licenses/by-sa/4.0/',attribution=credit,date=str(p.get('datetime',''))[:10],heading=p.get('view:azimuth'),pitch=p.get('pers:pitch'),fov=orient.get('field_of_view'),status='metadata verified; texture/privacy review pending')
+             assert credit and p.get('visibility',p.get('geovisio:visibility','anyone'))=='anyone'
+             thumbs=[a for a in x.get('assets',{}).values() if 'thumbnail' in a.get('roles',[]) and a.get('type')=='image/jpeg'];assert thumbs
+             a=thumbs[0];data,mime,host=get(a['href'],a['type'],256*1024);assert mime==a['type'];w,h=jpeg_size(data);assert 0<w<=550 and 0<h<=1100 and w*h<=600000
+             row.update(preview_width=w,preview_height=h,preview_sha256=hashlib.sha256(data).hexdigest(),preview_bytes=len(data),asset_host=host,preview_mime=mime);del data
+            except Exception as e:row.setdefault('status','metadata gate blocked');row['preview_or_metadata_error']=type(e).__name__
+          pathlib.Path('triage.json').write_text(json.dumps(out,indent=2,ensure_ascii=False));print(json.dumps(out,indent=2,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: panoramax-triage32
+          path: triage.json
+          retention-days: 1
