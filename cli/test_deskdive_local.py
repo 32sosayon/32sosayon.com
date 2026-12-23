@@ -1,6 +1,6 @@
 import argparse, importlib.util, json, os, subprocess, tempfile, unittest
 from pathlib import Path
-from deskdive_local import local_binary, safe_env, status, open_ui
+from deskdive_local import local_binary, safe_env, status, open_ui, session_status
 
 class DesktopTests(unittest.TestCase):
     def setUp(self):
@@ -38,6 +38,11 @@ class DesktopTests(unittest.TestCase):
         def forbidden(*a):self.fail('exec called')
         self.assertEqual(open_ui(self.home,{'DISPLAY':':0'},interactive=False,execute=forbidden),2)
         self.assertEqual(open_ui(self.home,{},interactive=True,execute=forbidden),2)
+    def test_daemon_status_summary_never_releases_approval(self):
+        def run(argv,**kw):
+            self.assertEqual(argv,[str(self.bin),'daemon','status','--json'])
+            return subprocess.CompletedProcess(argv,0,b'{"status":{"session":{"state":"paused","pause_cause":{"review":"evidence_unavailable"},"session_id":"private"},"recording":{"state":"idle"},"settings":{"mode":"step_confirm"},"active_route":"private"}}')
+        s=session_status(self.home,run,{});self.assertEqual(s['sesion'],'paused');self.assertEqual(s['grabacion'],'idle');self.assertEqual(s['modo'],'step_confirm');self.assertIn('Falta evidencia',s['pausa']);self.assertNotIn('private',json.dumps(s))
     def test_open_exact_manual_ui(self):
         calls=[];s=open_ui(self.home,{'WAYLAND_DISPLAY':'wayland-0','API_KEY':'fake'},interactive=True,execute=lambda *a:calls.append(a))
         self.assertEqual(s,0); self.assertEqual(calls,[(str(self.bin),[str(self.bin),'ui'],{'WAYLAND_DISPLAY':'wayland-0','PATH':'/usr/bin:/bin:'+str(Path.home()/'.local/bin')})])
