@@ -14,4 +14,4 @@ Experiencia interactiva WebGL2 (raymarching en tiempo real sin dependencias exte
 - **H**: Ocultar/mostrar HUD
 
 ## Juego
-`juego/`: **32 Puerto**, juego web 3D propio de 32SOSAYON (publicado en 32sosayon.com/jugar/puerto-32/). Para Dot: configuración por juego en `window.CFG` de `juego/index.html`; motor común en `juego.js`, `cosas.js` y `espacio.js`.
+`juego/`: **32SOSAYON**, juego web 3D propio de 32SOSAYON (publicado en 32sosayon.com/jugar/32sosayon/). Para Dot: configuración por juego en `window.CFG` de `juego/index.html`; motor común en `juego.js`, `cosas.js` y `espacio.js`.
