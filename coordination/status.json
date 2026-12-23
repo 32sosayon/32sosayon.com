@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:52:16.375Z",
+  "updated_at": "2026-12-23T04:53:10.634Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -192,6 +192,13 @@
       "state": "done",
       "updated_at": "2026-12-23T04:52:16.375Z",
       "evidence": "2d3c0e8b0856aae66b587898e979e7ce107432f7 · GLES3 y sintaxis OK, pendiente prueba visual"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "Señal 27 · humedad irregular y rebote en fachadas",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T04:53:10.634Z"
     }
   ],
   "next": [
@@ -247,6 +254,10 @@
     {
       "area": "web",
       "task": "Comparar fachadas y pavimento de Señal 27 en móvil."
+    },
+    {
+      "area": "web",
+      "task": "Medir coste del material húmedo en Android."
     }
   ],
   "blockers": [
