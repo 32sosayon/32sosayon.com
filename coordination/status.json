@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:41:12.440Z",
+  "updated_at": "2026-12-23T04:51:59.347Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -184,6 +184,13 @@
       "state": "done",
       "updated_at": "2026-12-23T04:40:32.000Z",
       "evidence": "00b3df31c4e473e5bbf341fcba7ed63195b8a45c · Node y compilación/enlace GLES3 Mesa OK. Falta medir GPU y validar visualmente."
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "Señal 27 · luz ambiental hemisférica y niebla nocturna",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T04:51:59.347Z"
     }
   ],
   "next": [
@@ -235,6 +242,10 @@
     {
       "area": "web",
       "task": "Dot: reservar PS4 a Dot. IA local: comparar tiempos GPU al disponer de conexión."
+    },
+    {
+      "area": "web",
+      "task": "Comparar fachadas y pavimento de Señal 27 en móvil."
     }
   ],
   "blockers": [
