@@ -1,4 +1,4 @@
-name: QA 3D clásico sin importmap
+name: QA 3D clásico + Descenso + Higiene autorizada
 'on':
   push:
     branches: [coordination/live-dev]
@@ -10,66 +10,121 @@ jobs:
     if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.62.1-noble
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f70542b43f93b20268dc730f18247225043b96f3
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
           path: candidato
           sparse-checkout: coordination/candidatos
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 6ecb2b07b150b6bdc1a3e844094fbd883e7dc16e
+          ref: 364232ed04f7113b5c06c34dc2faaf2ac4f819ac
           path: base32
           sparse-checkout: juego
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: 32sosayon/27gunssosa
-          ref: 8ebe49dcb61de39f73283fa7b8b2bac9211323aa
+          ref: 5dc9cee6f9f31feea2ea28e8b1a7992a96af8aa8
           path: base27
           sparse-checkout: juego
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: 32sosayon/lafnn509
-          ref: afb6b4accac1e8a4650fab2cf452fabfd9bb5f57
+          ref: 7c8b1a2c4c82e2705a7d0015a14dbb0d81716b82
           path: base509
           sparse-checkout: juego
           persist-credentials: false
       - name: Install pinned build and test harness
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
-      - name: Reproduce classic entry for each exact edition
+      - name: Reproduce classic entries and worker, verify exact bytes
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
+          recipe=candidato/coordination/candidatos/classic-descenso-higiene-recipe.json
+          test "$(git hash-object "$recipe")" = 2e9ebee08030cc69fd7a5c9b76eb1bc6e5f7aaed
           node <<'JS'
-          const fs=require('fs');const {build,test,qa}=JSON.parse(fs.readFileSync('candidato/coordination/candidatos/classic-mar32-recipe.json','utf8'));fs.writeFileSync('build-classic.cjs',build);fs.writeFileSync('test-classic.cjs',test);fs.writeFileSync('qa-world-mar32.cjs',qa);
+          const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict');
+          const recipe=JSON.parse(fs.readFileSync('candidato/coordination/candidatos/classic-descenso-higiene-recipe.json','utf8'));
+          for(const [id,blobs] of Object.entries(recipe.expectedBlobs))for(const [f,sha] of Object.entries(blobs)){const b=fs.readFileSync('base'+id+'/juego/'+f);const actual=crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');assert.equal(actual,sha,id+'/'+f)}
+          const files={build:'build-classic.cjs',test:'test-classic.cjs',worker:'test-worker.cjs',qa:'qa-world-descenso-classic.cjs',qaMap:'qa-map-classic.cjs',qaHigiene:'qa-higiene-classic.cjs'};
+          for(const [key,f] of Object.entries(files))fs.writeFileSync(f,recipe[key]);
+          // Explicit descriptor observation: no mocked map or synthetic fallback in browser QA.
+          let map=fs.readFileSync('qa-map-classic.cjs','utf8');
+          const patch=(a,b)=>{assert.equal(map.split(a).length,2);map=map.replace(a,b)};
+          patch('bloquear=false,workerURLs=[]','bloquear=false,workerURLs=[],descriptorOK=0');
+          patch("ctx.on('response',r=>{if(r.ok()&&esTile(r.url()))tileOK++});","ctx.on('response',r=>{if(r.ok()&&esTile(r.url()))tileOK++;let q=r.request();while(q.redirectedFrom())q=q.redirectedFrom();if(r.ok()&&esMapa(r.url())&&q.url()==='https://tiles.openfreemap.org/planet')descriptorOK++});");
+          patch("resultados.push({errores,shaderErrors,workerURLs});","assert(descriptorOK>0,'descriptor OpenFreeMap real no observado');resultados.push({errores,shaderErrors,workerURLs,descriptorOK});");
+          fs.writeFileSync('qa-map-classic.cjs',map);
           JS
+          for f in build-classic.cjs test-classic.cjs test-worker.cjs qa-world-descenso-classic.cjs qa-map-classic.cjs qa-higiene-classic.cjs; do node --check "$f"; done
           for n in 32 27 509; do
-            test "$(git hash-object base$n/juego/juego.js)" = b4b277a30868e5e1bfe6cf46f7e78192e418ad6d
-            test "$(git hash-object base$n/juego/mar32.mjs)" = bcf3eac59a5d3a58c93c573dfdfb2a18c0419f33
             mkdir -p /tmp/classicqa/$n /tmp/classic-artifact/$n
             node build-classic.cjs base$n/juego /tmp/classic-artifact/$n
             node test-classic.cjs /tmp/classic-artifact/$n
+            node test-worker.cjs base$n/juego /tmp/classic-artifact/$n
             cp -a base$n/juego /tmp/classicqa/$n/
             for f in clasico3d.html juego-clasico.js teselas-clasico.js; do cp /tmp/classic-artifact/$n/$f /tmp/classicqa/$n/juego/; done
           done
-      - name: Render world and prove gameplay with actual framebuffer
-        shell: bash
-        run: |
-          set -eu
-          node --check qa-world-mar32.cjs
-          # Absolute URL present in the pinned 32 index; exact public asset checked.
-          base64 -d candidato/coordination/candidatos/32sosayon-bahia-portada.webp.b64 > /tmp/classicqa/32sosayon-bahia-portada.webp
+          node <<'JS'
+          const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict');
+          const recipe=JSON.parse(fs.readFileSync('candidato/coordination/candidatos/classic-descenso-higiene-recipe.json','utf8'));
+          for(const [id,hashes] of Object.entries(recipe.outputSHA256)){const dir='/tmp/classic-artifact/'+id;assert.deepEqual(JSON.parse(fs.readFileSync(dir+'/input-shas.json')),recipe.expectedBlobs[id]);for(const [f,sha] of Object.entries(hashes))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(dir+'/'+f)).digest('hex'),sha,id+'/'+f)}
+          JS
+          fixture=candidato/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$fixture")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$fixture" > /tmp/classicqa/32sosayon-bahia-portada.webp
           echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  /tmp/classicqa/32sosayon-bahia-portada.webp' | sha256sum -c -
           test "$(wc -c </tmp/classicqa/32sosayon-bahia-portada.webp)" -eq 129550
-          python3 -m http.server 8957 --bind 127.0.0.1 --directory /tmp/classicqa >/tmp/qa-classic.log 2>&1 &
+      - name: World and Mar32 gameplay in three editions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8957 --bind 127.0.0.1 --directory /tmp/classicqa >/tmp/classic-artifact/world-server.log 2>&1 &
           pid=$!
           trap 'kill $pid || true' EXIT
-          node qa-world-mar32.cjs /tmp/classicqa /tmp/classic-artifact http://127.0.0.1:8957
+          node qa-world-descenso-classic.cjs /tmp/classicqa /tmp/classic-artifact http://127.0.0.1:8957
+      - name: Restore uninstrumented staging bundle for .com maps and Hygiene
+        run: |
+          set -eu
+          cp /tmp/classic-artifact/32/juego-clasico.js /tmp/classicqa/32/juego/
+          cmp /tmp/classic-artifact/32/juego-clasico.js /tmp/classicqa/32/juego/juego-clasico.js
+      - name: .com geographic descent using actual OpenFreeMap and classic worker
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          run_map() {
+            local attempt="$1"
+            mkdir -p "/tmp/classic-artifact/map-$attempt"
+            DESC32_ARTIFACTS="/tmp/classic-artifact/map-$attempt" node qa-map-classic.cjs /tmp/classicqa >"/tmp/classic-artifact/map-$attempt/console.log" 2>&1
+          }
+          if run_map 1; then
+            cat /tmp/classic-artifact/map-1/console.log
+          else
+            cat /tmp/classic-artifact/map-1/console.log
+            # Only retry explicit transit errors from the real map, never failed geometry/rollback/assertions.
+            if grep -Eiq 'No se comprobó cobertura real.*(Failed to fetch|NetworkError|ERR_CONNECTION|mapa (429|50[0234]))' /tmp/classic-artifact/map-1/console.log; then
+              echo 'Retry once after explicit transient public map network failure'
+              sleep 5
+              run_map 2 || { cat /tmp/classic-artifact/map-2/console.log; exit 1; }
+              cat /tmp/classic-artifact/map-2/console.log
+            else
+              exit 1
+            fi
+          fi
+      - name: .com Hygiene only (artist editions unchanged)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/classic-artifact/higiene32
+          DESC32_ARTIFACTS=/tmp/classic-artifact/higiene32 HIG32_ENTRY=/32/juego/clasico3d.html node qa-higiene-classic.cjs /tmp/classicqa
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
-          name: ps4-classico3d-candidato
+          name: ps4-clasico-descenso-higiene-candidato
           path: /tmp/classic-artifact/
           retention-days: 1
