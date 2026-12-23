@@ -1,0 +1,57 @@
+{
+  "scope": "candidate exact combined; no coordinates or new worlds, no publication",
+  "files": {
+    "mundos32.mjs": {
+      "base": "9fb0e3252a1075842db67cbbbade868571ae59f8",
+      "candidate": "3e393c9a399ee7a65b6ac7a2b52a2c3e61b0cb33",
+      "edits": [
+        {
+          "old": "const h2 = (x, z, s)",
+          "new": "export function mundoAterrizable32(mundos,cuerpos,n) { return typeof n==='string'&&!!mundos&&!!cuerpos&&Object.prototype.hasOwnProperty.call(mundos,n)&&Object.prototype.hasOwnProperty.call(cuerpos,n)&&!!mundos[n]&&!!cuerpos[n] }\nexport function direccionValida32(dir){ return dir==null || dir instanceof T.Vector3 && Number.isFinite(dir.x)&&Number.isFinite(dir.y)&&Number.isFinite(dir.z)&&Number.isFinite(dir.x*dir.x+dir.y*dir.y+dir.z*dir.z)&&(dir.x*dir.x+dir.y*dir.y+dir.z*dir.z)>1e-12 }\nconst h2 = (x, z, s)"
+        },
+        {
+          "old": "puede: n => !!MUNDOS[n]",
+          "new": "puede: n => mundoAterrizable32(MUNDOS,esp.cuerpos,n)"
+        },
+        {
+          "old": "entrar(n, dir) { act = n; M = MUNDOS[n];",
+          "new": "entrar(n, dir) { if(!mundoAterrizable32(MUNDOS,esp.cuerpos,n)||!direccionValida32(dir))throw new Error(\"Mundo o dirección sin descenso válido\"); act = n; M = MUNDOS[n];"
+        },
+        {
+          "old": "Aire más denso que el nuestro y poca gravedad: aquí una persona podría volar moviendo alas. Los lagos son de metano y etano.",
+          "new": "Atmósfera densa no respirable, baja gravedad. Lagos de metano y etano, no agua terrestre. Relieve recreado."
+        },
+        {
+          "old": "Recreación: nadie ha visto este suelo. Su estrella, una enana roja, se vería casi tres veces más ancha que el Sol.",
+          "new": "Escena ficticia: superficie, atmósfera y vida no confirmadas. Iluminación y terreno interpretados."
+        },
+        {
+          "old": "Recreación: nadie ha visto este suelo. Los planetas vecinos pasarían tan cerca que se verían más grandes que nuestra Luna.",
+          "new": "Escena ficticia: suelo, atmósfera y lagos no observados; vida no confirmada. No es una reconstrucción real."
+        }
+      ]
+    },
+    "juego.js": {
+      "base": "807966df47b09fe398632d0d83d534d14670954d",
+      "candidate": "13fd370f04cc945c50aee04cacdd2ab6b54cd0b7",
+      "edits": [
+        {
+          "old": "import { crearMundos } from './mundos32.mjs'",
+          "new": "import { crearMundos, direccionValida32 } from './mundos32.mjs'"
+        },
+        {
+          "old": "function entrarMundo(n, dir) { if (REAL)",
+          "new": "function entrarMundo(n, dir) { if(!mundos?.puede(n)||!direccionValida32(dir))return false; if (REAL)"
+        },
+        {
+          "old": "function irMundo(n) { if (!mundos || J.enAuto",
+          "new": "function irMundo(n) { if (!mundos?.puede(n) || J.enAuto"
+        },
+        {
+          "old": "mundo: n => !!mundos?.puede(n), irMundo: n => { if (enEsp)",
+          "new": "mundo: n => !!mundos?.puede(n), irMundo: n => { if(!mundos?.puede(n))return \"No hay una superficie de descenso disponible; usa la vista orbital.\"; if (enEsp)"
+        }
+      ]
+    }
+  }
+}
