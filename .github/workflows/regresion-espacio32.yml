@@ -1,0 +1,146 @@
+name: QA civil 3D espacio, planetas y retorno de Claude
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/regresion-espacio32.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 630e5f76c1fd3d9e8730d8e58b3cc77aa19fa803
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 8f1f117f3c3c178b23a5011ad23dfdea71150c6d
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact source hashes and immutable staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/regresion-espacio32
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 2e32ec435e1c38dd41326ab7ace04f7514586ff0
+            test "$(git -C qa/$n hash-object juego/sistema.js)" = 428d8e085eadffa93797f4c211db128edabdb9aa
+            test "$(git -C qa/$n hash-object juego/mar32.mjs)" = 22ac9342d5710a1f5637f09d7dc8377474fc70fc
+            test "$(git -C qa/$n hash-object juego/touch32.mjs)" = fdb9460954954907409220fb44c8770be2d0256e
+            test "$(git -C qa/$n hash-object juego/telefono-mano32.mjs)" = e80f20cb2b0330cd7f31dde6418c87efa9a7ca1b
+            for f in mundos32.mjs cohete32.mjs marcianos32.mjs galaxia32.mjs espacio.js; do test -s "qa/$n/juego/$f"; node --input-type=module --check < "qa/$n/juego/$f"; done
+            for f in juego.js sistema.js mar32.mjs touch32.mjs telefono-mano32.mjs; do node --input-type=module --check < "qa/$n/juego/$f"; done
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > qa-espacio.cjs <<'SPACE_QA'
+          'use strict';
+          // Civilian planetary navigation only; no attack, weapon or destruction actions.
+          const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http'),{chromium}=require('playwright');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]||'space-artifacts');fs.mkdirSync(out,{recursive:true});
+          const ids=['32','27','509'],sources=new Map(),anchor='R.render(e ? esp.S : S, e ? esp.cam : cam);';
+          const observation=anchor+' window.__spaceQA={frame:(window.__spaceQA?.frame||0)+1,mode:modo,space:e,world:SUP||null,triangles:R.info.render.triangles,calls:R.info.render.calls,gl2:R.capabilities.isWebGL2,mapHidden:mmC.hidden&&mmT.hidden,cam:(e?esp.cam:cam).position.toArray()};';
+          for(const id of ids){const js=fs.readFileSync(path.join(root,id,'juego/juego.js'),'utf8');assert.equal(js.split(anchor).length,2);sources.set(id,js.replace(anchor,observation))}
+          const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary','.mp3':'audio/mpeg'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end()}});
+          const snap=p=>p.evaluate(()=>({estado:window.estado(),frame:window.__spaceQA,focus:esp.est.foco,travel:!!esp.viajando(),descending:!!esp.bajar,world:MU.SUP||null,motor:MU.motor,pos:J.pos.toArray(),nav:!document.querySelector('#nav').hidden,galaxy:{loaded:!!esp.gx.act.listo,error:esp.gx.act.error||null,stars:esp.gx.act.est?.geometry?.attributes?.position?.count||0,galaxies:esp.gx.GX.length},cohete:MU.coh?.estado||null}));
+          async function stepUntil(p,kind,max=1000){
+           // Advance the original public simulation helper, no forced mode or camera.
+           await p.evaluate(({kind,max})=>{const ok=()=>{let e=window.estado();if(kind==='orbit')return e.modo==='espacio'&&e.enEsp&&!esp.viajando()&&!esp.bajar;if(kind==='surface')return e.modo==='juego'&&!e.enEsp&&!!MU.SUP&&!MU.sube;if(kind==='home')return e.modo==='juego'&&!e.enEsp&&!MU.SUP&&!MU.sube;return false};
+             for(let i=0;i<max&&!ok();i++)window.avanza(.05);window.dibuja()
+           },{kind,max});
+           await p.waitForFunction(kind=>{let e=window.estado();if(kind==='orbit')return e.modo==='espacio'&&e.enEsp&&!esp.viajando()&&!esp.bajar;if(kind==='surface')return e.modo==='juego'&&!e.enEsp&&!!MU.SUP&&!MU.sube;if(kind==='home')return e.modo==='juego'&&!e.enEsp&&!MU.SUP&&!MU.sube},kind,{timeout:30000});
+           return snap(p)
+          }
+          async function shot(p,id,label){
+           const data=await p.screenshot({path:path.join(out,id+'-'+label+'.png'),timeout:60000});
+           const pixels=await p.evaluate(async data=>{const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(img,0,0,Math.floor(img.width*.6),Math.floor(img.height*.8),0,0,24,24);const a=x.getImageData(0,0,24,24).data,v=new Set();for(let i=0;i<a.length;i+=4)v.add(a[i]+','+a[i+1]+','+a[i+2]);return v.size},data.toString('base64'));
+           assert(pixels>5,label+' visible image not uniform');return pixels
+          }
+          async function globo(p){await p.evaluate(()=>M32.sis.telefono('globo'));await p.getByRole('button',{name:'Subir',exact:true}).click();return stepUntil(p,'orbit',300)}
+          async function guia(p,t){await p.locator('#gq').fill(t);await p.locator('#gf button').click()}
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,
+           browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+           const all=[];
+           try{for(const id of ids){
+            const page=await browser.newPage({viewport:{width:800,height:450},reducedMotion:'reduce'}),errors=[],loads=[],optional=[],catalog=new Set();
+            page.on('pageerror',e=>errors.push(e.message));page.on('crash',()=>errors.push('crash'));page.on('console',m=>{const t=m.text();if(m.type()==='warning'&&t==='THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.')optional.push(t);else if(['warning','error'].includes(m.type())&&/GL_INVALID|shader|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(t))errors.push(t)});
+            const relevant=u=>u.startsWith(origin+'/')&&!/favicon\.ico(?:\?|$)|\.map(?:\?|$)/.test(u);
+            page.on('response',r=>{if(relevant(r.url())&&r.status()>=400)loads.push(r.status()+' '+r.url());if(relevant(r.url())&&r.ok()&&/\/e\/(cielo\.json|estrellas\.bin|galaxias\.bin)$/.test(r.url()))catalog.add(r.url().split('/').pop())});page.on('requestfailed',r=>{if(relevant(r.url()))loads.push(r.url()+' '+r.failure()?.errorText)});
+            await page.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sources.get(id)});return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+            try{
+             await page.goto(origin+'/'+id+'/juego/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await page.evaluate(()=>window.listo),1);
+             await page.waitForFunction(()=>window.__spaceQA?.mode==='juego'&&window.__spaceQA.triangles>100,null,{timeout:30000});
+             const initial=await snap(page);assert(initial.estado.modo==='juego'&&!initial.frame.space&&!initial.world&&!initial.motor);
+             const orbit=await globo(page);assert(orbit.focus==='Tierra'&&orbit.frame.space&&orbit.frame.mapHidden&&orbit.frame.gl2&&orbit.nav&&orbit.frame.calls>1);assert(await shot(page,id,'tierra'));
+             await page.waitForFunction(()=>esp.gx.act.listo||esp.gx.act.error,null,{timeout:45000});const datos=await snap(page);assert(datos.galaxy.loaded&&!datos.galaxy.error&&datos.galaxy.stars>0&&datos.galaxy.galaxies>1);assert.deepEqual([...catalog].sort(),['cielo.json','estrellas.bin','galaxias.bin']);
+             await guia(page,'Andrómeda');assert.equal((await snap(page)).focus,'Tierra');assert(/no se llega/i.test(await page.locator('#dis').innerText()),'galaxy progression gate');
+             const mundo=id==='32'?'Marte':'Luna';await guia(page,mundo);
+             const objetivo=await stepUntil(page,'orbit',300);assert(objetivo.focus===mundo&&objetivo.frame.space&&objetivo.frame.mapHidden);await shot(page,id,mundo.toLowerCase()+'-orbita');
+             const landing=page.getByRole('button',{name:mundo==='Luna'?'Aterrizar en la Luna':'Aterrizar en Marte',exact:true});await landing.waitFor({timeout:15000});await landing.click();
+             const suelo=await stepUntil(page,'surface',800);assert(suelo.world===mundo&&!suelo.frame.space&&suelo.frame.mapHidden&&suelo.frame.triangles>100&&suelo.pos.every(Number.isFinite));await shot(page,id,mundo.toLowerCase()+'-suelo');
+             const start=suelo.pos;let delta=0;for(const k of ['w','a','s','d']){await page.keyboard.down(k);await page.evaluate(()=>{for(let i=0;i<18;i++)window.avanza(.05)});await page.keyboard.up(k);let p=(await snap(page)).pos;delta=Math.hypot(p[0]-start[0],p[2]-start[2]);if(delta>.08)break}assert(delta>.08,'walk on planetary terrain');
+             let progression=null;
+             if(id==='32'){
+              // QA setup uses actual generated settlement's pedestal centre, not a synthetic world; all six dialogue actions are ordinary E input.
+              await page.evaluate(()=>{const solid=MU.mar.solidos,center=solid.at(-2);if(!center)throw Error('No hay asentamiento');let p=null;for(const d of [1.2,1.7,2.2])for(let i=0;i<12&&!p;i++){let a=i*Math.PI/6,x=center[0]+Math.cos(a)*d,z=center[1]+Math.sin(a)*d;if(solid.every(s=>Math.hypot(s[0]-x,s[1]-z)>s[2]+.4))p=[x,z]}if(!p)throw Error('No hay punto de diálogo válido');J.pos.set(p[0],MU.mundos.altura(...p),p[1]);J.vel.set(0,0,0);J.alt=J.vy=0;for(let i=0;i<8;i++)window.avanza(.05)});
+              await page.waitForFunction(()=>MU.mar.cerca(J.pos)&&/hablar con ellos/.test(document.querySelector('#ay').textContent),null,{timeout:10000});
+              for(let i=0;i<6;i++){await page.keyboard.press('e');await page.evaluate(()=>window.avanza(.05))}
+              await page.waitForFunction(()=>MU.motor&&localStorage.getItem('motor32')==='1',null,{timeout:10000});await shot(page,id,'marte-dialogo');
+              const fromMars=await globo(page);assert(fromMars.focus==='Marte'&&!fromMars.world);
+              await guia(page,'Andrómeda');const galaxy=await stepUntil(page,'orbit',400);assert(galaxy.focus==='Andrómeda'&&galaxy.frame.space&&galaxy.frame.mapHidden&&galaxy.motor&&galaxy.galaxy.loaded);
+              await page.waitForFunction(()=>esp.cuerpos['Andrómeda']?.gal?.rt!=null,null,{timeout:30000});await shot(page,id,'andromeda');
+              progression={dialogue:true,persisted:true,galaxy,galaxyRendered:true}
+             }else{const backOrbit=await globo(page);assert(backOrbit.focus==='Luna'&&!backOrbit.world)}
+             await page.getByRole('button',{name:'Volver a casa',exact:true}).click();const home=await stepUntil(page,'home',1200);assert(!home.frame.space&&!home.world&&!home.nav&&home.frame.triangles>100&&home.pos.every(Number.isFinite));await shot(page,id,'regreso');
+             const ret=Math.hypot(home.pos[0]-initial.pos[0],home.pos[2]-initial.pos[2]);assert.deepEqual(errors,[]);assert.deepEqual(loads,[]);
+             const result={id,initial,orbit,datos,objetivo,suelo,delta,progression,home,returnDistance:ret,errors,loads,optional,physicalPS4:false,liveHosting:false};all.push(result);fs.writeFileSync(path.join(out,id+'-space.json'),JSON.stringify(result,null,2));console.log('SPACE CIVIL PASS',id,JSON.stringify({mundo,delta,progression:!!progression,returnDistance:ret}))
+            }catch(e){fs.writeFileSync(path.join(out,id+'-failure.json'),JSON.stringify({error:e.message,errors,loads,optional,diag:await snap(page).catch(()=>null)},null,2));await page.screenshot({path:path.join(out,id+'-failure.png')}).catch(()=>{});throw e}finally{await page.close()}
+           }}finally{await browser.close();server.close()}assert.equal(all.length,3);fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(all,null,2))
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1})
+          SPACE_QA
+          node --check qa-espacio.cjs
+      - name: Navegación civil 3D, superficies, diálogo pacífico y regreso
+        shell: bash
+        run: |
+          set -euo pipefail
+          node qa-espacio.cjs qa /tmp/regresion-espacio32
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 2e32ec435e1c38dd41326ab7ace04f7514586ff0
+            test -z "$(git -C qa/$n status --porcelain)"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: regresion-espacio32
+          path: /tmp/regresion-espacio32/
+          retention-days: 1
