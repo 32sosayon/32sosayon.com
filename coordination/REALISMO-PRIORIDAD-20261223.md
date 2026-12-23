@@ -7,3 +7,8 @@ Decisión vigente: el usuario rechazó ambas presentaciones de Sueño32 (figuras
 - Optimización vida (sección render-only, sin cambiar simulación): run 51354194802 PASS, en tres cuadros reales de Santiago, 738028–751022 triángulos enviados menos en total principal+espejo, comparación exacta de píxeles, 0 errores, matrices/IDs/atributos intactos. Main ejemplo 912548→543534. Falta movimiento/switches y combinación, no equivale a FPS o PS4 físico.
 - Lente ChatGPT normal pasó .com; GunSosa detectó una diferencia en efecto surreal. No integrar hasta preservar y verificar las tres variantes. Pinos FN anterior QA51343185407 PASS; rebase nuevo debe probarse. Teléfono: corregir CSS `#tel[hidden]` pointer-events, sin estilo nuevo.
 - Claude trabaja conciertos; ver `coordination/EVENTOS-MUSICALES-REFERENCIAS-20261223.md`. No duplicar; mantener referencias musicales únicamente como dirección original. No compras ni nuevos cobros.
+## 14:28 UTC — mecánicas jugables
+
+El usuario observa que faltan o no se sienten accesibles salto, carrera, parkour, pelea y teléfono. Priorizar recorrido real con controles de móvil y teclado, recuperar acción voluntaria de dos dedos del teléfono sin abrirlo mientras se camina y gira, mantener botón explícito, probar cierre/rotación. Carrera y salto básicos existen; no afirmar parkour implementado. Revisar bloqueo, stamina, progresión deportiva y feedback ficticio sin instrucciones reales de combate. No cambiar la estética ni publicar antes de pruebas integradas.
+
+Resultado visual latest: lente normal 81047ded PASS 51355135133 (3/3, shader surreal exacto y retorno normal, 0 GL); pino 6a486c0c PASS 51355489370 (239 muestras +4.43 luma, control0, mismas244691 tris). No confundir con calidad artística final.
