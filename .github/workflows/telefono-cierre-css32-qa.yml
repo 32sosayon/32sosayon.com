@@ -198,7 +198,7 @@ jobs:
           bSwgY2xvc2UgaGl0LXRlc3QgaW1tZWRpYXRlIGFuZCB0b3VjaCBwZW5kaW5nOyBubyB2aXN1YWwgcmVkZXNpZ24sIG5vIGRyZWFt
           LiJ9Cg==
           RECIPE_B64
-          test "$(git hash-object "$recipe")" = 63c5cfbe38bd24ddb11ef372573b8568c1bb3313
+          test "$(git hash-object "$recipe")" = 3710576f6c4b9473d3001deeffee47f8fd0672ec
           for id in 32 27 509; do
             test "$(git hash-object "$qa/$id/juego/juego.js")" = 0f8727b16df434c11267afb1569c98af81965c88
             test "$(git hash-object "$qa/$id/juego/sistema.js")" = 41f634d3aba81550c9464abdc4cb69f65021305e
