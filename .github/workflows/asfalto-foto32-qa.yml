@@ -1,0 +1,122 @@
+name: QA asphalt original material anti repetition
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/asfalto-foto32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact source and actual loaded city A/B
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C qa hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+          test "$(git -C qa hash-object juego/real.js)" = 592e84448081437aeffb2a1b7d148c347979a8fd
+          test "$(git -C qa hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa hash-object juego/t/asfalto.jpg)" = 9866df485811923fe2b3abe89dcb57ed51c6de0a
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > prepare.py <<'PREPARE_PY'
+          from pathlib import Path
+          import json,hashlib,sys
+          def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          src,dst=map(Path,sys.argv[1:3]);b=src.read_bytes();assert blob(b)=='592e84448081437aeffb2a1b7d148c347979a8fd'
+          a="return alum(sueloMojado(m, seco), f, 'A*=1.+1.15*uDi;')"
+          z="""return alum(sueloMojado(m, seco), f, (f === 'asfalto.jpg' ? 'vec2 uvB=mat2(.8,-.6,.6,.8)*vMapUv*1.137+vec2(.37,.61);float antiTile=.65*smoothstep(3.,14.,length(vQ.xz-cameraPosition.xz));vec3 lowA=textureLod(map,vMapUv,5.).rgb,lowB=textureLod(map,uvB,5.).rgb;vec3 lum=vec3(.2126,.7152,.0722);float aL=dot(lowA,lum),bL=dot(lowB,lum);A*=clamp(mix(aL,bL,antiTile)/max(aL,.0001),.65,1.55);' : '')+'A*=1.+1.15*uDi;')"""
+          s=b.decode();assert s.count(a)==1;s=s.replace(a,z);x=s.encode();assert s.replace(z,a).encode()==b
+          dst.parent.mkdir(exist_ok=True,parents=True);dst.write_bytes(x);print(blob(x))
+          if len(sys.argv)>3:Path(sys.argv[3]).write_text(json.dumps({'schema':'motor32.patch.exact.v1','file':'juego/real.js','beforeBlob':blob(b),'afterBlob':blob(x),'scope':'OSM asphalt only, original texture anti-tiling with two additional low-mip sampler taps; preserves high-frequency original detail, no photographic georeferencing claim. Shader only, no new assets. Preserve authored map, pavement geometry, sidewalk, lighting and reflection calculations byte-for-byte.','replace':{'from':a,'to':z}},ensure_ascii=False,indent=2)+'\n')
+          PREPARE_PY
+          cat > browser-asfalto.cjs <<'BROWSER_CJS'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);fs.mkdirSync(out,{recursive:true});
+          const base=fs.readFileSync(path.join(root,'juego','real.js'),'utf8'),candidate=fs.readFileSync('real-candidato.js','utf8'),game=fs.readFileSync(path.join(root,'juego','juego.js'),'utf8');
+          const hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex'),once=(s,a,b)=>{assert.equal(s.split(a).length,2);return s.replace(a,b)};
+          assert.equal(hash(base),'592e84448081437aeffb2a1b7d148c347979a8fd');assert.equal(hash(candidate),'3301a418d72ef720780009f215d4353c1681781f');assert.equal(hash(game),'0f8727b16df434c11267afb1569c98af81965c88');
+          const real=once(candidate,'  for (const [m, k] of [[mPas, -1]',`
+           // QA: actual mCal from this module. Reconstruct exact baseline hook on same material.
+           const qaNext=mCal.onBeforeCompile,qaNextKey=mCal.customProgramCacheKey;
+           sueloMojado(mCal,false);alum(mCal,'asfalto.jpg','A*=1.+1.15*uDi;');
+           const qaOld=mCal.onBeforeCompile,qaOldKey=mCal.customProgramCacheKey;
+           const qaToggle=on=>{mCal.onBeforeCompile=on?qaNext:qaOld;mCal.customProgramCacheKey=on?qaNextKey:()=>qaOldKey()+'-asphalt-qa-baseline';mCal.needsUpdate=true};
+           qaToggle(true);
+           window.__qaAsphalt32=(on)=>{qaToggle(on);const x={uniforms:{},vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader};mCal.onBeforeCompile(x,null);return {extra:x.fragmentShader.includes('float antiTile='),mat:mCal.uuid,map:mCal.map.uuid,key:mCal.customProgramCacheKey(),shader:x.fragmentShader}};
+            for (const [m, k] of [[mPas, -1]`);
+          const source=once(game,'window.entrarReal = entrarReal;',`
+           window.__qaAsphaltFrame32=()=>{
+            if(!REAL||SUP||enEsp)throw Error('not geographic world');
+            // Choose actual loaded OSM road nearest spawned position. Camera is eye height; no map edits.
+            const roads=[...real.celdas.values()].filter(c=>c.o).flatMap(c=>c.ca),hits=roads.map(r=>{const [x,z,X,Z,w]=r,dx=X-x,dz=Z-z,L=Math.hypot(dx,dz);if(L<8)return null;const t=Math.max(.1,Math.min(.9,((J.pos.x-x)*dx+(J.pos.z-z)*dz)/(L*L)));return {x:x+t*dx,z:z+t*dz,dx:dx/L,dz:dz/L,L,w,d:Math.hypot(x+t*dx-J.pos.x,z+t*dz-J.pos.z)}}).filter(Boolean).sort((a,b)=>a.d-b.d);
+            const road=hits[0];if(!road||road.d>65)throw Error('no loaded nearby road');
+            const renders=[],oldNow=performance.now.bind(performance),clock=oldNow(),desc=Object.getOwnPropertyDescriptor(performance,'now');Object.defineProperty(performance,'now',{configurable:true,value:()=>clock});
+            const gl=R.getContext(),cv=R.domElement;
+            function capture(on){const mat=window.__qaAsphalt32(on),save=R.render,passes=[];delete mat.shader;R.render=function(scene,camera){const v=save.call(this,scene,camera);passes.push({main:scene===S&&camera===cam,calls:R.info.render.calls,tris:R.info.render.triangles});return v};try{const t=oldNow();dibuja();gl.finish();const ms=oldNow()-t,w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return {mat,w,h,a,ms,png:cv.toDataURL('image/png'),error:gl.getError(),passes,pos:cam.position.toArray(),rot:cam.quaternion.toArray()}}finally{R.render=save}}
+            function diff(a,b){let d=0,p=0,max=0;const n=a.a.length/4;for(let i=0;i<a.a.length;i+=4){let k=0;for(let j=0;j<3;j++){const l=Math.abs(a.a[i+j]-b.a[i+j]);d+=l;k+=l;max=Math.max(max,l)}if(k>6)p++}return {mae:d/(n*3),changed:p/n,max}}
+            const trim=r=>({...r,a:undefined});
+            try{
+             // Existing sun/weather model with daylight for visible asphalt, fixed for the complete comparison.
+             cielo.elegir('despejado');cielo.ponerHora(13);for(let i=0;i<15;i++)avanza(.05);
+             for(const advance of [0,4]){
+              const x=road.x+road.dx*advance,z=road.z+road.dz*advance;
+              cam.position.set(x,1.65,z);cam.fov=58;cam.up.set(0,1,0);cam.lookAt(x+road.dx*12+.12*road.w*road.dz,.8,z+road.dz*12-.12*road.w*road.dx);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+              uL_.t.value=clock/1000%1000;
+              capture(false);const A0=capture(false),A=capture(false);capture(true);const B=capture(true);capture(false);const A1=capture(false);
+              renders.push({advance,aa:diff(A0,A),ab:diff(A,B),restore:diff(A,A1),before:trim(A),after:trim(B)});
+             }return {road,renders,map:true,real:REAL,webgl2:R.capabilities.isWebGL2};
+            }finally{window.__qaAsphalt32(true);if(desc)Object.defineProperty(performance,'now',desc);else delete performance.now;}
+           };
+           window.entrarReal = entrarReal;`);
+          if(process.argv.includes('--prepare-only')){console.log('QA exact anchor preparation OK');process.exit(0)}
+          const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});if(p===path.join(root,'juego','juego.js'))res.end(source);else if(p===path.join(root,'juego','real.js'))res.end(real);else fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('missing')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,b=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage']});
+          const p=await b.newPage({viewport:{width:960,height:540},deviceScaleFactor:1,reducedMotion:'reduce'}),errors=[],net=[];
+          try{
+          const mapURL=u=>{try{const x=new URL(u);return x.protocol==='https:'&&/(^|\.)openfreemap\.org$/.test(x.hostname)}catch{return false}};
+          p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});p.on('response',r=>{if(mapURL(r.url()))net.push({path:new URL(r.url()).pathname,status:r.status()})});
+          await p.route('**/*',r=>r.request().url().startsWith(origin+'/')||mapURL(r.request().url())?r.continue():r.abort());
+          await p.goto(origin+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+          const city=await p.evaluate(async()=>Promise.race([entrarReal(-33.4489,-70.6693,'Santiago QA'),new Promise((_,reject)=>setTimeout(()=>reject(Error('BLOQUEADO_MAPA_REAL')),90000))]));
+          assert(city?.edificios>0&&net.some(r=>r.status===200&&/\/14\/\d+\/\d+/.test(r.path)),JSON.stringify({city,net}));
+          await p.waitForFunction(()=>[...realM().celdas.values()].some(c=>c.o&&c.ca.length),null,{timeout:60000});
+          await p.evaluate(()=>{for(let i=0;i<70;i++)avanza(.05);dibuja()});
+          const report=await p.evaluate(()=>window.__qaAsphaltFrame32());
+          for(const [i,r] of report.renders.entries()){for(const k of ['before','after']){const x=r[k];fs.writeFileSync(path.join(out,'santiago-'+i+'-'+k+'.png'),Buffer.from(x.png.split(',')[1],'base64'));delete x.png;assert.equal(x.error,0);assert(x.passes.some(q=>q.main&&q.tris>100&&q.calls>3));}assert.deepEqual(r.before.passes,r.after.passes);assert.equal(r.before.mat.mat,r.after.mat.mat);assert.equal(r.before.mat.map,r.after.mat.map);assert(!r.before.mat.extra&&r.after.mat.extra);assert.deepEqual(r.before.pos,r.after.pos);assert.deepEqual(r.before.rot,r.after.rot);assert(r.aa.mae<=.15&&r.restore.mae<=.15,'unstable frame '+JSON.stringify(r.aa));assert(r.ab.mae>Math.max(.015,r.aa.mae*2)&&r.ab.changed>.001,'no visible difference '+JSON.stringify(r.ab));}
+          const result={city,net,errors,...report,scope:'Actual geographical 3D OSM approximation; asphalt original image de-tiling, no Street View or photo geolocation; timings SwiftShader descriptive only'};fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(result,null,2));assert.deepEqual(errors,[]);assert(report.webgl2&&report.real&&report.renders.length===2);console.log('ASFALTO32 '+JSON.stringify(result));
+          }finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          BROWSER_CJS
+          python3 prepare.py qa/juego/real.js real-candidato.js asfalto-foto32.json
+          test "$(git hash-object real-candidato.js)" = 3301a418d72ef720780009f215d4353c1681781f
+          node --input-type=module --check < real-candidato.js
+          node --check browser-asfalto.cjs
+          node browser-asfalto.cjs qa asfalto-artifacts --prepare-only
+          node browser-asfalto.cjs qa asfalto-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: asfalto-foto32
+          path: asfalto-artifacts
+          retention-days: 1
