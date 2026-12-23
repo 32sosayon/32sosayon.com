@@ -1,0 +1,782 @@
+{
+  "schema": "motor32-authored-sectors.v1",
+  "sourceGameBlob": "2827090355984bd437f1f3da65e98b01b678d494",
+  "catalogCandidateBlob": "3f68c1381539257b3a76b66915f6cfd4d8c0ec5a",
+  "note": "One resident existing mesh bundle per edition; no independent neighbor sectors or door links exported. Local coordinates only, no real-world georeference. Unmapped reference remains pending.",
+  "editions": {
+    "27": {
+      "sourceCommit": "37156bfafa53c6f4d162922ae896e6f93173228f",
+      "indexBlob": "121282246d9e1b27c1d36c5c59e5be42ad8b303f",
+      "anchors": [
+        {
+          "k": "bencinera",
+          "n": "La bencinera",
+          "x": -1.5,
+          "z": -11.6,
+          "auto": false,
+          "position": [
+            -1.5,
+            -11.6
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "auto",
+          "n": "El auto",
+          "x": 3.1,
+          "z": -9.2,
+          "auto": true,
+          "position": [
+            3.1,
+            -9.2
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "hotel",
+          "n": "El hotel",
+          "x": -14.5,
+          "z": 1.6,
+          "auto": false,
+          "position": [
+            -14.5,
+            1.6
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        }
+      ],
+      "references": [
+        {
+          "referenceId": "rrcv00mMTlc",
+          "label": "LO K SIENTE",
+          "anchorId": "bencinera",
+          "status": "existing-anchor"
+        },
+        {
+          "referenceId": "KAoPNMaJowE",
+          "label": "rubiapeli",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "b88Md27c_Zg",
+          "label": "9kbrona",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "cAyEMwBxXKE",
+          "label": "PELOXO",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "V6EoCOzdzpQ",
+          "label": "Loko ma",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "XzELbjPYtyo",
+          "label": "XAMBIE",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "6mInL0mc1wU",
+          "label": "elite",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "Ojhx0FXB4tE",
+          "label": "monrrial",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "gz2aaO_aH34",
+          "label": "KARRO",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "7hjmKHeyMnM",
+          "label": "no andi weando",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "T3paWqQocfg",
+          "label": "Mi plata",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "b-7_zJf8slw",
+          "label": "YO SE ft Lafnn CHIEFFKETTA & Luka$xsj",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "a64HCsF4-V0",
+          "label": "AMANTES - 27gunssosa",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "W7GKwV4sj5w",
+          "label": "SECRETO - 27gunssosa",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "OjTW5J1Z4y4",
+          "label": "3 AM - 27gunssosa & Lafnn509",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "oOiogyXzDAo",
+          "label": "sigue llamandome",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "iDgqrrilGio",
+          "label": "6.5 #musica",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        }
+      ],
+      "sectors": [
+        {
+          "id": "27-resident",
+          "geometry": {
+            "descriptor": "mundo.json",
+            "descriptorBlob": "cf34366d522a67876a6345427cbe487de36487f2",
+            "binary": "mundo.bin",
+            "binaryBlob": "357adca72d8a7065929b5efb0b089e6e50ecaafa",
+            "bytes": 3485700,
+            "meshes": 27,
+            "vertices": 120160,
+            "triangles": 60080,
+            "bounds3": [
+              -64.1500015258789,
+              0.0,
+              -47.150001525878906,
+              84.00139617919922,
+              33.25,
+              26.0
+            ],
+            "groundBounds3": [
+              -64.0999984741211,
+              0.0,
+              -38.0,
+              64.0999984741211,
+              0.14100000262260437,
+              26.0
+            ],
+            "verifiedBytes": true
+          },
+          "bounds": [
+            -64.1500015258789,
+            -47.150001525878906,
+            84.00139617919922,
+            26.0
+          ],
+          "anchorIds": [
+            "bencinera",
+            "auto",
+            "hotel"
+          ],
+          "links": [],
+          "lods": [
+            {
+              "level": 0,
+              "bytes": 3485700,
+              "triangles": 60080
+            }
+          ],
+          "resident": true,
+          "collision": "existing-runtime-only; no independent collision pack verified"
+        }
+      ],
+      "geometryOrigin": "game-local",
+      "linkedDistricts": 0,
+      "referenceCount": 17,
+      "mappedReferenceCount": 1
+    },
+    "32": {
+      "sourceCommit": "60861238d707a782b00f06a106d02ef40e1030b4",
+      "indexBlob": "7077c4ae1bde8a92f8144bdf479f32168c414611",
+      "anchors": [
+        {
+          "k": "muelle",
+          "n": "La costanera",
+          "x": -3.4,
+          "z": -10.6,
+          "auto": false,
+          "position": [
+            -3.4,
+            -10.6
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "pariseo",
+          "n": "De Pariseo",
+          "x": -25,
+          "z": -15.5,
+          "auto": false,
+          "position": [
+            -25,
+            -15.5
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "juego",
+          "n": "Tu Juego",
+          "x": -2.6,
+          "z": -15.6,
+          "auto": false,
+          "position": [
+            -2.6,
+            -15.6
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "matas",
+          "n": "Y Es Que Me Matas",
+          "x": 20.5,
+          "z": -17.4,
+          "auto": true,
+          "position": [
+            20.5,
+            -17.4
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "escenario",
+          "n": "El escenario",
+          "x": 0,
+          "z": 16.5,
+          "auto": false,
+          "position": [
+            0,
+            16.5
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        }
+      ],
+      "references": [
+        {
+          "referenceId": "vy2ImfZEMOE",
+          "label": "De Pariseo",
+          "anchorId": "pariseo",
+          "status": "existing-anchor"
+        },
+        {
+          "referenceId": "E2B678ZLDks",
+          "label": "32sosayon - A Ti Yo Te Pienso (Videoclip 360°)",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "xwRJC7LX3qA",
+          "label": "Tu Juego",
+          "anchorId": "juego",
+          "status": "existing-anchor"
+        },
+        {
+          "referenceId": "AVtaiPYB3Yg",
+          "label": "La ciudad no duerme | Acción entre autos y neón",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "ebAt5ALHmmk",
+          "label": "El ojo del cosmos | De la ciudad al caleidoscopio",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "ttWaRovJoGQ",
+          "label": "Lluvia de billetes | Escena de acción urbana",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "SKUhp23jL7c",
+          "label": "El portal de la pantalla | Visual digital",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "5myeh7vBCG0",
+          "label": "Un ojo en la tormenta | Fantasía cósmica",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "YjeXWjtvXNM",
+          "label": "Del dragón al portal | Un viaje de fantasía",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "QcpXl5PIG58",
+          "label": "Del mundo de bloques a la avenida de neón | Visual 32sosayon",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "G8tW3mQuqds",
+          "label": "Un portal se abre en la avenida | Visual nocturno",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "CEdaRs8k6iw",
+          "label": "Una ciudad hecha de códigos",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "fA_9IS0PaSA",
+          "label": "Frente a una figura de luz",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "tiKQS_KCVpY",
+          "label": "Del neón al mundo de bloques | Salto de realidad",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        }
+      ],
+      "sectors": [
+        {
+          "id": "32-resident",
+          "geometry": {
+            "descriptor": "mundo.json",
+            "descriptorBlob": "781de6378b5c269e37bf98b8382a954fea19fb10",
+            "binary": "mundo.bin",
+            "binaryBlob": "9346aac5045c3efb697d63ae35cf81df7cf410a4",
+            "bytes": 3750252,
+            "meshes": 37,
+            "vertices": 129288,
+            "triangles": 64644,
+            "bounds3": [
+              -64.1500015258789,
+              -2.4000000953674316,
+              -40.62488555908203,
+              68.39063262939453,
+              26.25,
+              31.0
+            ],
+            "groundBounds3": [
+              -64.0999984741211,
+              -0.009999999776482582,
+              -38.0,
+              64.0999984741211,
+              0.013000000268220901,
+              25.799999237060547
+            ],
+            "verifiedBytes": true
+          },
+          "bounds": [
+            -64.1500015258789,
+            -40.62488555908203,
+            68.39063262939453,
+            31.0
+          ],
+          "anchorIds": [
+            "muelle",
+            "pariseo",
+            "juego",
+            "matas",
+            "escenario"
+          ],
+          "links": [],
+          "lods": [
+            {
+              "level": 0,
+              "bytes": 3750252,
+              "triangles": 64644
+            }
+          ],
+          "resident": true,
+          "collision": "existing-runtime-only; no independent collision pack verified"
+        }
+      ],
+      "geometryOrigin": "game-local",
+      "linkedDistricts": 0,
+      "referenceCount": 14,
+      "mappedReferenceCount": 2
+    },
+    "509": {
+      "sourceCommit": "74d17a6bb10f73ddc05305a04b132b47566c7006",
+      "indexBlob": "aa31462a3111d5abc8ded78a4928aaf57b6cd3b8",
+      "anchors": [
+        {
+          "k": "ruta",
+          "n": "Una 23",
+          "x": -44,
+          "z": 2.6,
+          "auto": true,
+          "position": [
+            -44,
+            2.6
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "motel",
+          "n": "Hagámoslo otra vez",
+          "x": -22.7,
+          "z": -24.9,
+          "auto": false,
+          "position": [
+            -22.7,
+            -24.9
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "callejon",
+          "n": "Cuando tú y yo",
+          "x": 0.4,
+          "z": -15,
+          "auto": false,
+          "position": [
+            0.4,
+            -15
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        },
+        {
+          "k": "lluvia",
+          "n": "Bajo la lluvia",
+          "x": -33,
+          "z": -12,
+          "auto": false,
+          "position": [
+            -33,
+            -12
+          ],
+          "geometry": "resident whole world",
+          "georeferenced": false
+        }
+      ],
+      "references": [
+        {
+          "referenceId": "6rE374t4N7A",
+          "label": "Una 23",
+          "anchorId": "ruta",
+          "status": "existing-anchor"
+        },
+        {
+          "referenceId": "iKqxeh79DGM",
+          "label": "Como esa Vez",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "UJWhZvGrWWs",
+          "label": "Pensandote",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "O-vhmHMKsgY",
+          "label": "Diablo Ma",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "JWoAlVIVl_g",
+          "label": "Glock",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "lRsYx3mymGE",
+          "label": "Como yo ati Te daba",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "1BlKIydpZ3g",
+          "label": "Cuando tú y yo",
+          "anchorId": "callejon",
+          "status": "existing-anchor"
+        },
+        {
+          "referenceId": "W-3TfOp4sGk",
+          "label": "Hagámoslo otra vez",
+          "anchorId": "motel",
+          "status": "existing-anchor"
+        },
+        {
+          "referenceId": "DiFFSb80etE",
+          "label": "Bajo la lluvia",
+          "anchorId": "lluvia",
+          "status": "existing-anchor"
+        },
+        {
+          "referenceId": "_JHPaLNV9VY",
+          "label": "LaFnn509 - En la sin Patente",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "znQZgGILgd0",
+          "label": "LaFnn509 - Si tu Quiere",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "h8nSJYuI2e0",
+          "label": "LaFnn509 - A donde Nos Llevara la Noche",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "EZvnBQ1mYVM",
+          "label": "LaFnn509 - Bandida Del Bloke",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "Z0QO5ZEougg",
+          "label": "LaFnn509 x 27gunssosa - No Apague la Luz",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "RWZuW_2hPlI",
+          "label": "LaFnn509 - Traete a Tu Amiga",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "XsdElHlaKCc",
+          "label": "LaFnn509 - Pali",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "SHaE9Z3YEf0",
+          "label": "LaFnn509 - Te Dare",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "zKjI-jEQ_aQ",
+          "label": "LaFnn509 x YvngKodde - Alokate (Video Oficial)",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "2ddWT0u0UUo",
+          "label": "LaFnn509 - (Pendiente a Mi) - (Video Oficial)",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "8A6kyb_rg5o",
+          "label": "LaFnn509 - Dime Ma-(Visualizer)",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "BbrkDuW65qA",
+          "label": "LaFnn509 x YvngKodde - La Charla",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "d2dhVzGSIoU",
+          "label": "LaFnn509 x Ttytomi - Me Pedi",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "AG9wpR-H_SA",
+          "label": "LaFnn509 - Sexo Con Veneno",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "3jyzEPkpFSM",
+          "label": "LaFnn509 - Ta To Bien",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "siIeTfYEHYo",
+          "label": "LaFnn509 - Toa Toa",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "VyDeNUaGnXE",
+          "label": "LaFnn509 - Se Dio",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "R1Muc-F6bxg",
+          "label": "LaFnn509 - Estrella - (VISUALIZER)",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "jpADICRFNII",
+          "label": "LaFnn509 - NO LE GUSTA EL BIEN LE GUSTA EL MAL",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "qH4wNnCFbuA",
+          "label": "LaFnn509 - Criminal",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "ujj5YGZs-kc",
+          "label": "LaFnn509 x Ttytomi - Caro",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "xf2l8fv8Vic",
+          "label": "CUATRIKEA",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "I3pnbGnQuJI",
+          "label": "LaFnn509 - Me Tiene Envuelto",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "3qvhAQ1f7wg",
+          "label": "LaFnn509 x Desaman - Te Paso Pensando",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "lBX_Obw5WUs",
+          "label": "LaFnn509 x Ttytomi - Te Quiero Ver",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "V3JOlCOJN3Y",
+          "label": "LaFnn509 x Bma Ignacio - Enviciado",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "4vJjf-_j_0E",
+          "label": "LaFnn509  - Dime donde Estas",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "kGvC3Q3Q7fQ",
+          "label": "LaFnn509 x Kto Sky - Perdon Mama",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "nd0sn4jtGNY",
+          "label": "LaFnn509 - Me Llama-(Video Lyric)",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        },
+        {
+          "referenceId": "gDDx0LgKbms",
+          "label": "LaFnn509 - Sprite",
+          "anchorId": null,
+          "status": "pending-no-confirmed-scene"
+        }
+      ],
+      "sectors": [
+        {
+          "id": "509-resident",
+          "geometry": {
+            "descriptor": "mundo.json",
+            "descriptorBlob": "9d6b1f20d850519c855b8cb2d245cfc30b93cc66",
+            "binary": "mundo.bin",
+            "binaryBlob": "9ff432c4c309b0684de12b3e31fa9254b27e5221",
+            "bytes": 1912196,
+            "meshes": 24,
+            "vertices": 65904,
+            "triangles": 32952,
+            "bounds3": [
+              -65.11744689941406,
+              -0.009999999776482582,
+              -39.555572509765625,
+              64.39649200439453,
+              21.0,
+              26.72795295715332
+            ],
+            "groundBounds3": [
+              -64.0999984741211,
+              -0.009999999776482582,
+              -38.0,
+              64.0999984741211,
+              0.013000000268220901,
+              26.0
+            ],
+            "verifiedBytes": true
+          },
+          "bounds": [
+            -65.11744689941406,
+            -39.555572509765625,
+            64.39649200439453,
+            26.72795295715332
+          ],
+          "anchorIds": [
+            "ruta",
+            "motel",
+            "callejon",
+            "lluvia"
+          ],
+          "links": [],
+          "lods": [
+            {
+              "level": 0,
+              "bytes": 1912196,
+              "triangles": 32952
+            }
+          ],
+          "resident": true,
+          "collision": "existing-runtime-only; no independent collision pack verified"
+        }
+      ],
+      "geometryOrigin": "game-local",
+      "linkedDistricts": 0,
+      "referenceCount": 39,
+      "mappedReferenceCount": 4
+    }
+  }
+}
