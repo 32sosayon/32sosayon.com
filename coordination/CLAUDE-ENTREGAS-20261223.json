@@ -1,8 +1,8 @@
 {
   "schema": "motor32.coordinacion.claude.v1",
-  "actualizado_utc": "2026-12-23T08:11:32.969Z",
+  "actualizado_utc": "2026-12-23T14:03:00Z",
   "rama": "coordination/live-dev",
-  "alcance": "16 commits recuperados con coautoría explícita de Claude en los 3 repositorios (12 anteriores + 4 nuevos). Las fuentes completas residen en cada commit original, con rutas y referencias exactas; evitar duplicar binarios o sobreescribir main. Atribución por etiqueta del commit, no conversación privada. Ningún acceso a trabajo no publicado.",
+  "alcance": "19 commits recuperados con coautoría explícita Claude en los 3 repositorios; fuentes y rutas originales, sin duplicar binarios ni sobrescribir main. Última entrega 3 commits nuevos en verificación.",
   "regla": "Para una nueva entrega de Claude: registrar repo, commit exacto, rutas, pruebas realizadas y estado (candidato, validado, publicado); no copiar contenido de conversaciones, credenciales o archivos de terceros. Preservar identidad de artista. Consultar este índice y el registro común antes de integrar.",
   "commits": [
     {
@@ -762,6 +762,255 @@
       ],
       "url": "https://github.com/32sosayon/lafnn509/commit/2d545cc6cdaf30ffd9d5f7dbac1adcaaf133f70a",
       "estado": "commit publicado en GitHub; inspección de archivos y referencias, no prueba integral de gameplay"
+    },
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "sha": "7a8ef7ff61791c27f993442c5dfdb847aaeae362",
+      "attribution": true,
+      "message": "Entrada animada, avisos, IA32 en juegos y paginas, y mejoras de telefono, mar, luz y arboles",
+      "time": "2026-12-23T13:43:27Z",
+      "files": [
+        {
+          "path": "juego/anuncia.html"
+        },
+        {
+          "path": "juego/anuncia/azotea.webp"
+        },
+        {
+          "path": "juego/anuncia/led.webp"
+        },
+        {
+          "path": "juego/anuncia/paradero.webp"
+        },
+        {
+          "path": "juego/anuncia/pendon.webp"
+        },
+        {
+          "path": "juego/anuncia/valla.webp"
+        },
+        {
+          "path": "juego/apps32.mjs"
+        },
+        {
+          "path": "juego/charla32.mjs"
+        },
+        {
+          "path": "juego/clasico.js"
+        },
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/ia32.mjs"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/mar32.mjs"
+        },
+        {
+          "path": "juego/marcianos32.mjs"
+        },
+        {
+          "path": "juego/negocio.html"
+        },
+        {
+          "path": "juego/negocio.json"
+        },
+        {
+          "path": "juego/negocio32.mjs"
+        },
+        {
+          "path": "juego/pagina32.mjs"
+        },
+        {
+          "path": "juego/pantalla32.mjs"
+        },
+        {
+          "path": "juego/radio.js"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vallas32.mjs"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/32sosayon.com/commit/7a8ef7ff61791c27f993442c5dfdb847aaeae362",
+      "estado": "main actual; validación funcional y hosting pendiente"
+    },
+    {
+      "repo": "32sosayon/27gunssosa",
+      "sha": "4095d84191744aef24131884af205af23303e86f",
+      "attribution": true,
+      "message": "Entrada animada, avisos, IA32 en juegos y paginas, y mejoras de telefono, mar, luz y arboles",
+      "time": "2026-12-23T13:43:21Z",
+      "files": [
+        {
+          "path": "juego/anuncia.html"
+        },
+        {
+          "path": "juego/anuncia/azotea.webp"
+        },
+        {
+          "path": "juego/anuncia/led.webp"
+        },
+        {
+          "path": "juego/anuncia/paradero.webp"
+        },
+        {
+          "path": "juego/anuncia/pendon.webp"
+        },
+        {
+          "path": "juego/anuncia/valla.webp"
+        },
+        {
+          "path": "juego/apps32.mjs"
+        },
+        {
+          "path": "juego/charla32.mjs"
+        },
+        {
+          "path": "juego/clasico.js"
+        },
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/ia32.mjs"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/mar32.mjs"
+        },
+        {
+          "path": "juego/marcianos32.mjs"
+        },
+        {
+          "path": "juego/negocio.html"
+        },
+        {
+          "path": "juego/negocio.json"
+        },
+        {
+          "path": "juego/negocio32.mjs"
+        },
+        {
+          "path": "juego/pagina32.mjs"
+        },
+        {
+          "path": "juego/pantalla32.mjs"
+        },
+        {
+          "path": "juego/radio.js"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vallas32.mjs"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/27gunssosa/commit/4095d84191744aef24131884af205af23303e86f",
+      "estado": "main actual; validación funcional y hosting pendiente"
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "sha": "0b1b9e44eca134543b8f4108d2f92881019e1491",
+      "attribution": true,
+      "message": "Entrada animada, avisos, IA32 en juegos y paginas, y mejoras de telefono, mar, luz y arboles",
+      "time": "2026-12-23T13:43:24Z",
+      "files": [
+        {
+          "path": "juego/anuncia.html"
+        },
+        {
+          "path": "juego/anuncia/azotea.webp"
+        },
+        {
+          "path": "juego/anuncia/led.webp"
+        },
+        {
+          "path": "juego/anuncia/paradero.webp"
+        },
+        {
+          "path": "juego/anuncia/pendon.webp"
+        },
+        {
+          "path": "juego/anuncia/valla.webp"
+        },
+        {
+          "path": "juego/apps32.mjs"
+        },
+        {
+          "path": "juego/charla32.mjs"
+        },
+        {
+          "path": "juego/clasico.js"
+        },
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/ia32.mjs"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/mar32.mjs"
+        },
+        {
+          "path": "juego/marcianos32.mjs"
+        },
+        {
+          "path": "juego/negocio.html"
+        },
+        {
+          "path": "juego/negocio.json"
+        },
+        {
+          "path": "juego/negocio32.mjs"
+        },
+        {
+          "path": "juego/pagina32.mjs"
+        },
+        {
+          "path": "juego/pantalla32.mjs"
+        },
+        {
+          "path": "juego/radio.js"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vallas32.mjs"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/lafnn509/commit/0b1b9e44eca134543b8f4108d2f92881019e1491",
+      "estado": "main actual; validación funcional y hosting pendiente"
     }
   ],
   "revision_QA": "Claude revisó el QA público el 23/12 05:22 UTC; sugerencias: aislar canvas/HUD, comparar frames, errores GL/JS, respuestas locales fallidas y movimiento causal frente a inacción; restore instrumentación. Revisiones no equivalen a pruebas ejecutadas.",
