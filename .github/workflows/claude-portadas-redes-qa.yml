@@ -47,7 +47,7 @@ jobs:
             test "$(git hash-object base$n/juego/sistema.js)" = 5f1dc1798a22a6d820e3842b3a22bc77c43c5d7f
             mkdir -p /tmp/qa32/$n
             cp -a base$n/juego /tmp/qa32/$n/
-            (cd /tmp/qa32/$n/juego && patch -p1 < "$GITHUB_WORKSPACE/candidato/coordination/candidatos/portadas-redes32.patch")
+            (cd /tmp/qa32/$n/juego && git apply "$GITHUB_WORKSPACE/candidato/coordination/candidatos/portadas-redes32.patch")
             test "$(git hash-object /tmp/qa32/$n/juego/juego.js)" = dff5f717152b221b2fe175b005372dd1a930c6b0
             test "$(git hash-object /tmp/qa32/$n/juego/sistema.js)" = 0df7ec4badb84c11ba557df024c33e67ab07c717
             test "$(git hash-object /tmp/qa32/$n/juego/portadas32.mjs)" = b1fd852304da487405d05cfa68475e528b351c75
