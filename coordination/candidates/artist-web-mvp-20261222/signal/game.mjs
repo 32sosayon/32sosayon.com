@@ -19,7 +19,7 @@ function audioGesture(){try{if(!ac)ac=new (window.AudioContext||window.webkitAud
 function nearMission(){return checkpoints.find(c=>!completed.includes(c.id)&&Math.hypot(pos.x-c.x,pos.z-c.z)<2.6)||null}
 function interact(){if(!ready||paused||active)return;const c=nearMission();if(!c){status.textContent='Camina hasta una baliza luminosa a menos de 2,6m.';return}active=c;beatIndex=0;beatAge=0;stopInput();sound(550);updateHUD()}
 function tap(k){if(!active||paused||!arrows.includes(k))return;if(k!==active.seq[beatIndex]||!pulseOpen()){misses++;sound(160,.03);return}beatIndex++;beatAge=0;sound(470+beatIndex*90);if(beatIndex===active.seq.length){completed.push(active.id);active=null;beatIndex=0;stopInput();persist();sound(800);updateHUD()}}
-function reset(){if(!ready)return;stance=0;stamina=1;tired=false;completed=[];active=null;misses=beatIndex=beatAge=0;remove(KEY);remove(PART);pos={...path[0]};yaw=-Math.atan(.158);pitch=0;stopInput();dirty=true;updateHUD()}
+function reset(){if(!ready)return;phase=bob=0;stance=0;stamina=1;tired=false;completed=[];active=null;misses=beatIndex=beatAge=0;remove(KEY);remove(PART);pos={...path[0]};yaw=-Math.atan(.158);pitch=0;stopInput();dirty=true;updateHUD()}
 function keyOf(k){return k===' '?'space':k.toLowerCase()}
 const allowed=new Set(['w','a','s','d','e','space','shift','c',...arrows]);
 function action(k){if(!ready||paused)return;if(k==='e'||k==='space'){interact();return}if(active&&arrows.includes(k))tap(k)}
@@ -33,15 +33,29 @@ function inPoly(x,z,p){let a=true,b=true;for(let i=0;i<p.length;i++){const u=p[i
 function distPoly(x,z,p){if(inPoly(x,z,p))return 0;let d=Infinity;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));d=Math.min(d,Math.hypot(x-a.x-t*dx,z-a.z-t*dz))}return d}
 function floorAt(x,z){let h=-Infinity;for(const p of floors)if(inPoly(x,z,p))h=Math.max(h,p[0].y);return h}
 function canStep(x,z){if(Math.abs(x)>47.5||Math.abs(z)>47.5||solids.some(p=>distPoly(x,z,p)<.35))return false;const y=floorAt(x,z);if(!Number.isFinite(y)||Math.abs(y-pos.y)>.25)return false;pos={x,y,z};return true}
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let phase=0,bob=0;
+function recover(dt){
+ stamina=Math.min(1,stamina+dt*.15);
+ if(stamina>=.3-1e-9)tired=false;
+}
 let stance=0, stamina=1, tired=false;
-function step(dt){moving=false;if(paused)return;if(active){const prev=Math.floor(beatAge/1.1);beatAge+=dt;if(Math.floor(beatAge/1.1)!==prev)sound(420,.02);return}const k=held(),turn=Number(k.has('arrowright'))-Number(k.has('arrowleft'));yaw+=turn*1.65*dt;const f=Number(k.has('w')||k.has('arrowup'))-Number(k.has('s')||k.has('arrowdown'));const side=Number(k.has('d'))-Number(k.has('a'));const length=Math.hypot(f,side);const low=k.has('c');
+function step(dt){moving=false;if(paused)return;const blend=1-Math.exp(-15*dt);bob*=1-blend;if(active){recover(dt);const prev=Math.floor(beatAge/1.1);beatAge+=dt;if(Math.floor(beatAge/1.1)!==prev)sound(420,.02);return}const k=held(),turn=Number(k.has('arrowright'))-Number(k.has('arrowleft'));yaw+=turn*1.65*dt;const f=Number(k.has('w')||k.has('arrowup'))-Number(k.has('s')||k.has('arrowdown'));const side=Number(k.has('d'))-Number(k.has('a'));const length=Math.hypot(f,side);const low=k.has('c');
 stance+=(Number(low)-stance)*(1-Math.exp(-12*dt));
 const sprint=!low&&!tired&&f>0&&k.has('shift');
-if(!sprint){stamina=Math.min(1,stamina+dt*.15);if(stamina>=.3)tired=false}
+if(!sprint)recover(dt);
 if(!length)return;
 const speed=low?1.85:sprint?6.3:4;
 const dx=(Math.sin(yaw)*f+Math.cos(yaw)*side)/length*speed*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*side)/length*speed*dt;const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));const before={...pos};for(let i=0;i<n;i++){const sx=dx/n,sz=dz/n;if(!canStep(pos.x+sx,pos.z+sz)){canStep(pos.x+sx,pos.z);canStep(pos.x,pos.z+sz)}}moving=Math.hypot(pos.x-before.x,pos.z-before.z)>1e-6;
-if(moving&&sprint){stamina=Math.max(0,stamina-dt/6);if(!stamina)tired=true}}
+if(!moving){if(sprint)recover(dt);return}
+if(sprint){
+ stamina-=dt/6;
+ if(stamina<1e-9){stamina=0;tired=true}
+}
+if(!reducedMotion.matches){
+ phase=(phase+Math.hypot(pos.x-before.x,pos.z-before.z)*(sprint?3.4:4.5))%(2*Math.PI);
+ bob+=blend*Math.sin(phase)*(low? .007:sprint? .026:.014);
+}}
 function updateHUD(){if(!ready)return;$('#start').disabled=!paused;$('#pause').disabled=false;$('#pause').textContent=paused?'Continuar':'Pausa';$('#reset').disabled=false;const near=nearMission();let msg=paused?'Pausa · Entrar para continuar.':active?active.name+' · '+(beatIndex+1)+'/4 · acierta la flecha mientras brilla.':near?'E para activar '+near.name:completed.length===3?'Tres señales recuperadas. Salida hacia Ruta FN al final de la calle.':'Sigue las balizas de luz · '+completed.length+'/3 · WASD / arrastra para mirar';status.textContent=msg;cue.textContent=active?(pulseOpen()?'● ':'○ ')+symbols[active.seq[beatIndex]]:'E · Señal / ← → gira';cue.style.opacity=active&&!pulseOpen()?'.4':'1';portal.hidden=!(completed.length===3&&Math.hypot(pos.x-path.at(-1).x,pos.z-path.at(-1).z)<10);const list=$('#missions');list.replaceChildren(...checkpoints.map(c=>{const li=document.createElement('li');li.textContent=(completed.includes(c.id)?'✓ ':'○ ')+c.name+' · '+Math.round(Math.hypot(pos.x-c.x,pos.z-c.z))+'m';li.className=completed.includes(c.id)?'done':'';return li}))}
 window.signal27QA=Object.freeze({getState:()=>({ready,webgl,paused,failed,completed:[...completed],active:active?.id??null,expected:active?.seq[beatIndex]??null,pulseOpen:pulseOpen(),beatIndex,misses,position:{...pos},yaw,moving,stance,stamina,held:[...held()],keyboard:[...keyboard],touch:[...touch.values()],checkpoints:checkpoints.map(({id,x,y,z})=>({id,x,y,z})),drawCalls,triangles,assetTriangles,frames,crossover:getJSON(CROSS)})});
 const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
@@ -68,7 +82,7 @@ async function parseGLB(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!
 function makeMarker(){const p=[],n=[],u=[];const faces=[[[1,0,0],[[1,0,-1],[1,0,1],[1,2,1],[1,2,-1]]],[[-1,0,0],[[-1,0,1],[-1,0,-1],[-1,2,-1],[-1,2,1]]],[[0,0,1],[[1,0,1],[-1,0,1],[-1,2,1],[1,2,1]]],[[0,0,-1],[[-1,0,-1],[1,0,-1],[1,2,-1],[-1,2,-1]]],[[0,1,0],[[-1,2,-1],[1,2,-1],[1,2,1],[-1,2,1]]],[[0,-1,0],[[-1,0,1],[1,0,1],[1,0,-1],[-1,0,-1]]]];for(const [normal,vs] of faces)for(const i of [0,1,2,0,2,3]){p.push(...vs[i]);n.push(...normal);u.push(0,0)}return vao(new Float32Array(p),new Float32Array(n),new Float32Array(u),null)}
 function resize(){const d=Math.min(devicePixelRatio||1,1.5),scale=Math.min(d,1280/Math.max(1,canvas.clientWidth),720/Math.max(1,canvas.clientHeight));const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h)}
 function drawObj(g,m,mat){gl.uniformMatrix4fv(uni.uModel,false,m);gl.uniform3fv(uni.uBase,mat.base);gl.uniform3fv(uni.uEmit,mat.emit);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mat.tex);gl.bindVertexArray(g.vao);if(g.type)gl.drawElements(gl.TRIANGLES,g.count,g.type,0);else gl.drawArrays(gl.TRIANGLES,0,g.count);drawCalls++;triangles+=g.count/3}
-function draw(){resize();gl.clearColor(.031,.043,.061,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(shader);const eye=[pos.x,pos.y+1.70-.62*stance,pos.z],d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];gl.uniformMatrix4fv(uni.uVP,false,mul(perspective(canvas.width/canvas.height),look(eye,d)));gl.uniform3fv(uni.uEye,eye);drawCalls=triangles=0;for(const o of model)drawObj(o.geom,o.matrix,o.mat);for(const c of checkpoints){const done=completed.includes(c.id);const emit=done?[.04,.32,.10]:c.color.map(x=>x*.8);drawObj(marker,transform({translation:[c.x+.23,c.y,c.z],scale:[.16,.64,.16]}),{base:done?[.04,.12,.05]:c.color,emit,tex:white})}frames++}
+function draw(){resize();gl.clearColor(.031,.043,.061,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(shader);const eye=[pos.x,pos.y+1.70-.62*stance+(reducedMotion.matches?0:bob),pos.z],d=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];gl.uniformMatrix4fv(uni.uVP,false,mul(perspective(canvas.width/canvas.height),look(eye,d)));gl.uniform3fv(uni.uEye,eye);drawCalls=triangles=0;for(const o of model)drawObj(o.geom,o.matrix,o.mat);for(const c of checkpoints){const done=completed.includes(c.id);const emit=done?[.04,.32,.10]:c.color.map(x=>x*.8);drawObj(marker,transform({translation:[c.x+.23,c.y,c.z],scale:[.16,.64,.16]}),{base:done?[.04,.12,.05]:c.color,emit,tex:white})}frames++}
 function loop(t){if(!ready)return;if(t-lastFrameDraw<30){requestAnimationFrame(loop);return}const dt=Math.min(.065,Math.max(0,(t-(lastTick||t))/1000));lastTick=t;lastFrameDraw=t;step(dt);if(!paused||dirty){draw();dirty=false;if(frames%3===0||paused)updateHUD();if(frames%120===0&&gl.getError()!==gl.NO_ERROR){fail('error al dibujar');return}}requestAnimationFrame(loop)}
 async function init(){try{gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power',preserveDrawingBuffer:false});if(!gl)throw Error('WebGL2 no compatible');setupShader();const [raw,manifest]=await Promise.all([checked('tile.glb',GSH),checked('manifest.json',MSH)]);const m=JSON.parse(new TextDecoder().decode(manifest));if(m.schema!=='motor32.signal27.anchor96.v1'||m.asset_hash!==GSH||m.mission_id!=='rrcv00mMTlc'||m.path?.length!==51)throw Error('manifest inválido');path=m.path;solids=m.proxies.filter(x=>x.kind==='solid').map(x=>x.vertices.slice(0,4));floors=m.proxies.filter(x=>x.kind==='ground').map(x=>x.vertices);checkpoints=defs.map(d=>({...d,...path[d.at]}));pos={...path[0]};loadProgress();await parseGLB(raw);marker=makeMarker();draw();const e=gl.getError();if(e!==gl.NO_ERROR)throw Error('Error WebGL2 '+e);webgl=ready=true;paused=true;updateHUD();requestAnimationFrame(loop)}catch(e){fail(e?.message??e)}}
 init();
