@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T05:12:02.517Z",
+  "updated_at": "2026-12-23T05:12:33.281Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -213,8 +213,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "Señal 27 · desvíos por obstáculos",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T05:12:02.517Z"
+      "state": "done",
+      "updated_at": "2026-12-23T05:12:33.281Z",
+      "evidence": "63815d987ccae71e6ad0b97ab32d3fd596360801 · 7 comprobaciones sintéticas Node OK. Falta móvil."
     }
   ],
   "next": [
