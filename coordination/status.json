@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:35:36.938Z",
+  "updated_at": "2026-12-23T04:40:04.810Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -176,6 +176,13 @@
       "state": "done",
       "updated_at": "2026-12-23T04:35:36.938Z",
       "evidence": "2113025f49d5e2fd784e45c3f6936f81851fe712 · 9 rutas y reinicios simulados en Node. Falta consola real y actualizar referencia QA."
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "Señal 27 · continuidad de luz entre faroles",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T04:40:04.810Z"
     }
   ],
   "next": [
@@ -218,6 +225,10 @@
     {
       "area": "web",
       "task": "Dot: validar acceso a modo HTML en consola real."
+    },
+    {
+      "area": "web",
+      "task": "Dot: reservar PS4 a Dot. IA local: comparar tiempos GPU al disponer de conexión."
     }
   ],
   "blockers": [
