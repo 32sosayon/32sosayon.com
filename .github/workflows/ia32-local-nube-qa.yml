@@ -56,7 +56,7 @@ jobs:
           const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),assert=require('assert/strict');
           const [comboFile,nubeFile,root]=process.argv.slice(2),combo=JSON.parse(fs.readFileSync(comboFile)),nube=JSON.parse(fs.readFileSync(nubeFile));
           const git=b=>{b=Buffer.from(b);return crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex')},sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-          assert.equal(git(fs.readFileSync(comboFile)),'14ebf32a120d11694b22a31cecd1a41f46e9206f');assert.equal(git(fs.readFileSync(nubeFile)),'5d7c089ad647acc4127ef559cccbcf7f56c119b');
+          assert.equal(git(fs.readFileSync(comboFile)),'14ebf32a120d11694b22a31cecd1a41f46e9206f');assert.equal(git(fs.readFileSync(nubeFile)),'5d7c089ad647acc4127ef559cccbcbf7f56c119b');
           assert.deepEqual(Object.keys(nube.files).sort(),['apps32.mjs','ia32.mjs']);
           for(const [id,e] of Object.entries(combo.editions)){const d=path.join(root,id,'juego');
            for(const [f,v] of Object.entries(e.inputs))assert.equal(git(fs.readFileSync(path.join(d,f))),v,id+'/'+f);
