@@ -1,0 +1,80 @@
+name: QA real fachada hemisférica ChatGPT
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/hemisferio32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 630e5f76c1fd3d9e8730d8e58b3cc77aa19fa803
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Exact source and browser A/B
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object qa/32/juego/juego.js)" = 2e32ec435e1c38dd41326ab7ace04f7514586ff0
+          test "$(git hash-object qa/32/juego/real.js)" = 4cc2aba585aa297a6320a97366e6f0ec635e81d3
+          test "$(git hash-object qa/32/juego/cielo.js)" = 1f61611a83e7ba3c7c9e85c9460ac9af19f90d8f
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          cat > browser-hemisferio.cjs <<'HEM_QA'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),crypto=require('crypto'),assert=require('node:assert/strict');
+          const base=process.argv[2],src=fs.readFileSync(process.argv[3],'utf8'),out=process.argv[4];fs.mkdirSync(out,{recursive:true});
+          const h=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
+          assert.equal(h(src),'4cc2aba585aa297a6320a97366e6f0ec635e81d3');
+          const a='vec3 lz=uAm*(.62+.18*N.x*.5)*(.72+.28*smoothstep(0.,5.,y))+uSo*max(dot(N,uL),0.)*so_',b='vec3 hem32=mix(uAm*vec3(.42,.36,.31),uAm*vec3(.90,.98,1.),clamp(.5+.5*N.y,0.,1.));vec3 lz=hem32*(.72+.28*smoothstep(0.,5.,y))+uSo*max(dot(N,uL),0.)*so_';
+          assert.equal(src.split(a).length,2);const patch=src.replace(a,b);assert.equal(h(patch),'d387c5f34197d05c5caf01eae618c60dfb754c25');
+          const cache=new Map(),isMap=u=>{const x=new URL(u);return x.protocol==='https:'&&/(^|\.)openfreemap\.org$/.test(x.hostname)},mapLog=[];let anchorParams=null;const results=[];
+          (async()=>{const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage']});
+          try{for(const mode of ['baseline','candidate']){
+           const p=await browser.newPage({viewport:{width:960,height:640},reducedMotion:'reduce'}),errors=[],graphics=[],loads=[],used=new Set();
+           await p.addInitScript(()=>{let seed=123456;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};const q=window.__hem={triangles:0,facadeLinks:0,markerLinks:0},P=WebGL2RenderingContext.prototype,shaderMark=new WeakMap(),programMark=new WeakMap(),active=new WeakMap();let f=P.shaderSource;P.shaderSource=function(sh,s){shaderMark.set(sh,s.includes('float dampMask=clamp')?(s.includes('vec3 hem32=mix')?2:1):0);return f.call(this,sh,s)};let at=P.attachShader;P.attachShader=function(pr,sh){programMark.set(pr,Math.max(programMark.get(pr)||0,shaderMark.get(sh)||0));return at.call(this,pr,sh)};let li=P.linkProgram;P.linkProgram=function(pr){const r=li.call(this,pr),m=programMark.get(pr);if(m&&this.getProgramParameter(pr,this.LINK_STATUS)){q.facadeLinks++;if(m===2)q.markerLinks++}return r};let us=P.useProgram;P.useProgram=function(pr){active.set(this,pr);return us.call(this,pr)};for(const [n,count,instances] of [['drawElements',1,-1],['drawArrays',2,-1],['drawElementsInstanced',1,4],['drawArraysInstanced',2,3]]){const old=P[n];P[n]=function(...v){if(v[0]===this.TRIANGLES&&programMark.get(active.get(this)))q.triangles+=v[count]/3*(instances<0?1:v[instances]);return old.apply(this,v)}}});
+           p.on('pageerror',e=>errors.push(String(e)));p.on('crash',()=>errors.push('crash'));p.on('console',m=>{const t=m.text();if(['warning','error'].includes(m.type())&&/GL_INVALID|shader|program.*link|WebGLProgram|INVALID_FRAMEBUFFER/i.test(t)&&!t.includes('KHR_parallel_shader_compile extension not supported'))graphics.push(t)});
+           const local=u=>u.startsWith(new URL(base).origin+'/')&&!/favicon\.ico|\.map(?:\?|$)/.test(u);
+           p.on('response',r=>{if(local(r.url())&&r.status()>=400)loads.push(r.status()+' '+r.url())});p.on('requestfailed',r=>{if(local(r.url()))loads.push(r.url()+' '+r.failure()?.errorText)});
+           await p.route('**/*',async r=>{const u=r.request().url();if(u===base+'real.js')return r.fulfill({status:200,contentType:'application/javascript',body:mode==='baseline'?src:patch});if(isMap(u)){if(cache.has(u)){used.add(u);return r.fulfill(cache.get(u))}if(mode==='candidate'){mapLog.push({mode,u,missing:true});return r.abort()}try{const response=await r.fetch({timeout:30000,maxRetries:0}),body=await response.body(),headers=response.headers();delete headers['content-encoding'];delete headers['content-length'];const value={status:response.status(),headers,body};mapLog.push({mode,u,status:value.status,sha:crypto.createHash('sha256').update(body).digest('hex')});if(response.ok()){cache.set(u,value);used.add(u)}return r.fulfill(value)}catch(e){mapLog.push({mode,u,error:String(e)});return r.abort()}}return local(u)||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+           try{await p.goto(base,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,{},{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);let city;
+           for(let n=1;n<=2;n++){try{city=await p.evaluate(()=>Promise.race([entrarReal(-33.4489,-70.6693,'Santiago QA'),new Promise((_,reject)=>setTimeout(()=>reject(Error('Mapa real timeout')),90000))]));break}catch(e){console.log('MAP_FAILED',mode,n,String(e));if(mode!=='baseline'||n!==1||!/Failed to fetch|NetworkError|mapa 5\d\d|tesela 5\d\d|HTTP 5\d\d/i.test(String(e))||mapLog.some(x=>x.status>=400&&x.status<500))throw Error('BLOQUEADO_MAPA_REAL '+e);await p.waitForTimeout(3000)}}
+           assert(city?.edificios>0);assert([...used].some(u=>new URL(u).pathname==='/planet')&&[...used].some(u=>/\/14\/\d+\/\d+/.test(new URL(u).pathname)));await p.waitForFunction(()=>window.__hem.facadeLinks>0&&realM().puertas().length>0,{},{timeout:60000});
+           const params=await p.evaluate(()=>{const d=realM().puertas(),p=J.pos,e=d.slice().sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z))[0];return {cam:[e[0]+e[2]*8,3.2,e[1]+e[3]*8],ver:[e[0],2.4,e[1]],fov:48,n:1}});
+           if(!anchorParams)anchorParams=params;else assert.deepEqual(params,anchorParams,'same map/camera anchor');const frames=[];
+           for(const [tag,weather,hum,snow,hour] of [['seco','despejado',0,0,14],['lluvia','lluvia',1,0,14],['nieve','nieve',0,1,14],['noche','despejado',0,0,1]]){
+           const r=await p.evaluate(({params,weather,hum,snow,hour})=>{const c=M32.cielo;c.elegir(weather);c.ponerHora(hour);Object.assign(c.est,c.TIPO[weather],{moj:hum,sue:snow});window.__hem.triangles=0;const totalTriangles=cuadro(params);const cv=document.querySelector('canvas'),gl=cv.getContext('webgl2'),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,buf=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);let colors=new Set(),hash=2166136261;for(let i=0;i<buf.length;i+=16){const v=(buf[i]<<16)|(buf[i+1]<<8)|buf[i+2];colors.add(v);hash=Math.imul(hash^v,16777619)}return {facadeTriangles:window.__hem.triangles,totalTriangles,links:window.__hem.facadeLinks,marker:window.__hem.markerLinks,colors:colors.size,hash:hash>>>0,glerr:gl.getError(),w,h,humid:c.u.uHu.value,snow:c.u.uNi.value,day:c.u.uDi.value,png:cv.toDataURL('image/png')}},{params:anchorParams,weather,hum,snow,hour});
+           assert(r.facadeTriangles>0&&r.colors>30&&r.glerr===0&&r.links>0&&((mode==='candidate')===(r.marker>0)),JSON.stringify({...r,png:undefined}));fs.writeFileSync(path.join(out,mode+'-'+tag+'.png'),Buffer.from(r.png.split(',')[1],'base64'));delete r.png;frames.push({tag,...r})}
+           assert(frames[0].day>frames[3].day&&frames[1].humid>frames[0].humid&&frames[2].snow>frames[0].snow);assert.deepEqual(errors,[]);assert.deepEqual(graphics,[]);assert.deepEqual(loads,[]);results.push({mode,city,frames,used:[...used].sort()});
+           }catch(e){await p.screenshot({path:path.join(out,mode+'-failure.png')}).catch(()=>{});throw e}finally{await p.close()}}
+           const [x,y]=results;assert.equal(x.city.edificios,y.city.edificios);assert.deepEqual(x.used,y.used);for(let i=0;i<x.frames.length;i++){const a=x.frames[i],b=y.frames[i];assert.equal(a.facadeTriangles,b.facadeTriangles);assert(Math.abs(a.day-b.day)<.02&&Math.abs(a.humid-b.humid)<.02&&Math.abs(a.snow-b.snow)<.02);assert.notEqual(a.hash,b.hash)}console.log('HEMISFERIO_CITY_AB_PASS',JSON.stringify({results,mapLog,physicalPS4:false}));fs.writeFileSync(path.join(out,'resultados.json'),JSON.stringify({results,mapLog},null,2));
+          }finally{await browser.close()}})().catch(e=>{console.error(e,JSON.stringify(mapLog));fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:String(e),results,mapLog},null,2));process.exit(1)});
+          HEM_QA
+          node --check browser-hemisferio.cjs
+          python3 -m http.server 8951 --bind 127.0.0.1 --directory qa >/tmp/hem-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8951/32/juego/index.html >/dev/null && break; sleep .5; done
+          node browser-hemisferio.cjs http://127.0.0.1:8951/32/juego/ qa/32/juego/real.js /tmp/hem-artifact
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hemisferio-city-ab
+          path: /tmp/hem-artifact/
+          retention-days: 1
