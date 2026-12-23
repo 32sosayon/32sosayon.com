@@ -41,7 +41,7 @@ jobs:
                   names.remove(n)
           assert not names
           PY
-          python3 math.test.py
+          python3 math.test.py base32/juego/real.js
           python3 aplicar.py base32/juego/real.js /tmp/real-candidato.js
           test "$(git hash-object /tmp/real-candidato.js)" = e32b3a0a038bad6855154c29fc4d39206d39d4d8
           cp /tmp/real-candidato.js base32/juego/real.js
