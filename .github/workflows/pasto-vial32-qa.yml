@@ -1,0 +1,158 @@
+name: QA grass exclusion only in actual OSM road triangles
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/pasto-vial32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact grass patch and geographic gameplay A/B
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C qa hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+          test "$(git -C qa hash-object juego/real.js)" = 592e84448081437aeffb2a1b7d148c347979a8fd
+          test "$(git -C qa hash-object juego/vida.js)" = df8fa506405bc3dc81712bb2eed612beb3f3ac47
+          test "$(git -C qa hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > prepare.py <<'PREPARE_PY'
+          from pathlib import Path
+          import sys,hashlib,json
+          def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          src=Path(sys.argv[1]);b=src.read_bytes();assert blob(b)=='df8fa506405bc3dc81712bb2eed612beb3f3ac47';s=b.decode()
+          a='  function plantar(p) { pp.copy(p); let n = 0; const ps = [];'
+          z="""  // Las cintas viales renderizadas cruzan límites de celdas: no plantar dentro de su huella rectangular.
+            function vialPasto32(celdas,p,radio=27) {
+              const f=[];
+              for(const c of celdas.values()) if(c.o&&c.os) for(const q of [...c.ca,...c.ve]){
+                const [x,z,X,Z,w]=q,h=w*.5,e=h*.9,dx=X-x,dz=Z-z,L=Math.hypot(dx,dz);
+                if(!(L>0&&h>0))continue;
+                const ux=dx/L,uz=dz/L,ex=Math.abs(ux)*e+Math.abs(uz)*h,ez=Math.abs(uz)*e+Math.abs(ux)*h;
+                const xmin=Math.min(x,X)-ex,xmax=Math.max(x,X)+ex,zmin=Math.min(z,Z)-ez,zmax=Math.max(z,Z)+ez;
+                if(xmin>p.x+radio||xmax<p.x-radio||zmin>p.z+radio||zmax<p.z-radio)continue;
+                f.push({x,z,ux,uz,L,h,e,xmin,xmax,zmin,zmax});
+              }
+              return (x,z)=>f.some(q=>{
+                if(x<q.xmin||x>q.xmax||z<q.zmin||z>q.zmax)return false;
+                const dx=x-q.x,dz=z-q.z,t=dx*q.ux+dz*q.uz;
+                return t>=-q.e&&t<=q.L+q.e&&Math.abs(dx*q.uz-dz*q.ux)<=q.h;
+              });
+            }
+            function plantar(p) { pp.copy(p); let n = 0, visibles32=0; const vial32=vialPasto32(real.celdas,p),ps = [];"""
+          a2='pasto.setMatrixAt(n++, D.matrix) } pasto.count = n;'
+          z2='if(!vial32(x,z))pasto.setMatrixAt(visibles32++, D.matrix);n++ } pasto.count = visibles32;'
+          assert s.count(a)==s.count(a2)==1;x=s.replace(a,z).replace(a2,z2);assert x.replace(z2,a2).replace(z,a).encode()==b
+          dst=Path(sys.argv[2]);dst.parent.mkdir(exist_ok=True,parents=True);dst.write_bytes(x.encode());print(blob(x.encode()))
+          if len(sys.argv)>3:Path(sys.argv[3]).write_text(json.dumps({'schema':'motor32.patch.exact.v1','file':'juego/vida.js','beforeBlob':blob(b),'afterBlob':blob(x.encode()),'scope':'Only grass scatter after original accepted candidate; exact loaded road and sidewalk render rectangles (including .9*half-width endpoint extension). Keep RNG count and all legal original tuft centers; no ground/road geometry or collision changes.','replacements':[{'from':a,'to':z},{'from':a2,'to':z2}]},ensure_ascii=False,indent=2)+'\n')
+          PREPARE_PY
+          cat > pasto.test.mjs <<'TEST_MJS'
+          import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+          const s=fs.readFileSync('integrado/vida.js','utf8'),a=s.indexOf('  function vialPasto32('),b=s.indexOf('  function plantar(',a);assert(a>=0&&b>a);
+          const vial=new Function(s.slice(a,b)+';return vialPasto32')();
+          const c=(ca=[],ve=[],built=true)=>({ca,ve,o:built?{}:null,os:built?{}:null}),p=(x,z)=>({x,z}),cells=(...a)=>new Map(a.map((x,i)=>[i,x]));
+          test('exact rectangle includes strip and endpoint extension, excludes park beyond edges, old cell ownership irrelevant',()=>{const f=vial(cells(c([[0,0,20,0,6]])),p(0,0));for(const [x,z] of [[0,0],[21.5,2.9],[-2.69,0],[20.1,3]])assert(f(x,z));for(const [x,z] of [[-2.71,0],[17,3.01],[22.71,0],[1,-3.1]])assert(!f(x,z))});
+          test('diagonal path and sidewalk actual widths',()=>{const f=vial(cells(c([],[[0,0,10,10,4]])),p(0,0));assert(f(6,4));assert(f(10.6,10.6));assert(!f(8,4));assert(!f(12,12))});
+          test('ignore unloaded cells and unrelated far strips',()=>{const f=vial(cells(c([[0,0,20,0,6]],[],false),c([[100,0,120,0,6]])),p(0,0));assert(!f(0,0));assert(!f(110,0))});
+          test('cross-cell owner segment with center > current planting cell',()=>{const f=vial(cells(c([[-124,0,-64,0,5]]),c([],[],true)),p(-80,0));assert(f(-65,0));assert(f(-62.1,0));assert(!f(-70,2.6))});
+          test('no grass added, accepted iteration increments independently of rendered count',()=>{const n=s.match(/if\(!vial32\(x,z\)\)pasto\.setMatrixAt\(visibles32\+\+, D\.matrix\);n\+\+ \} pasto\.count = visibles32;/g);assert.equal(n?.length,1);assert(s.includes('i < NP * 1.6 && n < NP'))});
+          TEST_MJS
+          cat > browser-pasto.cjs <<'BROWSER_CJS'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);fs.mkdirSync(out,{recursive:true});
+          const base=fs.readFileSync(path.join(root,'juego','vida.js'),'utf8'),candidate=fs.readFileSync('vida-candidato.js','utf8'),game=fs.readFileSync(path.join(root,'juego','juego.js'),'utf8');
+          const hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex'),one=(s,a,b)=>{assert.equal(s.split(a).length,2,a.slice(0,80));return s.replace(a,b)};
+          assert.equal(hash(base),'df8fa506405bc3dc81712bb2eed612beb3f3ac47');assert.equal(hash(candidate),'c33bf6dee6392ee60db3c403a38a725aad406810');assert.equal(hash(game),'0f8727b16df434c11267afb1569c98af81965c88');
+          let vida=one(candidate,'  function plantar(p) { pp.copy(p);','  function plantar(p) { const qaRows=[]; pp.copy(p);');
+          vida=one(vida,'if(!vial32(x,z))pasto.setMatrixAt(visibles32++, D.matrix);n++','const keep=!vial32(x,z);qaRows.push({x,z,keep,m:D.matrix.clone()});if(keep)pasto.setMatrixAt(visibles32++, D.matrix);n++');
+          vida=one(vida,'pasto.count = visibles32; pasto.instanceMatrix.needsUpdate = true }','pasto.count = visibles32; pasto.instanceMatrix.needsUpdate = true;window.__qaGrass32={rows:qaRows,pasto,focus:p.toArray(),toggle(on){let n=0;for(const q of qaRows)if(!on||q.keep)pasto.setMatrixAt(n++,q.m);pasto.count=n;pasto.instanceMatrix.needsUpdate=true},replant:()=>plantar(p.clone())}; }');
+          const source=one(game,'window.entrarReal = entrarReal;',`
+           window.__qaPastoFrame32=()=>{
+            if(!REAL||SUP||enEsp||!window.__qaGrass32)throw Error('actual geographic world/grass missing');
+            // Independent reference: the actual rendered Indexed BufferGeometry triangles, NOT the candidate rectangle predicate.
+            const grass=window.__qaGrass32,records=grass.rows,tiles=new Map(),B=8,regions=[];
+            const key=(x,z)=>Math.floor(x/B)+','+Math.floor(z/B);
+            real.gs.updateMatrixWorld(true);real.gs.traverseVisible(o=>{
+             if(!o.isMesh||!(o.material.map===tex('asfalto.jpg')||o.material.map===tex('vereda.jpg')))return;
+             const kind=o.material.map===tex('asfalto.jpg')?'road':'sidewalk',g=o.geometry,idx=g.index.array,positions=g.attributes.position;
+             regions.push({id:o.uuid,kind,triangles:idx.length/3,vertices:positions.count});
+             for(let i=0;i<idx.length;i+=3){
+              const a=V3().fromBufferAttribute(positions,idx[i]).applyMatrix4(o.matrixWorld),b=V3().fromBufferAttribute(positions,idx[i+1]).applyMatrix4(o.matrixWorld),c=V3().fromBufferAttribute(positions,idx[i+2]).applyMatrix4(o.matrixWorld);
+              const loX=Math.min(a.x,b.x,c.x),hiX=Math.max(a.x,b.x,c.x),loZ=Math.min(a.z,b.z,c.z),hiZ=Math.max(a.z,b.z,c.z);
+              if(loX>grass.focus[0]+27||hiX<grass.focus[0]-27||loZ>grass.focus[2]+27||hiZ<grass.focus[2]-27)continue;
+              const t={kind,a:[a.x,a.z],b:[b.x,b.z],c:[c.x,c.z]};
+              for(let X=Math.floor(loX/B);X<=Math.floor(hiX/B);X++)for(let Z=Math.floor(loZ/B);Z<=Math.floor(hiZ/B);Z++){const k=X+','+Z,v=tiles.get(k)||[];v.push(t);tiles.set(k,v)}
+             }
+            });
+            const hits=(x,z)=>{let road=false,sidewalk=false;for(const t of tiles.get(key(x,z))||[]){const [a,b,c]=[t.a,t.b,t.c],cross=(u,v)=>(v[0]-u[0])*(z-u[1])-(v[1]-u[1])*(x-u[0]),A=cross(a,b),D=cross(b,c),C=cross(c,a);if((Math.min(A,D,C)>=-1e-5||Math.max(A,D,C)<=1e-5)&&Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>1e-9){if(t.kind==='road')road=true;else sidewalk=true}}return {road,sidewalk,hit:road||sidewalk}};
+            let originalRoad=0,originalSide=0,originalAny=0,keptRoad=0,keptSide=0,falseRemoved=0,keptAny=0,good=0;
+            for(const q of records){const h=hits(q.x,q.z);if(h.road)originalRoad++;if(h.sidewalk)originalSide++;if(h.hit)originalAny++;else good++;if(q.keep){if(h.road)keptRoad++;if(h.sidewalk)keptSide++;if(h.hit)keptAny++;}else if(!h.hit)falseRemoved++;}
+            const kept=records.filter(q=>q.keep),read=new T.Matrix4();let matrixParity=grass.pasto.count===kept.length;
+            kept.forEach((q,i)=>{grass.pasto.getMatrixAt(i,read);if(read.elements.some((v,j)=>Math.abs(v-q.m.elements[j])>1e-5))matrixParity=false});
+            const counts={original:records.length,kept:kept.length,removed:records.length-kept.length,originalRoad,originalSide,originalAny,keptRoad,keptSide,keptAny,falseRemoved,good,matrixParity,regions:regions.length};
+            const roads=[...real.celdas.values()].filter(c=>c.o).flatMap(c=>c.ca),near=roads.map(r=>{const [x,z,X,Z,w]=r,dx=X-x,dz=Z-z,L=Math.hypot(dx,dz);if(L<8)return null;const t=Math.max(.1,Math.min(.9,((J.pos.x-x)*dx+(J.pos.z-z)*dz)/(L*L)));return{x:x+t*dx,z:z+t*dz,dx:dx/L,dz:dz/L,w,d:Math.hypot(x+t*dx-J.pos.x,z+t*dz-J.pos.z)}}).filter(Boolean).sort((a,b)=>a.d-b.d)[0];
+            if(!near||near.d>65)throw Error('near road not available');
+            const desc=Object.getOwnPropertyDescriptor(performance,'now'),clock=performance.now();Object.defineProperty(performance,'now',{configurable:true,value:()=>clock});
+            const cv=R.domElement,gl=R.getContext(),views=[];
+            function snap(on){grass.toggle(on);let passes=[];const render=R.render;R.render=function(s,c){const v=render.call(this,s,c);passes.push({main:s===S&&c===cam,tri:R.info.render.triangles,calls:R.info.render.calls});return v};try{dibuja();gl.finish();return {png:cv.toDataURL('image/png'),passes,err:gl.getError(),pos:cam.position.toArray(),rot:cam.quaternion.toArray(),count:grass.pasto.count}}finally{R.render=render}}
+            try{for(const advance of [0,4]){const x=near.x+near.dx*advance,z=near.z+near.dz*advance;cam.position.set(x,1.65,z);cam.fov=58;cam.up.set(0,1,0);cam.lookAt(x+near.dx*12+.12*near.w*near.dz,.8,z+near.dz*12-.12*near.w*near.dx);cam.updateProjectionMatrix();cam.updateMatrixWorld();uL_.t.value=clock/1000%1000;views.push({advance,before:snap(false),after:snap(true)})}return{counts,views,road:near,focus:grass.focus,real:REAL,geometry:regions,webgl2:R.capabilities.isWebGL2}}finally{grass.toggle(true);if(desc)Object.defineProperty(performance,'now',desc);else delete performance.now;}
+           };
+           window.entrarReal = entrarReal;`);
+          if(process.argv.includes('--prepare-only')){console.log('exact QA observer anchors validated');process.exit(0)}
+          const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});if(p===path.join(root,'juego','juego.js'))res.end(source);else if(p===path.join(root,'juego','vida.js'))res.end(vida);else fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('missing')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,b=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage']});const p=await b.newPage({viewport:{width:960,height:540},deviceScaleFactor:1,reducedMotion:'reduce'}),errors=[],net=[];
+          try{
+          const mapURL=u=>{try{const x=new URL(u);return x.protocol==='https:'&&/(^|\.)openfreemap\.org$/.test(x.hostname)}catch{return false}};
+          p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});p.on('response',r=>{if(mapURL(r.url()))net.push({path:new URL(r.url()).pathname,status:r.status()})});
+          await p.route('**/*',r=>r.request().url().startsWith(origin+'/')||mapURL(r.request().url())?r.continue():r.abort());await p.goto(origin+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+          const city=await p.evaluate(async()=>Promise.race([entrarReal(-33.4489,-70.6693,'Santiago QA'),new Promise((_,reject)=>setTimeout(()=>reject(Error('BLOQUEADO_MAPA_REAL')),90000))]));
+          assert(city?.edificios>0&&net.some(r=>r.status===200&&/\/14\/\d+\/\d+/.test(r.path)),JSON.stringify({city,net}));
+          await p.waitForFunction(()=>[...realM().celdas.values()].some(c=>c.o&&c.ca.length),null,{timeout:60000});
+          await p.evaluate(()=>{for(let i=0;i<70;i++)avanza(.05);M32.cielo.elegir('despejado');M32.cielo.ponerHora(13);for(let i=0;i<15;i++)avanza(.05);dibuja()});
+          const report=await p.evaluate(()=>window.__qaPastoFrame32());
+          for(const [i,r] of report.views.entries())for(const k of ['before','after']){const x=r[k];fs.writeFileSync(path.join(out,'santiago-'+i+'-'+k+'.png'),Buffer.from(x.png.split(',')[1],'base64'));delete x.png;}
+          const result={city,net,errors,...report,scope:'Actual Santiago loaded OSM; independent rendered triangle point containment of original accepted and kept tufts; no added points, no road geometry edit.'};fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(result,null,2));
+          const c=report.counts;
+          assert(report.real&&report.webgl2&&c.regions>0);assert(c.originalAny>0&&c.originalRoad>0,'Original on-road grass not reproduced '+JSON.stringify(c));assert(c.keptAny===0&&c.falseRemoved===0&&c.removed===c.originalAny&&c.kept===c.good&&c.kept>0&&c.matrixParity,'Exact grass filter failed '+JSON.stringify(c));
+          for(const r of report.views){assert.equal(r.before.count,c.original);assert.equal(r.after.count,c.kept);assert.deepEqual(r.before.pos,r.after.pos);assert.deepEqual(r.before.rot,r.after.rot);assert.equal(r.before.err,0);assert.equal(r.after.err,0);const a=r.before.passes.find(x=>x.main),b=r.after.passes.find(x=>x.main);assert(a&&b&&a.tri>100&&a.calls>3&&a.tri-b.tri===7*c.removed&&a.calls===b.calls,'Main geometry other than grass changed '+JSON.stringify({a,b,c}));}
+          assert.deepEqual(errors,[]);console.log('PASTO32 '+JSON.stringify({counts:c,road:report.road,city:result.city,errors}));
+          }finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          BROWSER_CJS
+          python3 prepare.py qa/juego/vida.js integrado/vida.js pasto-vial32.json
+          test "$(git hash-object integrado/vida.js)" = c33bf6dee6392ee60db3c403a38a725aad406810
+          node --input-type=module --check < integrado/vida.js
+          node --test pasto.test.mjs
+          cp integrado/vida.js vida-candidato.js
+          node --check browser-pasto.cjs
+          node browser-pasto.cjs qa pasto-artifacts --prepare-only
+          node browser-pasto.cjs qa pasto-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pasto-vial32
+          path: pasto-artifacts
+          retention-days: 1
