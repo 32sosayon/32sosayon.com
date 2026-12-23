@@ -1,0 +1,358 @@
+{
+  "schema": "motor32.coordinacion.claude.v1",
+  "actualizado_utc": "2026-12-23T06:09:00Z",
+  "rama": "coordination/live-dev",
+  "alcance": "12 commits públicos recuperados con coautoría explícita en los 3 repositorios. Las fuentes completas ya residen en cada commit original; este índice fija rutas y referencias exactas para no duplicar binarios ni copiar una revisión vieja sobre main. Atribución por etiqueta del commit, no conversación privada. Ningún acceso a trabajo no publicado.",
+  "regla": "Para una nueva entrega de Claude: registrar repo, commit exacto, rutas, pruebas realizadas y estado (candidato, validado, publicado); no copiar contenido de conversaciones, credenciales o archivos de terceros. Preservar identidad de artista. Consultar este índice y el registro común antes de integrar.",
+  "commits": [
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "sha": "47cd181b3a2e221d2d18071ea7debaa946154837",
+      "attribution": true,
+      "message": "Trucos, vuelo, nado, poderes y explosion de planetas",
+      "time": "2026-12-23T03:20:53Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/32sosayon.com/commit/47cd181b3a2e221d2d18071ea7debaa946154837"
+    },
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "sha": "e289e1a90c6127ab344326c8611742045875b4c0",
+      "attribution": true,
+      "message": "Minimapa, combo, apuntar, recarga y luces de autos corregidas",
+      "time": "2026-12-23T03:15:16Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/32sosayon.com/commit/e289e1a90c6127ab344326c8611742045875b4c0"
+    },
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "sha": "4a0abd6d7a12192de224a212037573faa9d09a49",
+      "attribution": true,
+      "message": "Dinero, armas, policia, robos, choques con deformacion, taller y autos",
+      "time": "2026-12-23T03:02:07Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/radio.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/32sosayon.com/commit/4a0abd6d7a12192de224a212037573faa9d09a49"
+    },
+    {
+      "repo": "32sosayon/32sosayon.com",
+      "sha": "ece6cf1acfd0dec44fb28a2a3ebdac41ff8e5186",
+      "attribution": true,
+      "message": "Mundo real: clima en vivo, tornado, vida, telefono, computador, radio y globo",
+      "time": "2026-12-23T02:39:32Z",
+      "files": [
+        {
+          "path": "juego/cielo.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/perro.glb"
+        },
+        {
+          "path": "juego/radio.js"
+        },
+        {
+          "path": "juego/radio/LEEME.md"
+        },
+        {
+          "path": "juego/radio/lista.json"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/t/pasto_foto.jpg"
+        },
+        {
+          "path": "juego/vida.bin"
+        },
+        {
+          "path": "juego/vida.js"
+        },
+        {
+          "path": "juego/vida.json"
+        }
+      ],
+      "url": "https://github.com/32sosayon/32sosayon.com/commit/ece6cf1acfd0dec44fb28a2a3ebdac41ff8e5186"
+    },
+    {
+      "repo": "32sosayon/27gunssosa",
+      "sha": "e9d0a0b0b81d9b80d45b9d4c67c4aa9806e839fd",
+      "attribution": true,
+      "message": "Trucos, vuelo, nado, poderes y explosion de planetas",
+      "time": "2026-12-23T03:20:48Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/27gunssosa/commit/e9d0a0b0b81d9b80d45b9d4c67c4aa9806e839fd"
+    },
+    {
+      "repo": "32sosayon/27gunssosa",
+      "sha": "8a8108d56a8d8ac365f5ca48d1a85fa109e6fd78",
+      "attribution": true,
+      "message": "Minimapa, combo, apuntar, recarga y luces de autos corregidas",
+      "time": "2026-12-23T03:15:10Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/27gunssosa/commit/8a8108d56a8d8ac365f5ca48d1a85fa109e6fd78"
+    },
+    {
+      "repo": "32sosayon/27gunssosa",
+      "sha": "350cdfd18968fe6fec4655a86a8fdc0c5f320f86",
+      "attribution": true,
+      "message": "Dinero, armas, policia, robos, choques con deformacion, taller y autos",
+      "time": "2026-12-23T03:02:02Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/27gunssosa/commit/350cdfd18968fe6fec4655a86a8fdc0c5f320f86"
+    },
+    {
+      "repo": "32sosayon/27gunssosa",
+      "sha": "02094199c1d20a5891ef079ef33d2b8a685274f2",
+      "attribution": true,
+      "message": "27 Madrugada: mundo real, clima, telefono y radio con identidad propia",
+      "time": "2026-12-23T02:52:53Z",
+      "files": [
+        {
+          "path": "juego/cielo.js"
+        },
+        {
+          "path": "juego/cosas.js"
+        },
+        {
+          "path": "juego/index.html"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/perro.glb"
+        },
+        {
+          "path": "juego/radio.js"
+        },
+        {
+          "path": "juego/radio/lista.json"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/t/pasto_foto.jpg"
+        },
+        {
+          "path": "juego/teselas.js"
+        },
+        {
+          "path": "juego/vida.bin"
+        },
+        {
+          "path": "juego/vida.js"
+        },
+        {
+          "path": "juego/vida.json"
+        }
+      ],
+      "url": "https://github.com/32sosayon/27gunssosa/commit/02094199c1d20a5891ef079ef33d2b8a685274f2"
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "sha": "7d4ccbcf6d79aa0cd61d1d4eca93de23606ed57c",
+      "attribution": true,
+      "message": "Trucos, vuelo, nado, poderes y explosion de planetas",
+      "time": "2026-12-23T03:20:51Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/lafnn509/commit/7d4ccbcf6d79aa0cd61d1d4eca93de23606ed57c"
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "sha": "588bc9980e6e13a412e25c03b8fc710dbc2fd238",
+      "attribution": true,
+      "message": "Minimapa, combo, apuntar, recarga y luces de autos corregidas",
+      "time": "2026-12-23T03:15:13Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/lafnn509/commit/588bc9980e6e13a412e25c03b8fc710dbc2fd238"
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "sha": "f3254945b8e310eb1f57244d5a47a37054190317",
+      "attribution": true,
+      "message": "Dinero, armas, policia, robos, choques con deformacion, taller y autos",
+      "time": "2026-12-23T03:02:04Z",
+      "files": [
+        {
+          "path": "juego/crimen.js"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/vida.js"
+        }
+      ],
+      "url": "https://github.com/32sosayon/lafnn509/commit/f3254945b8e310eb1f57244d5a47a37054190317"
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "sha": "a529dc2a518fd142c58bbc0086ef4448b393378a",
+      "attribution": true,
+      "message": "509 Bajo la lluvia: mundo real, clima, telefono y radio con identidad propia",
+      "time": "2026-12-23T02:52:56Z",
+      "files": [
+        {
+          "path": "juego/cielo.js"
+        },
+        {
+          "path": "juego/cosas.js"
+        },
+        {
+          "path": "juego/index.html"
+        },
+        {
+          "path": "juego/juego.js"
+        },
+        {
+          "path": "juego/perro.glb"
+        },
+        {
+          "path": "juego/radio.js"
+        },
+        {
+          "path": "juego/radio/lista.json"
+        },
+        {
+          "path": "juego/real.js"
+        },
+        {
+          "path": "juego/sistema.js"
+        },
+        {
+          "path": "juego/t/pasto_foto.jpg"
+        },
+        {
+          "path": "juego/teselas.js"
+        },
+        {
+          "path": "juego/vida.bin"
+        },
+        {
+          "path": "juego/vida.js"
+        },
+        {
+          "path": "juego/vida.json"
+        }
+      ],
+      "url": "https://github.com/32sosayon/lafnn509/commit/a529dc2a518fd142c58bbc0086ef4448b393378a"
+    }
+  ],
+  "revision_QA": "Claude revisó el QA público el 23/12 05:22 UTC; sugerencias: aislar canvas/HUD, comparar frames, errores GL/JS, respuestas locales fallidas y movimiento causal frente a inacción; restore instrumentación. Revisiones no equivalen a pruebas ejecutadas.",
+  "base_publica_verificada": {
+    "descenso": "51259165129",
+    "juego_blob": "15855fbf75c43759ddf44c45fddfb7004960bfcb",
+    "sitios": "3/3, 14 HTTP hashes",
+    "higiene": "51260786911 browser 3/3; actualización main 32 364232ed04f7113b5c06c34dc2faaf2ac4f819ac; otros candidatos no activados"
+  }
+}
