@@ -1,0 +1,247 @@
+<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sueños 32</title>
+<style>body{background:radial-gradient(ellipse at top,#263659,#090e1b 80%);color:#effaff;font:18px/1.5 system-ui;min-height:100vh;margin:0}main{max-width:460px;margin:auto;padding:3vh 6vw}small{letter-spacing:3px;color:#8beede}button{background:#233450;color:white;border:1px solid #627697;border-radius:14px;padding:14px;font:inherit;margin:4px 0;width:100%}#sleep{background:#97f6df;color:#102538}article{border-left:3px solid #86dacb;padding-left:16px;margin-top:24px}button:disabled{opacity:.45}button{padding:10px;font-size:16px}section{display:grid;grid-template-columns:1fr 1fr;gap:5px}#sleep{grid-column:span 2}#huerto{background:#142d38;border-radius:15px;padding:12px}h1,p{margin:10px 0}footer{font-size:13px;color:#a2d5db;margin:14px 0}#radio{background:linear-gradient(135deg,#442644,#152a42);padding:14px;border-radius:16px;margin-bottom:12px}#heart{display:inline-block;color:#ff879c;animation:beat 1s infinite} @keyframes beat{15%{transform:scale(1.32)}30%{transform:none}}@media(prefers-reduced-motion:reduce){#heart{animation:none}}#pulse{font-size:15px}button{touch-action:manipulation}#panel{padding:18px;background:linear-gradient(165deg,#154652,#131830);border-radius:16px}#signal{font-variant-numeric:tabular-nums}#swap,#send{background:#97f6df;color:#102538}main.remote>section,main.remote #radio,main.remote #huerto,main.remote article,main.remote #estado{display:none}button:enabled{cursor:pointer}button:enabled:active{transform:scale(.98)}
+#tune,#call:enabled{background:#ffd59b;color:#1b1930}
+#scale{display:flex;justify-content:space-between;margin:14px 0;font:16px monospace}
+#scale span{padding:9px 2px;border-top:3px solid #7696ab}
+#scale .goal{border-color:#ffd59b;color:#ffd59b}
+#scale .now{background:#97f6df;color:#102538}
+*{box-sizing:border-box}section{grid-template-columns:repeat(2,minmax(0,1fr))}
+button{overflow-wrap:anywhere}h1{font-size:clamp(26px,7vw,34px)}
+.historia{display:flex;gap:8px}.historia button{min-height:48px}</style>
+<main><small>PULSO / SUEÑOS 32 · 12</small><h1>Radio del puerto</h1><p id="estado"></p>
+<button id="swap"></button><div id="panel" hidden><small>VALE · MUELLE 03</small><p id="signal" aria-live="polite"></p><section><button id="down">− 0,1 MHz</button><button id="up">+ 0,1 MHz</button></section><div id="scale" aria-hidden="true"></div><button id="tune">Sintonizar canal</button><button id="send">Transmitir y cerrar misión</button></div><div id="radio"><span id="heart" aria-hidden="true">♥</span> <span id="pulse"></span><p id="mission" aria-live="polite"></p><button id="call"></button></div><div id="huerto"><p id="manos" aria-live="polite"></p><button id="lavar" hidden>Lavarse las manos</button><div id="stock"></div><section><button id="plant"></button><button id="cook">Cocinar y comer</button></section></div><section><button>Ayudar a un vecino</button><button>Traicionar a un amigo</button><button>Vivir un susto</button><button>Descansar junto al mar</button><button id="sleep">Dormir</button></section><div class="historia"><button id="undo" disabled>Deshacer</button><button id="redo" disabled>Rehacer</button></div><footer role="status"></footer><article aria-live="polite" id="relato"></article><details style="margin-top:24px"><summary>Transferir partida</summary>
+<p>Abre «Mostrar código» y copia el texto. En otro dispositivo, pega el código y pulsa «Restaurar».</p>
+<textarea aria-label="Código de partida" style="width:95%;height:90px" id="code"></textarea>
+<button id="export">Mostrar código</button><button id="import">Restaurar</button>
+<div role="status" id="msg"></div></details></main>
+<script>
+const escenas=[
+['El Vigía de Sal','La micro frena en una avenida sumergida. Una figura de sal golpea el vidrio desde afuera. Cada golpe apaga una luz del barrio.'],
+['La calle suspendida','El perro del pasaje corre por el cielo. Al seguirlo, cada paso enciende una ventana y se escucha una voz conocida.'],
+['Marea baja','En el muelle, una radio toca la última canción que escuchaste. Despiertas cuando vuelve la marea.']];
+function paso(s,a){
+ const cambios=[[20,-5],[-25,15],[0,35],[0,-25]];
+ if(!Number.isInteger(a)||a<0||a>4)throw RangeError();
+ if(a===4){
+ const riesgo=s.estres-.6*s.karma;
+ return {...s,dia:s.dia+1,karma:Math.trunc(s.karma*.8),estres:Math.max(0,s.estres-40),sueno:riesgo>=60?0:s.karma>=40&&riesgo<20?1:2};
+ }
+ const [k,e]=cambios[a];
+ return {...s,karma:Math.max(-100,Math.min(100,s.karma+k)),estres:Math.max(0,Math.min(100,s.estres+e))};
+}
+
+const $=q=>document.querySelector(q), key='pulso.suenos32.v12';
+let s={dia:1,karma:0,estres:0,sueno:null,planta:0,tomates:0,hambre:20,ruta:0,vale:0,dial:0,tierra:0,canal:0,listo:0};
+function valido(x){
+ return x && (x.listo===0||(x.listo===1&&x.ruta>=1&&x.ruta<=3)) && (!x.vale||(x.ruta>0&&x.ruta<4)) && [null,0,1,2].includes(x.sueno)&&Object.entries({dia:[1,1e9],karma:[-100,100],estres:[0,100],planta:[0,3],tomates:[0,999],hambre:[0,100],ruta:[0,4],vale:[0,1],tierra:[0,1],dial:[0,9],canal:[0,9]}).every(([k,[a,b]])=>Number.isInteger(x[k])&&x[k]>=a&&x[k]<=b)
+}
+let aviso='Guardado automático en este navegador';
+
+function leer(raw){
+ try{if(raw?.length>8192)return null;const x=JSON.parse(raw);if(x&&x.ruta===undefined)x.ruta=0;if(x){x.vale??=0;x.dial??=0;x.tierra??=0;x.listo??=0;x.canal??=canalDelDia(x)}return valido(x)?Object.fromEntries(Object.keys(s).map(k=>[k,x[k]])):null}catch{return null}
+}
+const copia=key+'.respaldo';
+let bloquear=false,ultima=null;
+try{
+ const raw=localStorage.getItem(key),bak=localStorage.getItem(copia);
+ ultima=raw;
+ const actual=leer(raw),anterior=leer(bak);
+ if(actual)s=actual;
+ else if(anterior){s=anterior;aviso='Se recuperó la copia de respaldo.'}
+ else if(raw!==null||bak!==null){bloquear=true;aviso='Datos dañados. Guardado pausado para protegerlos. Restaura un código válido.'}
+ else {
+ let previa;
+ for(let v=11;v>=2&&!previa;v--){
+ const k='pulso.suenos32.v'+v;
+ previa=leer(localStorage.getItem(k))||leer(localStorage.getItem(k+'.respaldo'))
+ }
+ if(previa){s=previa;aviso='Partida anterior cargada.'}
+ }
+}catch{aviso='Almacenamiento no disponible.'}
+let presente=JSON.stringify(s),exportado=null;
+const atras=[],adelante=[],limite=5;
+function controles(){
+ for(const [id,pila,nombre] of [['#undo',atras,'Deshacer'],['#redo',adelante,'Rehacer']]){
+ const boton=$(id);
+ boton.disabled=!pila.length;
+ boton.textContent=nombre+(pila.length?' · '+pila.length:'')
+ }
+}
+function recuperarHistorial(){
+ if(!ultima||ultima.length>8192||!leer(ultima))return;
+ const x=JSON.parse(ultima);
+ if(!Array.isArray(x.atras)||!Array.isArray(x.adelante)||x.atras.length+x.adelante.length>limite)return;
+ const pasos=[...x.atras,...x.adelante].map(t=>typeof t==='string'?leer(t):null);
+ if(pasos.some(t=>!t))return;
+ pasos.forEach((t,i)=>(i<x.atras.length?atras:adelante).push(JSON.stringify(t)))
+}
+recuperarHistorial();controles();
+function viajar(origen,destino){
+ if(!origen.length)return;
+ destino.push(presente);
+ s=JSON.parse(origen.pop());
+ guardar(false,false,true)
+}
+$('#undo').onclick=()=>viajar(atras,adelante);
+$('#redo').onclick=()=>viajar(adelante,atras);
+$('#code').oninput=()=>{exportado=null;$('#msg').textContent=''};
+$('#export').onclick=()=>{
+ const area=$('#code');area.value=exportado=presente;area.select();
+ $('#msg').textContent='Copia el texto seleccionado para conservar tu progreso.'
+};
+$('#import').onclick=()=>{
+ const x=leer($('#code').value);
+ if(!x){$('#msg').textContent='Código inválido. Se mantiene tu partida.';return}
+ if(!confirm('¿Reemplazar la partida actual por la del día '+x.dia+'?'))return;
+ s=x;
+ bloquear=false;guardar(false,true);$('#msg').textContent=aviso
+};
+
+function objetivo(){
+ if(s.estres>=60)return 1;
+ if(s.karma>=20||s.tomates)return 2;
+ return 3
+}
+const radio=[
+ 'La antena del cerro quedó a oscuras. Llama a Vale para coordinar el turno.',
+ 'Vale · Desde el muelle escucho dos señales superpuestas. Descansa junto al mar para distinguirlas.',
+ 'Vale · La cuadrilla lleva horas sin comer. Cosecha tomates si hace falta y entrégame uno.',
+ 'Vale · Un vecino tiene una batería de repuesto. Ayúdalo a subirla al cerro.',
+ 'La antena vuelve a encenderse. En la radio suena una canción que solo conocías de tus sueños. Duerme para abrir el siguiente turno.'
+];
+function completar(){
+ s.listo=0;s.ruta=4;s.karma=Math.min(100,s.karma+10);s.estres=Math.max(0,s.estres-15)
+}
+$('#call').onclick=()=>{if(s.vale)return;
+ if(s.listo){s.vale=1;s.dial=s.canal}
+ else if(s.ruta===1||s.ruta===3){accion(s.ruta===1?3:0);return}
+ else if(s.ruta===2&&!s.tomates){
+ if(s.planta===0||s.planta===3)$('#plant').onclick();
+ return
+ }
+ else if(!s.ruta){s.ruta=objetivo();s.canal=canalDelDia(s)}
+ else if(s.ruta===2&&!s.listo&&s.tomates>0){s.tomates--;s.listo=1}
+ else return;
+ guardar()
+};
+
+function canalDelDia(x){return (x.dia%10*3+x.ruta*2)%10}
+function frecuencia(){return s.canal}
+function activar(){return s.ruta>0&&s.ruta<4}
+$('#swap').onclick=()=>{
+ if(!s.vale&&!activar())return;
+ s.vale=1-s.vale;guardar()
+};
+for(const [id,n] of [['#down',-1],['#up',1]])$(id).onclick=()=>{
+ if(!s.vale||!activar())return;
+ s.dial=(s.dial+n+10)%10;guardar(true)
+};
+$('#send').onclick=()=>{
+ if(!s.vale||!activar()||s.dial!==frecuencia())return;
+ if(!s.listo)return;
+ completar();s.vale=0;guardar()
+};
+const marcas=Array.from({length:10},(_,i)=>{
+ const m=document.createElement('span');m.textContent=i;$('#scale').append(m);return m
+});
+$('#tune').onclick=()=>{
+ if(!s.vale||!activar())return;
+ s.dial=s.canal;guardar(true)
+};
+let dialPrevio=-1,canalPrevio=-1;
+function marcar(clase,antes,ahora){
+ if(antes===ahora)return;
+ if(antes>=0)marcas[antes].classList.toggle(clase,false);
+ marcas[ahora].classList.toggle(clase,true)
+}
+function pintarDial(){
+ marcar('goal',canalPrevio,s.canal);
+ marcar('now',dialPrevio,s.dial);
+ if(canalPrevio!==s.canal)$('#tune').textContent='Sintonizar 98,'+s.canal+' MHz';
+ canalPrevio=s.canal;dialPrevio=s.dial;
+ $('#tune').disabled=s.dial===s.canal;
+ const falta=!s.listo;
+ let signal='Día '+s.dia+' · Dial 98,'+s.dial+' MHz · Canal 98,'+frecuencia()+' MHz. '+(['','Aísla la señal de la baliza.','Confirma la entrega del huerto.','Activa la batería auxiliar a distancia.',''][s.ruta])+(falta?' Vuelve al cerro. Falta completar el encargo.':'');
+ const pasos=(s.canal-s.dial+10)%10;
+ $('#signal').textContent=signal+(pasos?' Ajusta '+(pasos<=5?'+':'−')+'0,'+Math.min(pasos,10-pasos)+' MHz.':' Señal estable.');
+ $('#send').disabled=!s.vale||!activar()||falta||s.dial!==frecuencia();
+
+
+}
+function pintar(){
+ $('main').className=s.vale?'remote':'';
+ $('#panel').hidden=!s.vale;
+ $('#swap').disabled=!s.vale&&!activar();
+ $('#swap').textContent=s.vale?'Volver al cerro':activar()?'Cambiar a Vale · Muelle':'Vale disponible durante la misión';
+ if(s.vale){pintarDial();$('footer').textContent=aviso;return}
+ const bpm=64+Math.round(.7*s.estres+.18*s.hambre);
+ $('#pulse').textContent='Pulso simulado · '+bpm+' lat/min';
+ $('#heart').style.animationDuration=60/bpm+'s';
+ $('#mission').textContent=s.listo?'Encargo listo. Puedes sintonizar aquí o ajustar el dial manualmente en el muelle.':radio[s.ruta];
+ const huerto=s.tomates?'Entregar un tomate':['Sembrar tomates','Faltan 2 noches para cosechar','Falta 1 noche para cosechar','Cosechar 3 tomates'][s.planta];
+ $('#call').textContent=s.listo?'Ir al muelle y sintonizar':['Llamar a Vale','Descansar junto al mar',huerto,'Ayudar a un vecino','Turno completado'][s.ruta];
+ $('#call').disabled=s.ruta===4||(!s.listo&&s.ruta===2&&!s.tomates&&(s.planta===1||s.planta===2));
+ $('#estado').textContent='Día '+s.dia+' · Karma '+s.karma+' · Estrés '+s.estres;
+ $('#stock').textContent='Hambre '+s.hambre+'/100 · Tomates '+s.tomates+' · '+['Tierra libre','Brote','En flor','Maduro'][s.planta];
+ $('#plant').textContent=['Sembrar','Faltan 2 noches','Falta 1 noche','Cosechar +3'][s.planta];
+ if(s.planta===3&&s.tomates>996)$('#plant').textContent='Inventario lleno';
+ $('#sleep').disabled=s.dia>=1e9;
+ $('#plant').disabled=s.planta!==0&&(s.planta!==3||s.tomates>996);
+ $('#manos').textContent=s.tierra?'Tienes tierra en las manos. Lávate antes de cocinar.':'Manos limpias';
+ $('#lavar').hidden=!s.tierra;
+ $('#cook').disabled=!!s.tierra||!s.tomates||!s.hambre;
+ $('footer').textContent=aviso;
+ $('#relato').textContent=s.sueno===null?'Siembra tomates y duerme dos noches para cosechar. Cada comida reduce el hambre en 40 y el estrés en 10. Dormir con hambre de 70 o más suma 20 de estrés antes del sueño.':'Última noche · '+['Pesadilla','Sueño vívido','Sueño tranquilo'][s.sueno]+' — '+escenas[s.sueno].join('. ');
+}
+function guardar(soloDial=false,restaurar=false,deshacer=false){
+ const datos=JSON.stringify(s);
+ if(datos===presente&&!restaurar&&!deshacer)return;
+ if(datos!==presente||deshacer){
+ if(!deshacer){
+ atras.push(presente);
+ if(atras.length>limite)atras.shift();
+ adelante.length=0
+ }
+ presente=datos;
+ controles();
+ if(exportado!==null)$('#msg').textContent=exportado===datos?'El código coincide con la partida actual.':'El código corresponde a una partida anterior. Pulsa Mostrar código para actualizarlo.'
+ }
+ if(bloquear){pintar();return}
+ try{
+ if(!restaurar&&localStorage.getItem(key)!==ultima){
+ bloquear=true;
+ aviso='Otra pestaña cambió la partida. Guardado en pausa. Exporta tu sesión antes de recargar para conservar ambas.';
+ pintar();return
+ }
+ const registro=JSON.stringify({...s,atras,adelante});
+ try{localStorage.setItem(key,registro);ultima=registro}
+ catch{localStorage.setItem(key,datos);ultima=datos}
+ aviso=ultima===registro?'Partida guardada en este navegador':'Partida guardada. Historial disponible solo en esta sesión.';
+ try{localStorage.setItem(copia,datos)}catch{aviso='Guardado principal correcto. No se pudo actualizar el respaldo.'}
+ }catch{aviso='Sin almacenamiento disponible. Solo se conserva esta sesión.'}
+ if(soloDial){pintarDial();$('footer').textContent=aviso}else pintar()
+}
+$('#plant').onclick=()=>{if(s.vale)return;
+ if(!s.planta){s.planta=1;s.tierra=1}
+ else if(s.planta===3&&s.tomates<=996){s.planta=0;s.tomates+=3;s.tierra=1}
+ guardar()
+};
+$('#lavar').onclick=()=>{if(s.vale||!s.tierra)return;s.tierra=0;guardar()};
+$('#cook').onclick=()=>{if(s.vale||s.tierra)return;
+ if(!s.tomates||!s.hambre)return;
+ s.tomates--;s.hambre=Math.max(0,s.hambre-40);s.estres=Math.max(0,s.estres-10);guardar()
+};
+document.querySelectorAll('main>section button').forEach((b,i)=>b.onclick=()=>accion(i));
+function accion(i){if(s.vale)return;
+ if(i===4){
+ if(s.dia>=1e9)return;
+ if(s.hambre>=70)s.estres=Math.min(100,s.estres+20);
+ if(s.planta)s.planta=Math.min(3,s.planta+1);
+ s.hambre=Math.min(100,s.hambre+25)
+ }
+ s=paso(s,i);
+ if((s.ruta===1&&i===3)||(s.ruta===3&&i===0))s.listo=1;
+ else if(s.ruta===4&&i===4)s.ruta=0;
+ guardar()
+}pintar()
+</script></html>
