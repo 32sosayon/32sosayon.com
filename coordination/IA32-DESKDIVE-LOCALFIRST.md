@@ -1,0 +1,13 @@
+# IA32 escritorio local + DeskDive (candidato)
+Base exacta del CLI `32sosayon/32sosayon.com`, `coordination/live-dev`, `cli/32ai.py` blob 910b6f85728b27665062ac21baab76ccb9a925ba. El nuevo archivo `deskdive_local.py` y 3 líneas del parser añaden:
+
+* `python3 cli/32ai.py escritorio estado`: comprueba archivo de usuario y `doctor --json` en el binario fijo `~/.local/bin/deskdive`. Devuelve solo resumen, no rutas/diagnósticos sensibles.
+* `python3 cli/32ai.py escritorio abrir`: exige terminal interactiva y sesión gráfica declarada; abre la interfaz local, no inicia una tarea, no registra MCP, no modifica permisos ni proveedores. El propio DeskDive conserva confirmación física. TTY es una comprobación de entorno, no autenticación de identidad o consentimiento.
+
+No hay servidor HTTP, tool de modelo, control de PC por web, URL, tokens, cambios en SSH, puertos o red. No se reenvían credenciales de variables de entorno. No usar para eludir restricciones de herramientas ni para automatizar confirmaciones. Si falta pantalla, abrir desde Aplicaciones. El control del PC o servidor remoto será un proyecto separado con autorización específica y conectores limitados; este adaptador no lo implementa.
+
+El ejecutable v0.4.2 oficial se instaló previamente y se verificó el SHA256 del archivo de distribución en la sesión disponible. El helper no vuelve a descargarlo. Verifica archivo regular, propietario y permisos, no certifica por sí solo el origen de futuros reemplazos. No instalar o actualizar binarios sin verificar descarga y autorización.
+
+Además, la revisión de nube detectó que `health` consultaba el puente y `dev` enviaba la tarea incluso sin selección explícita. Estos comandos ahora requieren `--backend colab|bridge` o `--permitir-colab` en auto; `--backend local` siempre rechaza el puente. El valor de entorno SOSAYON_BACKEND ya no selecciona nube automáticamente. El chat conserva su comportamiento local-first y el fallback voluntario con solo mensaje actual. No se utiliza una URL de repositorio ni se abre un notebook o navegador desde el CLI.
+
+Pruebas de Python: `python3 -m unittest -v test_deskdive_local.py test_cloud_opt_in.py` (16/16), con runner/execve simulados, rutas inválidas, ausencia de pantalla, solicitudes remotas interceptadas y parser original, no prueba gráfica. Cambios para rama de trabajo, no desplegados en Acer ni web. Para integrar al checkout validado, conservar `cli/32ai.py` original, añadir `cli/deskdive_local.py` y aplicar diff exacto tras confirmar blob base. El estado del perfil nuevo Acer no permite instalación automática; no duplicar servicios.
