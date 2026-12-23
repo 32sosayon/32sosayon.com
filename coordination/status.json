@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:11:53.912Z",
+  "updated_at": "2026-12-23T04:12:19.335Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -149,8 +149,9 @@
       "agent": "chatgpt",
       "area": "web",
       "task": "Señal 27 · carrera Shift, postura C y reflejo de luminarias",
-      "state": "in_progress",
-      "updated_at": "2026-12-23T04:11:53.912Z"
+      "state": "done",
+      "updated_at": "2026-12-23T04:12:19.335Z",
+      "evidence": "e076d25b338da34fe88f74a99bd7d47c2103a8ad · Node OK, pendiente WebGL y móvil"
     }
   ],
   "next": [
