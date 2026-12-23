@@ -73,7 +73,7 @@ jobs:
           s=s.replace(anchor,'#nav:not([hidden]){background:rgba(4,8,7,.88);color:#f3f7e4}'+anchor)
           dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(s.encode('utf8'))
           PY_PATCH
-          for n in 32 27 509; do python contraste.py qa/$n/juego/index.html candidatos/$n.html; done
+          for n in 32 27 509; do python3 contraste.py qa/$n/juego/index.html candidatos/$n.html; done
           test "$(git hash-object candidatos/32.html)" = c9e7edc95f47b47f0d644ef38ca12738ae693982
           test "$(git hash-object candidatos/27.html)" = 9d7ce766598c3d59e5aee2b6ad2ce2eb322527a2
           test "$(git hash-object candidatos/509.html)" = d9e38a0c3c24d20e4352b642ec9ba80dfaec11be
