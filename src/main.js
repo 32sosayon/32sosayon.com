@@ -67,13 +67,16 @@ function installIA32(w) {
   function run(){
     const t=input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     const k=/civiliza|ciudad|imperio/.test(t)?'civilización':/flota|nave/.test(t)?'flota':/portal/.test(t)?'portal':/auto|ferrari|deportivo/.test(t)?'deportivo':null
-    if(!k){out.value='Orden desconocida. Usa ciudad, flota, portal o auto.';return}
+    if(!k){document.dispatchEvent(new CustomEvent('ia32-talk',{detail:input.value}));return}
     kind=k
-    hue=/roj/.test(t)?355:/verde/.test(t)?145:/violeta/.test(t)?280:k==='deportivo'?355:185
+    hue=/amarill/.test(t)?51:/roj/.test(t)?355:/verde/.test(t)?145:/violeta/.test(t)?280:k==='deportivo'?355:185
     seed=Array.from(t).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,32)
     origin=Array.from(w.pos);paused=false;pause.textContent='Pausa'
     generate(0);out.value='Vista procedural · '+kind
   }
+  document.addEventListener('ia32-command',e=>{input.value=e.detail;run()})
+  document.addEventListener('ia32-track',()=>{if(!isPlaying)startBtn.click();else audio.startTrack()})
+  root.querySelector('summary').textContent='Mundo'
   root.querySelector('form').onsubmit=e=>{e.preventDefault();run()}
   mic.onclick=()=>{
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
