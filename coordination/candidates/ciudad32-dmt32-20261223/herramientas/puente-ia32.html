@@ -1,0 +1,79 @@
+<script>/* IA32 · puente, lado de la app (Ciudad 32 o Chat 32). Script clásico, sin imports ni red:
+   se puede pegar en línea (con su hash en la CSP). Aplica la orden que dejó el panel IA32
+   al abrirse la página, o al instante si la página ya estaba abierta en otra pestaña.
+   Solo acepta valores de una lista corta; no ejecuta nada que venga en la orden. */
+(function () {
+  'use strict';
+  var CLAVE = 'ia32.puente.v1', CANAL = 'ia32-puente', VIGENCIA = 120000;
+  var destino = /^\/jugar(\/|$)/.test(location.pathname) ? 'juego' : /^\/chat(\/|$)/.test(location.pathname) ? 'chat' : null;
+  if (!destino) return;
+
+  function validar(o) {
+    if (!o || typeof o !== 'object') return null;
+    if (destino === 'juego') {
+      var r = {}, n = 0;
+      if (o.modo === '3d' || o.modo === '4d') { r.modo = o.modo; n++; }
+      if (typeof o.hora === 'number' && o.hora % 1 === 0 && o.hora >= 0 && o.hora < 1440) { r.hora = o.hora; n++; }
+      if (['auto', 'baja', 'media', 'alta'].indexOf(o.calidad) >= 0) { r.calidad = o.calidad; n++; }
+      return n ? r : null;
+    }
+    return typeof o.pregunta === 'string' && o.pregunta.trim() && o.pregunta.length <= 400 ? { pregunta: o.pregunta.trim() } : null;
+  }
+  function poner(el, valor) {
+    if (!el) return false;
+    el.value = String(valor);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  // Calidad: el juego no tiene selector, solo el botón #modo que alterna ligero/detalle.
+  // Se pulsa solo si hace falta. El estado sale del lienzo (data-calidad32) o del texto del botón.
+  function bajaAhora(b) {
+    var c = document.querySelector('canvas[data-calidad32]');
+    return c ? c.getAttribute('data-calidad32') === 'baja' : /ligero/i.test(b.textContent || '');
+  }
+  function calidad(q) {
+    var b = document.getElementById('modo');
+    if (!b || q === 'auto') return false;
+    var quiereBaja = q === 'baja';
+    if (bajaAhora(b) !== quiereBaja) b.click();
+    return true;
+  }
+  function aplicar(o) {
+    var hecho = false;
+    if (destino === 'juego') {
+      var modo = document.getElementById('dim-modo32'), hora = document.getElementById('dim-hora32');
+      // La hora solo se ve en la vista 4D: si viene sola y estamos en 3D, se pasa a 4D primero.
+      var vista = o.modo || (o.hora != null && modo && modo.value === '3d' ? '4d' : null);
+      if (vista) hecho = poner(modo, vista) || hecho;
+      if (o.hora != null) { if (hora) hora.disabled = false; hecho = poner(hora, o.hora) || hecho; }
+      if (o.calidad) hecho = calidad(o.calidad) || hecho;
+    } else {
+      var txt = document.getElementById('entrada'), form = document.getElementById('form');
+      if (txt && form) { poner(txt, o.pregunta); form.requestSubmit ? form.requestSubmit() : form.submit(); hecho = true; }
+    }
+    return hecho;
+  }
+  function pendiente() {
+    var p; try { p = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { return; }
+    if (!p || p.destino !== destino) return;
+    try { localStorage.removeItem(CLAVE); } catch (e) {}
+    var edad = Date.now() - p.t, o = validar(p.orden);
+    if (o && edad >= 0 && edad < VIGENCIA) aplicar(o);
+  }
+  function iniciar() {
+    pendiente();
+    if (typeof BroadcastChannel !== 'function') return;
+    var canal = new BroadcastChannel(CANAL);
+    canal.onmessage = function (e) {
+      var d = e.data;
+      if (!d || d.tipo !== 'orden' || d.destino !== destino || document.hidden && destino === 'chat') return;
+      var o = validar(d.orden);
+      if (o && aplicar(o)) canal.postMessage({ tipo: 'tomada', id: d.id });
+    };
+  }
+  // El juego conecta sus controles en su propio script: se espera a que la página termine de cargar.
+  if (document.readyState === 'complete') iniciar();
+  else addEventListener('load', iniciar, { once: true });
+})();
+</script>

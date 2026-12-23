@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as T from 'three'; import { crearRayos32 } from './rayos32.mjs'
+try{
+const Q=new URLSearchParams(location.search),W=960,H=540,con=Q.get('rayos')!=='0';
+const R=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R.setSize(W,H);document.body.append(R.domElement);R.autoClear=false
+const S=new T.Scene();S.background=new T.Color(.55,.62,.75);S.fog=new T.FogExp2(new T.Color(.55,.6,.7),.006)
+const cam=new T.PerspectiveCamera(58,W/H,.08,260);cam.position.set(0,1.7,40);cam.lookAt(0,6,-40)
+S.add(new T.HemisphereLight(0xbfd0ff,0x403020,1.2));const sol=new T.DirectionalLight(0xffe2b0,2.5);sol.position.set(4,10,-60);S.add(sol)
+const suelo=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshStandardMaterial({color:0x555048,roughness:.9}));suelo.rotation.x=-Math.PI/2;S.add(suelo)
+const mm=new T.MeshStandardMaterial({color:0x9a8f80,roughness:.85});for(let i=0;i<30;i++){const l=i%2?1:-1,h=10+(i*37)%30;const b=new T.Mesh(new T.BoxGeometry(12,h,10),mm);b.position.set(l*14,h/2,30-Math.floor(i/2)*14);S.add(b)}
+const op={type:T.HalfFloatType,depthBuffer:true,stencilBuffer:true,samples:4};const rt=new T.WebGLRenderTarget(W,H,{...op,depthTexture:new T.DepthTexture(W,H,T.UnsignedInt248Type,undefined,undefined,undefined,undefined,undefined,undefined,T.DepthStencilFormat)})
+const pant=new T.Mesh(new T.PlaneGeometry(2,2)),oc=new T.OrthographicCamera(-1,1,1,-1,0,1),ps=new T.Scene();pant.frustumCulled=false;ps.add(pant)
+const pase=(m,d)=>{pant.material=m;R.setRenderTarget(d);R.render(ps,oc)}
+const ray=crearRayos32(T);ray.talla(W,H)
+const fin=new T.ShaderMaterial({uniforms:{t:{value:rt.texture},tR:{value:ray.rt.texture},rk:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t,tR;uniform float rk;varying vec2 v;vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}void main(){vec3 c=texture2D(t,v).rgb+texture2D(tR,v).rgb*rk;c=aces(c);gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}',depthTest:false,depthWrite:false})
+const L=sol.position.clone().normalize(),so=new T.Vector3(1.9,1.6,1.2)
+R.setRenderTarget(rt);R.clear();R.render(S,cam);const k=con?ray.paso(pase,rt.texture,rt.depthTexture,cam,L,so):0;fin.uniforms.rk.value=k;pase(fin,null)
+document.title='listo rayos='+k.toFixed(2)+' gl='+R.getContext().getError()
+}catch(e){document.title='error '+e.message}
+</script>

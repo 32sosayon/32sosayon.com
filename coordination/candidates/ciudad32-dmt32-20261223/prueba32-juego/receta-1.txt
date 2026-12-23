@@ -1,0 +1,292 @@
+@@32 CAMBIO
+const sun=new T.DirectionalLight(0xffe0af,2.3);sun.position.set(-50,65,-30);scene.add(sun);
+
+@@32 NUEVO
+const sun=new T.DirectionalLight(0xffe0af,2.3);sun.position.set(-50,65,-30);scene.add(sun);
+// Realismo 32: luz de entorno (IBL). Los materiales PBR reflejan cielo y suelo en vez de verse planos.
+const hemi32=scene.children.find(o=>o.isHemisphereLight),INTENSIDAD_ENTORNO32=.6;
+let pmrem32=null,entornoRT32=null,entornoRaf32=0,entornoArgs32=null,nieblaPanorama32=null;
+// Niebla del mismo color que el horizonte del panorama: el fondo y la ciudad se funden sin corte.
+function horizonte32(tex){try{const im=tex.image,c=document.createElement('canvas');c.width=64;c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,64,32);const d=x.getImageData(0,14,64,4).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}const n=d.length/4;return new T.Color().setRGB(r/n/255,g/n/255,b/n/255,T.SRGBColorSpace);}catch{return null;}}
+function luzEntorno32(mapa,color,factor=1){
+ if(!renovado)return;
+ if(!pmrem32)pmrem32=new T.PMREMGenerator(gl);
+ const s=new T.Scene(),g=new T.SphereGeometry(50,48,24);let m;
+ if(mapa){m=new T.MeshBasicMaterial({map:mapa,side:T.BackSide});}
+ else{
+  const p=g.attributes.position,c=[],alto=new T.Color(color??0xdfe9f2),hor=new T.Color(0xc6b39a),suelo=new T.Color(0x6f6456),t=new T.Color();
+  if(color)hor.copy(color).lerp(suelo,.25);
+  for(let i=0;i<p.count;i++){const y=p.getY(i)/50;if(y>=0)t.copy(hor).lerp(alto,Math.pow(y,.6));else t.copy(hor).lerp(suelo,Math.min(1,-y*3));c.push(t.r,t.g,t.b);}
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));m=new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide});
+ }
+ m.color.setScalar(INTENSIDAD_ENTORNO32*factor);
+ const malla=new T.Mesh(g,m);if(mapa)malla.scale.x=-1;s.add(malla);
+ const rt=pmrem32.fromScene(s,0,.1,100);
+ if(entornoRT32)entornoRT32.dispose();entornoRT32=rt;scene.environment=rt.texture;
+ g.dispose();m.dispose();canvas.dataset.entorno32=mapa?'panorama':'cielo';
+}
+function entornoPendiente32(mapa,color,factor){
+ entornoArgs32=[mapa,color,factor];
+ if(!entornoRaf32)entornoRaf32=requestAnimationFrame(()=>{entornoRaf32=0;luzEntorno32(...entornoArgs32);});
+}
+if(renovado){luzEntorno32(null,null,1);hemi32.intensity*=.55;}
+// Ruido suave compartido (sin texturas): variación de color y manchas de lluvia en fachadas, nubes.
+const RUIDO32='float h32(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat vn32(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h32(i),h32(i+vec2(1.0,0.0)),f.x),mix(h32(i+vec2(0.0,1.0)),h32(i+vec2(1.0)),f.x),f.y);}\n';
+// Sombra de contacto: oscurece el primer par de metros de cada muro, donde la luz real llega menos.
+const conAo32=new WeakSet();
+function aoBase32(m){
+ if(!m||conAo32.has(m))return;conAo32.add(m);
+ const antes=m.onBeforeCompile,llave=m.customProgramCacheKey;
+ m.onBeforeCompile=function(sh,r){
+  antes.call(this,sh,r);
+  if(!sh.vertexShader.includes('#include <begin_vertex>')||!sh.fragmentShader.includes('#include <color_fragment>'))return;
+  sh.vertexShader='varying float vAlto32;\nvarying vec3 vMundo32;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec4 aoP32=vec4(transformed,1.0);\n #ifdef USE_INSTANCING\n aoP32=instanceMatrix*aoP32;\n #endif\n vec4 aoW32=modelMatrix*aoP32;vAlto32=aoW32.y;vMundo32=aoW32.xyz;');
+  sh.fragmentShader='varying float vAlto32;\nvarying vec3 vMundo32;\n'+RUIDO32+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(0.58,1.0,smoothstep(0.0,2.6,vAlto32));\n float g32=vn32(vMundo32.xz*.045);\n diffuseColor.rgb*=(0.9+0.2*g32)*mix(vec3(0.97,1.0,1.03),vec3(1.03,1.0,0.95),g32);\n float s32=vn32(vec2((vMundo32.x+vMundo32.z)*1.7,vMundo32.y*.12));\n diffuseColor.rgb*=1.0-0.11*smoothstep(0.55,1.0,s32);');
+ };
+ m.customProgramCacheKey=function(){return llave.call(this)+'|ao32b';};
+ m.needsUpdate=true;
+}
+// Viñeta suave sobre la imagen (CSS: no cuesta nada a la tarjeta gráfica).
+let vineta32=null;
+if(renovado&&canvas.parentElement){const v=vineta32=document.createElement('div');v.setAttribute('aria-hidden','true');
+ Object.assign(v.style,{position:'absolute',inset:'0',pointerEvents:'none',background:'radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(10,8,6,.30) 100%)'});
+ if(getComputedStyle(canvas.parentElement).position==='static')canvas.parentElement.style.position='relative';
+ canvas.parentElement.appendChild(v);canvas.dataset.vineta32='si';}
+// Modo foto (tecla P; Esc para salir): oculta toda la interfaz y deja solo la imagen. No cambia el juego.
+if(renovado){
+ let foto32=null;
+ const alternarFoto32=()=>{
+  if(foto32){for(const [el,v] of foto32)el.style.visibility=v;foto32=null;canvas.dataset.foto32='';return;}
+  foto32=[];const cadena=new Set();for(let e=canvas;e;e=e.parentElement)cadena.add(e);
+  for(const e of cadena){const padre=e.parentElement;if(!padre)continue;
+   for(const h of padre.children)if(!cadena.has(h)&&h!==vineta32&&!/^(SCRIPT|TEMPLATE|STYLE|LINK|META)$/.test(h.tagName)){foto32.push([h,h.style.visibility]);h.style.visibility='hidden';}}
+  canvas.dataset.foto32='si';
+  canvas.addEventListener?.('pointerup',()=>{if(foto32)alternarFoto32();},{once:true});
+ };
+ // Botón «Foto» junto al de calidad, para celular. En modo foto, tocar la imagen vuelve a mostrar todo.
+ const modoBtn32=document.getElementById('modo');
+ if(modoBtn32&&typeof modoBtn32.after==='function'){const b=document.createElement('button');b.type='button';b.id='foto32';b.textContent='Foto';b.title='Modo foto (P)';b.onclick=e=>{e.stopPropagation?.();setTimeout(alternarFoto32,0);};modoBtn32.after(b);}
+ addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!(e.code==='KeyP'||e.code==='Escape'&&foto32))return;
+  if(e.target instanceof Element&&e.target.closest('input,select,textarea,[contenteditable]:not([contenteditable=false])'))return;
+  alternarFoto32();
+ });
+}
+// Nubes: un plano lejano que sigue a la cámara; ruido suave que se mueve con el viento y toma el color del sol (rojizo al amanecer y atardecer).
+if(renovado){
+ const u={uT:{value:0},uSol:{value:new T.Color()},uCielo:{value:new T.Color()},uA:{value:1}};
+ const nm=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,
+  vertexShader:'varying vec3 vW32;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW32=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z=gl_Position.w*0.99995;}',
+  fragmentShader:'uniform float uT,uA;uniform vec3 uSol,uCielo;varying vec3 vW32;\n'+RUIDO32+'void main(){vec2 p=vW32.xz*.0024+vec2(uT*.004,uT*.0015);float n=.5*vn32(p)+.3*vn32(p*2.03+7.1)+.2*vn32(p*4.01+3.7);float c=smoothstep(.46,.78,n);float d=length(vW32.xz-cameraPosition.xz);float a=c*(1.0-smoothstep(900.0,2700.0,d))*uA*.85;if(a<.004)discard;vec3 col=uCielo*.62+uSol*(.45+.55*smoothstep(.5,.9,n));col=mix(col,uCielo,smoothstep(250.0,2400.0,d)*.7);gl_FragColor=vec4(pow(max(col,0.0),vec3(1.0/2.2)),a);}'});
+ const nubes32=new T.Mesh(new T.PlaneGeometry(6000,6000),nm);nubes32.name='Nubes 32';
+ nubes32.rotation.x=-Math.PI/2;nubes32.frustumCulled=false;nubes32.renderOrder=-2;
+ nubes32.onBeforeRender=(r,s,cam)=>{
+  nubes32.position.set(cam.position.x,170,cam.position.z);nubes32.updateMatrixWorld();
+  let pano=false;try{pano=!!panorama32&&s.background===panorama32;}catch{}
+  u.uA.value=pano?0:1;u.uT.value=performance.now()/1000;
+  u.uSol.value.copy(sun.color).multiplyScalar(.06+.5*Math.min(1,sun.intensity/2.3));
+  if(s.fog)u.uCielo.value.copy(s.fog.color);
+ };
+ scene.add(nubes32);canvas.dataset.nubes32='si';
+ // Calidad baja (botón o automática): sin nubes y sombra más chica, lo que más cuesta en celulares.
+ canvas.addEventListener?.('calidad32',()=>{
+  const baja=canvas.dataset.calidad32==='baja';nubes32.visible=!baja;
+  const lado=baja?768:(matchMedia('(pointer:fine)').matches?2048:1024);
+  if(sun.shadow.mapSize.x!==lado){sun.shadow.mapSize.set(lado,lado);sun.shadow.map?.dispose();sun.shadow.map=null;if(gl.shadowMap)gl.shadowMap.needsUpdate=true;}
+ });
+}
+// Medidor de cuadros por segundo: siempre en data-fps32; visible en pantalla con ?fps=1 en la dirección.
+if(renovado){
+ let n32=0,t32=performance.now(),caja32=null;
+ if(new URLSearchParams(location.search).has('fps')&&canvas.parentElement){caja32=document.createElement('div');Object.assign(caja32.style,{position:'absolute',left:'8px',top:'8px',padding:'2px 6px',font:'12px monospace',color:'#fff',background:'rgba(0,0,0,.55)',borderRadius:'4px',pointerEvents:'none',zIndex:'9'});canvas.parentElement.appendChild(caja32);}
+ const medir32=t=>{n32++;if(t-t32>=1000){const f=Math.round(n32*1000/(t-t32));canvas.dataset.fps32=String(f);const d32=gl.info&&gl.info.render?gl.info.render.calls:0;canvas.dataset.dibujos32=String(d32);if(caja32)caja32.textContent=f+' cps · '+d32+' dibujos · calidad '+(canvas.dataset.calidad32||'?');n32=0;t32=t;}requestAnimationFrame(medir32);};
+ requestAnimationFrame(medir32);
+}
+
+@@32 CAMBIO
+if(selector&&selector.value==='3d')scene.background=panorama32;
+
+@@32 NUEVO
+if(selector&&selector.value==='3d')scene.background=panorama32;
+ nieblaPanorama32=horizonte32(textura);
+ if(!selector||selector.value==='3d'){entornoPendiente32(panorama32);if(nieblaPanorama32)scene.fog.color.copy(nieblaPanorama32);}
+
+@@32 CAMBIO
+scene.background=panorama32||base.fondo;scene.fog.color.copy(base.niebla);
+@@32 NUEVO
+scene.background=panorama32||base.fondo;scene.fog.color.copy(nieblaPanorama32||base.niebla);
+@@32 CAMBIO
+hemi.intensity=base.hemi;hemi.color.copy(base.hemColor);hemi.groundColor.copy(base.ground);
+   canvas.dataset.variante='';
+@@32 NUEVO
+hemi.intensity=base.hemi;hemi.color.copy(base.hemColor);hemi.groundColor.copy(base.ground);
+   if(panorama32)entornoPendiente32(panorama32);else entornoPendiente32(null,null,1);
+   canvas.dataset.variante='';
+@@32 CAMBIO
+  hemi.groundColor.copy(base.ground);
+  canvas.dataset.variante=m==='5d'
+@@32 NUEVO
+  hemi.groundColor.copy(base.ground);
+  entornoPendiente32(null,cielo,.2+.8*mezcla);
+  canvas.dataset.variante=m==='5d'
+@@32 CAMBIO
+alVidrio.roughness=.85;alVidrio.roughnessMap=relieve;
+@@32 NUEVO
+alVidrio.roughness=renovado?.45:.85;alVidrio.envMapIntensity=renovado?1.3:1;alVidrio.roughnessMap=relieve;
+@@32 CAMBIO
+const luzVidrio32={value:1};
+@@32 NUEVO
+const luzVidrio32={value:1},nocheVidrio32={value:0};
+@@32 CAMBIO
+shader.uniforms.luzVidrio32=luzVidrio32;
+@@32 NUEVO
+shader.uniforms.luzVidrio32=luzVidrio32;shader.uniforms.nocheVidrio32=nocheVidrio32;
+@@32 CAMBIO
+shader.fragmentShader=`uniform float luzVidrio32;
+
+@@32 NUEVO
+shader.fragmentShader=`uniform float luzVidrio32;
+uniform float nocheVidrio32;
+
+@@32 CAMBIO
+totalEmissiveRadiance*=mix(0.16,1.0,luzVidrio32)*(0.54+2.2*fresnelVidrio32);
+
+@@32 NUEVO
+totalEmissiveRadiance*=mix(0.16,1.0,luzVidrio32)*(0.54+2.2*fresnelVidrio32);
+      float panoVidrio32=step(0.58,fract(sin(dot(floor(vEmissiveMapUv*vec2(7.0,11.0)),vec2(12.9898,78.233)))*43758.5453));
+      totalEmissiveRadiance+=vec3(1.0,0.74,0.46)*nocheVidrio32*panoVidrio32*(1.0-fresnelVidrio32)*0.85;
+
+@@32 CAMBIO
+alVidrio.customProgramCacheKey=()=> 'qfront-vidrio-optico-v1';
+@@32 NUEVO
+alVidrio.customProgramCacheKey=()=> 'qfront-vidrio-optico-v2';
+@@32 CAMBIO
+luzVidrio32.value=Math.max(0,Math.min(1,sun.intensity/2.3));
+@@32 NUEVO
+luzVidrio32.value=Math.max(0,Math.min(1,sun.intensity/2.3));nocheVidrio32.value=renovado?Math.max(0,Math.min(1,1-sun.intensity/1.2)):0;
+@@32 CAMBIO
+function resize(){const scale=tv?
+@@32 NUEVO
+function resize(){if(canvas.dataset.calidad32!==(tv?'baja':'alta')){canvas.dataset.calidad32=tv?'baja':'alta';canvas.dispatchEvent?.(new Event('calidad32'));}const scale=tv?
+@@32 CAMBIO
+let limite32=384000,lentas32=0;
+@@32 NUEVO
+let limite32=384000,lentas32=0,lentasAlto32=0,cuadrosAlto32=0,calidadManual32=false;
+@@32 CAMBIO
+$('#modo').onclick=()=>{tv=!tv;
+@@32 NUEVO
+$('#modo').onclick=()=>{calidadManual32=true;tv=!tv;
+@@32 CAMBIO
+ if(tv&&last&&now-last<500&&limite32>259200){
+
+@@32 NUEVO
+ if(!tv&&!calidadManual32&&last&&now-last<500&&++cuadrosAlto32>240){
+  lentasAlto32=now-last>34?lentasAlto32+1:Math.max(0,lentasAlto32-1);
+  if(lentasAlto32>=40){tv=true;calidadManual32=true;$('#modo').textContent='TV ligero';$('#modo').setAttribute('aria-pressed','true');canvas.dataset.calidadAuto32='tv';resize();}
+ }
+ if(tv&&last&&now-last<500&&limite32>259200){
+
+@@32 CAMBIO
+calle32.receiveShadow=tierra.receiveShadow=true;scene.add(calle32);
+
+@@32 NUEVO
+calle32.receiveShadow=tierra.receiveShadow=true;scene.add(calle32);
+// Realismo 32 · faroles y charcos baratos (sin luces reales: 5 dibujos por sector, no uno por farol).
+// adornar32(lista) sirve para el sector inicial y para cada sector vecino que se carga después.
+const adornar32=(()=>{
+ if(!renovado)return ()=>null;
+ const azar32=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+ const brillo32=document.createElement('canvas');brillo32.width=brillo32.height=64;{
+  const g=brillo32.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);}
+ const texBrillo32=new T.CanvasTexture(brillo32);texBrillo32.colorSpace=T.SRGBColorSpace;
+ // Materiales y formas compartidos: un sector nuevo no compila shaders otra vez.
+ const matPoste=new T.MeshStandardMaterial({color:0x34383c,metalness:.7,roughness:.45}),
+  matCabeza=new T.MeshStandardMaterial({color:0x2a2c2e,emissive:0xffc27a,emissiveIntensity:.05,roughness:.6}),
+  matHalo=new T.PointsMaterial({map:texBrillo32,color:0xffb768,size:2.6,sizeAttenuation:true,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:true}),
+  matPiso=new T.MeshBasicMaterial({map:texBrillo32,color:0xffa75a,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-4}),
+  matCharco=new T.MeshStandardMaterial({color:0x15191d,roughness:.05,metalness:0,envMapIntensity:1.8,polygonOffset:true,polygonOffsetFactor:-2});
+ const geoPoste=new T.CylinderGeometry(.06,.09,5.4,6),geoCabeza=new T.BoxGeometry(.28,.12,.62),geoPiso=new T.PlaneGeometry(9,9).rotateX(-Math.PI/2),geoCharco=new T.CircleGeometry(1,24).rotateX(-Math.PI/2);
+ // Árboles de vereda: tronco y copa instanciados (2 dibujos por sector), con tono y tamaño variados.
+ const matTronco=new T.MeshStandardMaterial({color:0x4a3a2c,roughness:.95}),matCopa=new T.MeshStandardMaterial({color:0xffffff,roughness:.88,flatShading:true});
+ const geoTronco=new T.CylinderGeometry(.11,.17,2.8,5),geoCopa=new T.IcosahedronGeometry(1.55,1);
+ const verdes32=[0x4f6b3a,0x5d7a40,0x3f5d33,0x6b7d45,0x56703f].map(c=>new T.Color(c));
+ const compartidas=new Set([geoPoste,geoCabeza,geoPiso,geoCharco,geoTronco,geoCopa]);
+ let nocheAnterior=-1;
+ const actualizarNoche32=()=>{const k=Math.max(0,Math.min(1,1-sun.intensity/1.2));if(Math.abs(k-nocheAnterior)<.004)return;nocheAnterior=k;
+  matCabeza.emissiveIntensity=.05+3.2*k;matHalo.opacity=k;matPiso.opacity=.42*k;matHalo.visible=matPiso.visible=k>.04;};
+ const m4=new T.Matrix4(),q4=new T.Quaternion(),e4=new T.Euler(),v4=new T.Vector3(),s4=new T.Vector3();
+ let semilla=0;
+ const fn=lista=>{
+  const faroles32=[],charcos32=[],arboles32=[];let paso32=0,pasoA32=0;
+  for(const c of lista){
+   const dx=(c.b[0]-c.a[0])/c.d,dz=(c.b[1]-c.a[1])/c.d,nx=-dz,nz=dx;
+   if(c.w>=6)for(let t=8;t<c.d&&faroles32.length<360;t+=28){const lado=(paso32++%2)?1:-1,o=c.w/2+1.1;faroles32.push([c.a[0]+dx*t+nx*o*lado,c.a[1]+dz*t+nz*o*lado,lado,dx,dz]);}
+   if(c.w>=5)for(let t=22;t<c.d-4&&arboles32.length<400;t+=28){const lado=(pasoA32++%2)?-1:1,o=c.w/2+1.7,k=semilla+arboles32.length*13+t;arboles32.push([c.a[0]+dx*t+nx*o*lado,c.a[1]+dz*t+nz*o*lado,.8+azar32(k)*.45,azar32(k+5)]);}
+   if(c.w>=4)for(let t=6;t<c.d&&charcos32.length<160;t+=40){const k=semilla+charcos32.length*7+faroles32.length+t;if(azar32(k)<.35){const lat=(azar32(k+1)-.5)*c.w*.6;charcos32.push([c.a[0]+dx*t+nx*lat,c.a[1]+dz*t+nz*lat,Math.atan2(dx,dz),.9+azar32(k+2)*1.8,.5+azar32(k+3)*.7]);}}
+  }
+  semilla+=997;
+  if(!faroles32.length&&!charcos32.length&&!arboles32.length)return null;
+  const grupo=new T.Group();grupo.name='adorno32';
+  if(faroles32.length){
+   const n=faroles32.length,poste=new T.InstancedMesh(geoPoste,matPoste,n),cabeza=new T.InstancedMesh(geoCabeza,matCabeza,n),piso=new T.InstancedMesh(geoPiso,matPiso,n),pos=new Float32Array(n*3);
+   faroles32.forEach(([px,pz,lado,dx,dz],i)=>{
+    m4.makeTranslation(px,2.7,pz);poste.setMatrixAt(i,m4);
+    const hx=px+dz*lado*.45,hz=pz-dx*lado*.45;
+    m4.compose(v4.set(hx,5.35,hz),q4.setFromEuler(e4.set(0,Math.atan2(-dz,dx),0)),s4.set(1,1,1));cabeza.setMatrixAt(i,m4);
+    m4.makeTranslation(hx,.07,hz);piso.setMatrixAt(i,m4);
+    pos.set([hx,5.22,hz],i*3);
+   });
+   const halo=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pos,3)),matHalo);
+   for(const o of [poste,cabeza,piso]){o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere?.();}
+   halo.geometry.computeBoundingSphere();piso.renderOrder=halo.renderOrder=2;
+   poste.onBeforeRender=actualizarNoche32;
+   grupo.add(poste,cabeza,halo,piso);grupo.userData.faroles=n;
+  }
+  if(charcos32.length){
+   const ch=new T.InstancedMesh(geoCharco,matCharco,charcos32.length);
+   charcos32.forEach(([px,pz,ang,a,b],i)=>{m4.compose(v4.set(px,.055,pz),q4.setFromEuler(e4.set(0,ang,0)),s4.set(b,1,a));ch.setMatrixAt(i,m4);});
+   ch.instanceMatrix.needsUpdate=true;ch.computeBoundingSphere?.();ch.receiveShadow=true;grupo.add(ch);grupo.userData.charcos=charcos32.length;
+  }
+  if(arboles32.length){
+   const n=arboles32.length,tronco=new T.InstancedMesh(geoTronco,matTronco,n),copa=new T.InstancedMesh(geoCopa,matCopa,n);
+   arboles32.forEach(([px,pz,e,r],i)=>{
+    m4.compose(v4.set(px,1.4*e,pz),q4.identity(),s4.set(e,e,e));tronco.setMatrixAt(i,m4);
+    m4.compose(v4.set(px,(2.8+1.1)*e,pz),q4.setFromEuler(e4.set(0,r*6.28,0)),s4.set(e*(1+.25*r),e*(.9+.3*(1-r)),e*(1.1-.2*r)));copa.setMatrixAt(i,m4);
+    copa.setColorAt(i,verdes32[Math.floor(r*verdes32.length)%verdes32.length]);
+   });
+   for(const o of [tronco,copa]){o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere?.();o.castShadow=o.receiveShadow=true;}
+   copa.instanceColor.needsUpdate=true;grupo.add(tronco,copa);grupo.userData.arboles=n;
+  }
+  scene.add(grupo);return grupo;
+ };
+ fn.retirar=g=>{if(!g)return;scene.remove(g);g.traverse(o=>{if(o.geometry&&!compartidas.has(o.geometry))o.geometry.dispose();o.dispose?.();});};
+ return fn;
+})();
+{const g=adornar32(calles);if(g){canvas.dataset.faroles32=String(g.userData.faroles||0);canvas.dataset.charcos32=String(g.userData.charcos||0);canvas.dataset.arboles32=String(g.userData.arboles||0);}}
+
+@@32 CAMBIO
+calles.push(...lineas);scene.add(malla);
+
+@@32 NUEVO
+calles.push(...lineas);scene.add(malla);const adorno32=adornar32(lineas);
+
+@@32 CAMBIO
+vecinos32.set(k,{malla,ids,cx:centro[0],cz:centro[1]});
+@@32 NUEVO
+vecinos32.set(k,{malla,ids,cx:centro[0],cz:centro[1],adorno32});
+@@32 CAMBIO
+scene.remove(v.malla);v.malla.geometry.dispose();
+
+@@32 NUEVO
+scene.remove(v.malla);v.malla.geometry.dispose();adornar32.retirar?.(v.adorno32);
+
+@@32 CAMBIO
+const edificio=new T.Mesh(g,renovado?[techo32,cercaInicio?estuco32:muroOSM32(f)]:muro);
+@@32 NUEVO
+const edificio=new T.Mesh(g,renovado?[techo32,cercaInicio?estuco32:muroOSM32(f)]:muro);if(renovado)aoBase32(edificio.material[1]);
+@@32 CAMBIO
+const pintura=new T.MeshStandardMaterial({color:0x31586a,roughness:.32,metalness:.29});
+@@32 NUEVO
+const pintura=(typeof renovado!=='undefined'&&renovado)?new T.MeshPhysicalMaterial({color:0x31586a,roughness:.3,metalness:.35,clearcoat:1,clearcoatRoughness:.06}):new T.MeshStandardMaterial({color:0x31586a,roughness:.32,metalness:.29});
+@@32 CAMBIO

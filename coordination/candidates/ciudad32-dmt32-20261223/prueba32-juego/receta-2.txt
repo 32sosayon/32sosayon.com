@@ -1,0 +1,288 @@
+const vidrio=new T.MeshStandardMaterial({color:0x283740,roughness:.22,metalness:.17,side:T.DoubleSide});
+@@32 NUEVO
+const vidrio=new T.MeshStandardMaterial({color:0x283740,roughness:(typeof renovado!=='undefined'&&renovado)?.07:.22,metalness:.17,side:T.DoubleSide});
+@@32 CAMBIO
+cielo.lerp(new T.Color(0xe2a58b),ocaso*.46);
+@@32 NUEVO
+cielo.lerp(new T.Color(0xe2a58b),ocaso*.46);if(renovado)cielo.lerp(new T.Color(0xf0875a),ocaso*.2);
+@@32 CAMBIO
+sun.color.copy(base.solColor).lerp(new T.Color(0xf49565),ocaso*.65);
+@@32 NUEVO
+sun.color.copy(base.solColor).lerp(new T.Color(0xf49565),ocaso*.65);if(renovado)sun.color.lerp(new T.Color(0xff6f3a),ocaso*.3);
+@@32 CAMBIO
+function indiceVisible32(T,escena,tam=64){
+
+@@32 NUEVO
+function indiceVisible32(T,escena,tam=64,unir=false){
+ // Realismo 32: une los edificios de una celda completa en una malla por juego de materiales (menos llamadas de dibujo).
+ function unirGrupo32(g){
+  const cubetas=new Map();
+  for(const m of g.nodo.children){
+   const geo=m.geometry,at=geo&&geo.attributes,mats=m.material;
+   const ok=m.isMesh&&at&&!geo.index&&Array.isArray(mats)&&geo.groups.length>0&&!Object.keys(geo.userData||{}).length
+    &&at.position&&at.normal&&at.uv&&Object.keys(at).length===3&&!at.position.isInterleavedBufferAttribute
+    &&at.position.itemSize===3&&at.normal.itemSize===3&&at.uv.itemSize===2
+    &&m.position.x===0&&m.position.y===0&&m.position.z===0&&m.rotation.x===0&&m.rotation.y===0&&m.rotation.z===0
+    &&m.scale.x===1&&m.scale.y===1&&m.scale.z===1;
+   if(!ok)continue;
+   const k=mats.map(x=>x.uuid).join('|')+'|'+m.castShadow+m.receiveShadow;
+   let c=cubetas.get(k);if(!c){c={mats,mallas:[]};cubetas.set(k,c);}c.mallas.push(m);
+  }
+  for(const c of cubetas.values()){
+   if(c.mallas.length<2)continue;
+   const porIndice=c.mats.map(()=>[]);let total=0;
+   for(const m of c.mallas){const gg=m.geometry,cuenta=gg.attributes.position.count;
+    for(const gr of gg.groups){const n=Math.min(gr.count,cuenta-gr.start);
+     if(gr.materialIndex<porIndice.length&&n>0){porIndice[gr.materialIndex].push([gg,gr.start,n]);total+=n;}}}
+   const pos=new Float32Array(total*3),nor=new Float32Array(total*3),uv=new Float32Array(total*2),geo=new T.BufferGeometry();
+   let v=0;
+   porIndice.forEach((lista,mi)=>{const ini=v;
+    for(const [gg,s,n] of lista){const a=gg.attributes;
+     pos.set(a.position.array.subarray(s*3,(s+n)*3),v*3);nor.set(a.normal.array.subarray(s*3,(s+n)*3),v*3);uv.set(a.uv.array.subarray(s*2,(s+n)*2),v*2);v+=n;}
+    if(v>ini)geo.addGroup(ini,v-ini,mi);});
+   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(nor,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));
+   geo.computeBoundingBox();geo.computeBoundingSphere();
+   const u=new T.Mesh(geo,c.mats);u.castShadow=c.mallas[0].castShadow;u.receiveShadow=c.mallas[0].receiveShadow;u.userData.unidos32=c.mallas.reduce((t,m)=>t+(m.userData.unidos32||1),0);
+   for(const m of c.mallas){g.nodo.remove(m);m.geometry.dispose();}
+   g.nodo.add(u);
+  }
+  g.unido=true;
+ }
+
+@@32 CAMBIO
+  g.recetas.push(fabricar);
+ }
+@@32 NUEVO
+  g.recetas.push(fabricar);g.unido=false;
+ }
+@@32 CAMBIO
+  if(!g.nodo)return 0;
+  const n=g.nodo.children.length;
+@@32 NUEVO
+  if(!g.nodo)return 0;
+  const n=g.hechas||0;g.hechas=0;g.unido=false;
+@@32 CAMBIO
+   else if(g.nodo)actual+=g.nodo.children.length;
+@@32 NUEVO
+   else if(g.nodo)actual+=g.hechas||0;
+@@32 CAMBIO
+    while(nuevas>0&&actual<techo&&g.nodo.children.length<g.recetas.length){
+     g.nodo.add(g.recetas[g.nodo.children.length]());--nuevas;++actual;
+    }
+@@32 NUEVO
+    while(nuevas>0&&actual<techo&&(g.hechas||0)<g.recetas.length){
+     g.nodo.add(g.recetas[g.hechas||0]());g.hechas=(g.hechas||0)+1;--nuevas;++actual;
+    }
+    if(unir&&!g.unido&&g.hechas===g.recetas.length)unirGrupo32(g);
+@@32 CAMBIO
+const sectoresVisible32=indiceVisible32(T,scene);
+@@32 NUEVO
+const sectoresVisible32=indiceVisible32(T,scene,64,renovado);
+@@32 CAMBIO
+tierra.rotation.x=-Math.PI/2;tierra.position.y=-.02;scene.add(tierra);
+
+@@32 NUEVO
+tierra.rotation.x=-Math.PI/2;tierra.position.y=-.02;scene.add(tierra);
+// Niebla ligera: solo da profundidad, empieza mas lejos.
+if(renovado&&scene.fog&&scene.fog.isFog&&scene.fog.near<120)scene.fog.near=120;
+(()=>{
+ // Parque Juan Pablo II (Bajos de Mena): borde real sacado de OpenStreetMap (calles y casas que lo rodean, consulta 2026-12-06).
+ // Borde este = Avenida Juanita, sur = La Lecheria, norte = donde terminan Estacion Sierra Nevada y las casas de Pasaje Estacion Yumbel.
+ // El oeste sigue mas alla del sector cargado. Caminos internos, arboles y estatua no estaban en los datos abiertos: no se inventan.
+ const o=data&&data.origin,s=data&&data.scale;if(!o||!Number.isFinite(s))return;
+ const borde=[[-33.622887,-70.612763],[-33.624030,-70.612726],[-33.625038,-70.612688],[-33.625263,-70.612666],[-33.625774,-70.616525],[-33.622887,-70.616525]];
+ const pts=borde.map(([la,lo])=>[(lo-o[1])*s,(o[0]-la)*111110]);
+ if(Math.hypot(pts[0][0],pts[0][1])>2500)return;
+ const forma=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,-z)));
+ const g=new T.ShapeGeometry(forma);g.rotateX(-Math.PI/2);
+ // Ronda 13: suelo del parque hecho en la tarjeta grafica (pasto fino, tierra gastada, piedrecillas). Sin pasto gigante ni texturas nuevas que descargar.
+ // Oclusion ambiental suave junto a las construcciones que tocan el parque: solo apaga la luz del cielo, no la del sol.
+ const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),caja=[Math.min(...xs)-3,Math.min(...zs)-3,Math.max(...xs)+3,Math.max(...zs)+3],cajas=[];
+ for(const [,p] of (data.buildings||[])){
+  if(!Array.isArray(p)||p.length<3)continue;
+  let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of p){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}
+  if(c<caja[0]||a>caja[2]||d<caja[1]||b>caja[3]||c-a>80||d-b>80)continue;
+  cajas.push(new T.Vector4(a,b,c,d));
+ }
+ cajas.sort((u,v)=>(v.z-v.x)*(v.w-v.y)-(u.z-u.x)*(u.w-u.y));cajas.length=Math.min(cajas.length,32);
+ const usadas=cajas.length;while(cajas.length<32)cajas.push(new T.Vector4(1e6,1e6,1e6,1e6));
+ const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.95,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ m.onBeforeCompile=sh=>{
+  sh.uniforms.uCajas32={value:cajas};
+  sh.vertexShader='varying vec3 vSuelo32;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vSuelo32=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader='varying vec3 vSuelo32;\nuniform vec4 uCajas32[32];\nfloat ph32(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat pn32(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(ph32(i),ph32(i+vec2(1.0,0.0)),f.x),mix(ph32(i+vec2(0.0,1.0)),ph32(i+vec2(1.0)),f.x),f.y);}\n'+sh.fragmentShader
+   .replace('#include <map_fragment>','#include <map_fragment>\n vec2 q32=vSuelo32.xz;\n float macro32=.6*pn32(q32*.03)+.4*pn32(q32*.09+7.3);\n float gasto32=smoothstep(.58,.74,macro32);\n float fino32=.5*pn32(q32*1.9)+.3*pn32(q32*5.1+3.1)+.2*pn32(q32*13.7+1.7);\n vec3 pasto32=mix(vec3(.085,.12,.035),vec3(.15,.19,.06),fino32)*(.85+.3*pn32(q32*.45+11.0));\n vec3 suelo32=mix(vec3(.19,.14,.085),vec3(.27,.21,.13),fino32);\n vec2 celda32=fract(q32*2.5)-.5;\n float piedra32=step(.9,ph32(floor(q32*2.5)))*(1.0-smoothstep(.16,.26,length(celda32)))*smoothstep(.3,.9,gasto32+.25*pn32(q32*.2));\n diffuseColor.rgb=mix(mix(pasto32,suelo32,gasto32),vec3(.29,.28,.26)*(.8+.4*fino32),piedra32*.9);')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.72,piedra32*.9);')
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\n float ao32=1.0;\n for(int i=0;i<32;i++){vec4 b=uCajas32[i];vec2 d=max(b.xy-q32,q32-b.zw);float e=length(max(d,0.0));ao32*=1.0-.42*exp(-e*e/2.2);}\n reflectedLight.indirectDiffuse*=ao32;reflectedLight.indirectSpecular*=ao32;');
+ };
+ m.customProgramCacheKey=()=>'parque-jp2-v2';
+ const parque=new T.Mesh(g,m);parque.position.y=-.012;parque.receiveShadow=true;parque.name='parque-jp2-real';scene.add(parque);
+ canvas.dataset.parqueReal32='osm-2026-12-06';canvas.dataset.parqueAo32=String(usadas);
+})();
+
+@@32 CAMBIO
+  const mezcla=Math.max(0,Math.sin((h-6)*Math.PI/12));
+  const ocaso=Math.max(0,1-Math.min(Math.abs(h-6),Math.abs(h-18))/2.5);
+
+@@32 NUEVO
+  // Sol real: posicion del sol en Santiago para la fecha de hoy y la hora elegida (formulas de la NOAA).
+  const sol32=(()=>{
+   const ahora=new Date();let off=-3;
+   try{const z=new Intl.DateTimeFormat('en-US',{timeZone:'America/Santiago',timeZoneName:'shortOffset'}).formatToParts(ahora).find(p=>p.type==='timeZoneName').value;const k=/GMT([+-]\d+)/.exec(z);if(k)off=Number(k[1]);}catch(e){}
+   const y=ahora.getUTCFullYear(),dia=Math.floor((Date.UTC(y,ahora.getUTCMonth(),ahora.getUTCDate())-Date.UTC(y,0,1))/864e5)+1;
+   const hu=h-off,g=2*Math.PI/365*(dia-1+(hu-12)/24),c=Math.cos,s=Math.sin;
+   const eq=229.18*(.000075+.001868*c(g)-.032077*s(g)-.014615*c(2*g)-.040849*s(2*g));
+   const de=.006918-.399912*c(g)+.070257*s(g)-.006758*c(2*g)+.000907*s(2*g)-.002697*c(3*g)+.00148*s(3*g);
+   const o=data&&data.origin,lat=(o?o[0]:-33.625)*Math.PI/180,lon=o?o[1]:-70.613;
+   const ha=((hu*60+eq+4*lon)/4-180)*Math.PI/180;
+   const el=Math.asin(s(lat)*s(de)+c(lat)*c(de)*c(ha));
+   return {el,az:Math.atan2(s(ha),c(ha)*s(lat)-Math.tan(de)*c(lat))+Math.PI};
+  })();
+  const mezcla=Math.max(0,Math.min(1,(Math.sin(sol32.el)+.05)/.55));
+  const ocaso=Math.max(0,1-Math.abs(sol32.el*180/Math.PI-1)/8);
+
+@@32 CAMBIO
+const a=(h-6)*Math.PI/12;sun.position.set(-60*Math.cos(a),12+55*mezcla,-28);
+@@32 NUEVO
+sun.position.set(70*Math.sin(sol32.az)*Math.cos(sol32.el),Math.max(2.5,70*Math.sin(sol32.el)),-70*Math.cos(sol32.az)*Math.cos(sol32.el));canvas.dataset.solReal32=(sol32.el*180/Math.PI).toFixed(1)+','+(sol32.az*180/Math.PI).toFixed(1);
+@@32 CAMBIO
+'Hora simulada · no corresponde a una observación histórica.'
+@@32 NUEVO
+'Sol real de Santiago para hoy a esa hora · cielo simulado.'
+@@32 CAMBIO
+Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:.2,far:175});
+@@32 NUEVO
+// Sombras: cuadro de 128 m (antes 96) para que no aparezcan de golpe al avanzar; el paso de 12 m sigue calzando con los pixeles del mapa de sombra, asi no tiemblan.
+Object.assign(sun.shadow.camera,{left:-64,right:64,top:64,bottom:-64,near:.2,far:175});sun.shadow.radius=2;
+@@32 CAMBIO
+const inclinacion=aporteGiro32(now,dt),turn=turnManual||inclinacion;
+@@32 NUEVO
+const inclinacion=aporteGiro32(now,dt),crudo32=turnManual||inclinacion;
+ // Volante suave: el giro del teclado entra y sale en una fraccion de segundo, sin tirones.
+ pasoAuto32.v32=(pasoAuto32.v32||0)+(crudo32-(pasoAuto32.v32||0))*(1-Math.exp(-dt*(crudo32===0?9:6)));
+ const turn=Math.abs(pasoAuto32.v32)<.003?0:pasoAuto32.v32;
+@@32 CAMBIO
+const blend=1-Math.exp(-dt*8),dx=x-Math.sin(yaw)*7,dz=z-Math.cos(yaw)*7;
+@@32 NUEVO
+const blend=1-Math.exp(-dt*8);
+ // Camara estable al girar: sigue el rumbo del auto con un leve retraso, sin latigazos.
+ {const c=pasoAuto32.c32??yaw;let d=yaw-c;d=Math.atan2(Math.sin(d),Math.cos(d));pasoAuto32.c32=c+d*(1-Math.exp(-dt*5));}
+ const yawCam32=pasoAuto32.c32,dx=x-Math.sin(yawCam32)*7,dz=z-Math.cos(yawCam32)*7;
+@@32 CAMBIO
+camera.lookAt(x+Math.sin(yaw)*4,1.2,z+Math.cos(yaw)*4);
+@@32 NUEVO
+camera.lookAt(x+Math.sin(yawCam32)*4,1.2,z+Math.cos(yawCam32)*4);
+@@32 CAMBIO
+function respawn(c){x=c.x;z=c.z;yaw=c.dir;speed=0;
+@@32 NUEVO
+function respawn(c){x=c.x;z=c.z;yaw=c.dir;speed=0;pasoAuto32.c32=c.dir;pasoAuto32.v32=0;
+@@32 CAMBIO
+tierra.material.color.setHex(0xbaad93);
+@@32 NUEVO
+tierra.material.color.setHex(0xbaad93);
+// Ronda 14: suelo de la ciudad sin repeticion visible. Manchas grandes de polvo y tierra, y algunas zonas de pasto seco, segun la posicion real (sin texturas nuevas).
+if(renovado){const mt=tierra.material;mt.onBeforeCompile=sh=>{
+ sh.vertexShader='varying vec3 vSuelo32;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vSuelo32=(modelMatrix*vec4(transformed,1.0)).xyz;');
+ sh.fragmentShader='varying vec3 vSuelo32;\n'+RUIDO32+sh.fragmentShader
+  .replace('#include <map_fragment>','#include <map_fragment>\n vec2 qs32=vSuelo32.xz;\n float ms32=.55*vn32(qs32*.021)+.3*vn32(qs32*.067+4.1)+.15*vn32(qs32*.23+9.7);\n diffuseColor.rgb*=.86+.26*ms32;\n float verde32=smoothstep(.62,.8,vn32(qs32*.013+2.3));\n diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.98,.74),verde32*.5);')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor*(.92+.16*ms32),.6,1.0);');
+};mt.customProgramCacheKey=()=>'suelo-ciudad32-v1';mt.needsUpdate=true;canvas.dataset.sueloCiudad32='v1';}
+@@32 CAMBIO
+const foco32=new T.Group(),direccion32=new T.Vector3();
+@@32 NUEVO
+const foco32=new T.Group(),direccion32=new T.Vector3();
+// Órbita 32: Saturno como referente en el cielo de Ciudad 32.
+// Archivo aparte: no cambia nada de lo aprobado. Se activa con saturno32(T, scene).
+// T = three.js, scene = escena del juego. Devuelve el grupo, o null si ya existe.
+function saturno32(T, scene, opciones = {}) {
+  if (scene.getObjectByName('saturno32')) return null;
+  const { distancia = 1800, tamano = 120, alto = 520, azimut = 2.4 } = opciones;
+  const grupo = new T.Group(); grupo.name = 'saturno32';
+
+  // Planeta: bandas suaves pintadas en un canvas (sin descargas).
+  const c = document.createElement('canvas'); c.width = 8; c.height = 256;
+  const x = c.getContext('2d');
+  for (let y = 0; y < 256; y++) {
+    const b = Math.sin(y * 0.11) * 0.5 + Math.sin(y * 0.37) * 0.25;
+    const l = 196 + b * 22; x.fillStyle = `rgb(${l | 0},${(l * 0.86) | 0},${(l * 0.62) | 0})`;
+    x.fillRect(0, y, 8, 1);
+  }
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+  const planeta = new T.Mesh(new T.SphereGeometry(tamano, 48, 32),
+    new T.MeshBasicMaterial({ map: tex, fog: false }));
+
+  // Anillos con huecos (división de Cassini) y algo de transparencia.
+  const r = document.createElement('canvas'); r.width = 256; r.height = 4;
+  const rx = r.getContext('2d');
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255, hueco = t > 0.62 && t < 0.67 ? 0.08 : 1;
+    const a = (0.35 + 0.45 * Math.abs(Math.sin(t * 40))) * hueco * (t < 0.04 || t > 0.97 ? 0 : 1);
+    rx.fillStyle = `rgba(214,196,160,${a.toFixed(3)})`; rx.fillRect(i, 0, 1, 4);
+  }
+  const rtex = new T.CanvasTexture(r); rtex.colorSpace = T.SRGBColorSpace;
+  const geo = new T.RingGeometry(tamano * 1.25, tamano * 2.3, 128, 1);
+  const pos = geo.attributes.position, uv = geo.attributes.uv, v = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    uv.setXY(i, (v.length() - tamano * 1.25) / (tamano * 1.05), 0.5);
+  }
+  const anillos = new T.Mesh(geo, new T.MeshBasicMaterial({
+    map: rtex, transparent: true, side: T.DoubleSide, depthWrite: false, fog: false }));
+  anillos.rotation.x = -Math.PI / 2 + 0.45;
+
+  grupo.add(planeta, anillos);
+  grupo.rotation.z = 0.35;
+  grupo.position.set(Math.cos(azimut) * distancia, alto, Math.sin(azimut) * distancia);
+  grupo.renderOrder = -1;
+  scene.add(grupo);
+
+  // Sigue a la cámara para que quede siempre en el cielo, como un astro.
+  grupo.userData.seguir = camara => {
+    grupo.position.set(camara.position.x + Math.cos(azimut) * distancia, alto,
+                       camara.position.z + Math.sin(azimut) * distancia);
+  };
+  return grupo;
+}
+const saturno32G=(()=>{try{const g=saturno32(T,scene,{distancia:190,alto:55,tamano:12.5});canvas.dataset.saturno32=g?'si':'no';return g;}catch(e){canvas.dataset.saturno32='error';return null;}})();
+@@32 CAMBIO
+canvas.dataset.camaraAmbiente=ambienteActivo32?'activa':'normal';
+@@32 NUEVO
+saturno32G?.userData.seguir(camera);canvas.dataset.camaraAmbiente=ambienteActivo32?'activa':'normal';
+@@32 CAMBIO
+gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T.ACESFilmicToneMapping;
+@@32 NUEVO
+gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.08;
+// post32.js · Postproceso de Ciudad 32 (laboratorio de realismo, 16 dic 2026).
+// Solo usa three.js r159 (el mismo del juego, global THREE / T). Sin red, sin texturas externas.
+// Pasos: escena en HDR (media precisión) -> normal y distancia a media resolución -> oclusión ambiental (filtrada)
+//        -> resplandor suave de luces fuertes (cadena de 5 niveles) -> suavizado de bordes (FXAA corto)
+//        -> mapeo de tonos ACES y sRGB del propio renderer -> viñeta y grano muy suaves.
+// Ronda 18 (17 dic): rayos de sol volumétricos entre edificios (api.sol = luz del sol) y efecto de cámara del modo DMT (api.psico de dmt32).
+// Uso: const p=post32(T,gl,scene,camera,{...}); en el bucle: p ? p.render() : gl.render(scene,camera);
+function post32(T, gl, scene, camera, op = {}) {
+  const o = Object.assign({ aoRadio: 1.6, aoFuerza: 0.7, bloom: 0.05, umbral: 1.1, vineta: 0.22, grano: 0.012, fxaa: true, rayos: 0.42 }, op);
+  if (!gl.capabilities || !gl.capabilities.isWebGL2) return null;
+  const hdr = gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float');
+  const tipo = hdr ? T.HalfFloatType : T.UnsignedByteType;
+  const rt = new T.WebGLRenderTarget(4, 4, { type: tipo, depthBuffer: true });
+  // Normal (vista) y distancia en un pase propio a media resolución: no depende de la precisión del búfer de profundidad.
+  const tipoND = gl.extensions.has('EXT_color_buffer_float') ? T.FloatType : tipo;
+  const rtND = new T.WebGLRenderTarget(4, 4, { type: tipoND, depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+  const mND = new T.ShaderMaterial({ side: T.DoubleSide,
+    vertexShader: '#include <common>\n#include <batching_pars_vertex>\n#include <morphtarget_pars_vertex>\n#include <skinning_pars_vertex>\nvarying vec3 vN32;varying float vZ32;\nvoid main(){\n#include <batching_vertex>\n#include <beginnormal_vertex>\n#include <morphnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <defaultnormal_vertex>\n#include <begin_vertex>\n#include <morphtarget_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\nvN32=normalize(transformedNormal);vZ32=-mvPosition.z;}',
+    fragmentShader: 'varying vec3 vN32;varying float vZ32;void main(){vec3 n=normalize(vN32);if(!gl_FrontFacing)n=-n;gl_FragColor=vec4(n,vZ32);}' });
+  const plano = { type: T.UnsignedByteType, depthBuffer: false };
+  const rtAO = new T.WebGLRenderTarget(4, 4, plano), rtAO2 = new T.WebGLRenderTarget(4, 4, plano);
+  const rtR = new T.WebGLRenderTarget(4, 4, { type: tipo, depthBuffer: false });
+  const NB = 5, rtB = [];
+  for (let i = 0; i < NB; i++) rtB.push(new T.WebGLRenderTarget(4, 4, { type: tipo, depthBuffer: false }));
+  const camO = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), escO = new T.Scene();
+  const malla = new T.Mesh(new T.PlaneGeometry(2, 2)); malla.frustumCulled = false; escO.add(malla);
+  const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const HASH = 'float h32p(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\n';
+  const mat = (u, fs, extra = {}) => new T.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false }, extra));
+  const POS = 'vec4 nd32(vec2 uv){return texture2D(tND,uv);}vec3 pv32(vec2 uv,float z){return vec3((uv*2.-1.)/vec2(uProj[0][0],uProj[1][1])*z,-z);}\n';
+
+  // Oclusión tipo "Alchemy": solo oscurece donde hay geometría delante de la superficie (planos limpios quedan sin bandas).
+  const mAO = mat({ tND: { value: rtND.texture }, uProj: { value: new T.Matrix4() }, uRadio: { value: o.aoRadio } },
+    'uniform sampler2D tND;uniform mat4 uProj;uniform float uRadio;varying vec2 vUv;\n' + POS + HASH + `

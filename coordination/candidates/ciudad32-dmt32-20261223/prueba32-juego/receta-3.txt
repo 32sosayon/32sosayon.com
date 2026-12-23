@@ -1,0 +1,265 @@
+void main(){
+ vec4 c=nd32(vUv); if(c.a<=0.){gl_FragColor=vec4(1.);return;}
+ float dist=c.a; vec3 P=pv32(vUv,dist), N=normalize(c.xyz);
+ float a0=h32p(gl_FragCoord.xy)*6.2832,oc=0.;
+ vec2 esc=vec2(uProj[0][0],uProj[1][1])*.5*uRadio/dist;
+ float lim=min(1.,.12/max(esc.y,1e-4));
+ for(int i=0;i<12;i++){
+  float f=(float(i)+.5+h32p(gl_FragCoord.yx+float(i)))/13.,a=a0+float(i)*2.3999;
+  vec2 u=vUv+vec2(cos(a),sin(a))*esc*f*lim;
+  if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;
+  float zq=nd32(u).a; if(zq<=0.)continue;
+  vec3 v=pv32(u,zq)-P; float vv=dot(v,v);
+  oc+=max(0.,dot(v,N)-.002*dist)/(vv+.02)*max(0.,1.-vv/(uRadio*uRadio));
+ }
+ float ao=clamp(1.-oc*uRadio*.2,0.,1.);
+ ao=mix(ao*ao,1.,smoothstep(45.,120.,dist));
+ gl_FragColor=vec4(vec3(ao),1.);
+}`);
+  const mFilt = mat({ tAO: { value: rtAO.texture }, tND: { value: rtND.texture }, uTexel: { value: new T.Vector2() } },
+    `uniform sampler2D tAO,tND;uniform vec2 uTexel;varying vec2 vUv;
+void main(){
+ float zc=texture2D(tND,vUv).a,s=0.,w=0.;
+ for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){
+  vec2 u=vUv+vec2(float(x),float(y))*uTexel;
+  float k=exp(-abs(texture2D(tND,u).a-zc)*4./max(zc*.02,.05));
+  s+=texture2D(tAO,u).r*k;w+=k;
+ }
+ gl_FragColor=vec4(vec3(s/max(w,1e-4)),1.);
+}`);
+  const mPre = mat({ tCol: { value: rt.texture }, uTexel: { value: new T.Vector2() }, uUmbral: { value: o.umbral } },
+    `uniform sampler2D tCol;uniform vec2 uTexel;uniform float uUmbral;varying vec2 vUv;
+vec3 f(vec2 u){vec3 c=texture2D(tCol,u).rgb;c=min(c,vec3(30.));float b=max(c.r,max(c.g,c.b));float k=max(b-uUmbral,0.);k=k*k/(k+.5*uUmbral+1e-4);return c*k/max(b,1e-4);}
+void main(){vec2 d=uTexel*.5;gl_FragColor=vec4((f(vUv+vec2(-d.x,-d.y))+f(vUv+vec2(d.x,-d.y))+f(vUv+vec2(-d.x,d.y))+f(vUv+d))*.25,1.);}`);
+  const mBaja = mat({ tIn: { value: null }, uTexel: { value: new T.Vector2() } },
+    `uniform sampler2D tIn;uniform vec2 uTexel;varying vec2 vUv;
+void main(){vec2 d=uTexel;vec3 c=texture2D(tIn,vUv).rgb*4.+texture2D(tIn,vUv+vec2(-d.x,-d.y)).rgb+texture2D(tIn,vUv+vec2(d.x,-d.y)).rgb+texture2D(tIn,vUv+vec2(-d.x,d.y)).rgb+texture2D(tIn,vUv+d).rgb;gl_FragColor=vec4(c/8.,1.);}`);
+  const mSube = mat({ tIn: { value: null }, uTexel: { value: new T.Vector2() } },
+    `uniform sampler2D tIn;uniform vec2 uTexel;varying vec2 vUv;
+void main(){vec2 d=uTexel;vec3 c=texture2D(tIn,vUv+vec2(-d.x*2.,0.)).rgb+texture2D(tIn,vUv+vec2(d.x*2.,0.)).rgb+texture2D(tIn,vUv+vec2(0.,-d.y*2.)).rgb+texture2D(tIn,vUv+vec2(0.,d.y*2.)).rgb
+ +(texture2D(tIn,vUv+vec2(-d.x,d.y)).rgb+texture2D(tIn,vUv+d).rgb+texture2D(tIn,vUv-d).rgb+texture2D(tIn,vUv+vec2(d.x,-d.y)).rgb)*2.;gl_FragColor=vec4(c/12.,1.);}`,
+    { transparent: true, blending: T.AdditiveBlending });
+  // Rayos de sol: desde cada punto se camina hacia el sol en pantalla y se suma solo lo que es cielo (lejos o sin geometría).
+  const mRayos = mat({ tCol: { value: rt.texture }, tND: { value: rtND.texture }, uSol: { value: new T.Vector2(.5, .8) }, uLejos: { value: 160 } },
+    'uniform sampler2D tCol,tND;uniform vec2 uSol;uniform float uLejos;varying vec2 vUv;\n' + HASH + `
+void main(){
+ vec2 d=(vUv-uSol)*.92/36.,u=vUv-d*h32p(gl_FragCoord.xy);float dec=1.;vec3 s=vec3(0.);
+ for(int i=0;i<36;i++){u-=d;vec2 c=clamp(u,0.,1.);float z=texture2D(tND,c).a;float cielo=(z<=0.||z>uLejos)?1.:0.;s+=min(texture2D(tCol,c).rgb,vec3(6.))*cielo*dec;dec*=.955;}
+ gl_FragColor=vec4(s/36.,1.);
+}`);
+  const mFin = mat({ tCol: { value: rt.texture }, tAO: { value: rtAO2.texture }, tBloom: { value: rtB[0].texture }, uTexel: { value: new T.Vector2() },
+    uAO: { value: o.aoFuerza }, uBloom: { value: o.bloom }, uVin: { value: o.vineta }, uGrano: { value: o.grano }, uT: { value: 0 }, uFxaa: { value: o.fxaa ? 1 : 0 },
+    tRayos: { value: rtR.texture }, uRayos: { value: 0 }, uDmt: { value: 0 }, uAber: { value: 0 }, uOnda: { value: 0 }, uTiempo: { value: 0 } },
+    'uniform sampler2D tCol,tAO,tBloom,tRayos;uniform vec2 uTexel;uniform float uAO,uBloom,uVin,uGrano,uT,uFxaa,uRayos,uDmt,uAber,uOnda,uTiempo;varying vec2 vUv;\n' + HASH + `
+float lu(vec3 c){return dot(c/(1.+c),vec3(.299,.587,.114));}
+vec3 fx(vec2 uv){
+ vec3 c=texture2D(tCol,uv).rgb; if(uFxaa<.5)return c;
+ float lN=lu(texture2D(tCol,uv+vec2(0.,uTexel.y)).rgb),lS=lu(texture2D(tCol,uv-vec2(0.,uTexel.y)).rgb),lE=lu(texture2D(tCol,uv+vec2(uTexel.x,0.)).rgb),lW=lu(texture2D(tCol,uv-vec2(uTexel.x,0.)).rgb),lM=lu(c);
+ float mx=max(max(max(lN,lS),max(lE,lW)),lM),mn=min(min(min(lN,lS),min(lE,lW)),lM);
+ if(mx-mn<max(.04,mx*.12))return c;
+ vec2 dir=normalize(vec2(-(lN-lS),lE-lW)+1e-5)*uTexel;
+ return (c*2.+texture2D(tCol,uv+dir*.6).rgb+texture2D(tCol,uv-dir*.6).rgb)*.25;
+}
+void main(){
+ vec2 uv=vUv; vec3 c;
+ if(uDmt>.001){
+  // Modo DMT (dmt32): la imagen respira apenas (onda lenta) y el color se separa hacia los bordes. Sin caleidoscopio: lo psicodélico está en el mundo.
+  float asp=uTexel.y/uTexel.x; vec2 p=(vUv-.5)*vec2(asp,1.); float r=length(p);
+  uv+=p/max(r,1e-4)/vec2(asp,1.)*uOnda*.006*sin(r*11.-uTiempo*.9);
+  c=fx(uv);
+  if(uAber>0.){vec2 dd=(uv-.5)*uAber*(.3+r*1.4);c.r=texture2D(tCol,uv+dd).r;c.b=texture2D(tCol,uv-dd).b;}
+ } else c=fx(uv);
+ float ao=texture2D(tAO,uv).r; c*=mix(1.,ao,uAO);
+ c+=texture2D(tBloom,uv).rgb*uBloom*(1.+1.2*uDmt);
+ c+=texture2D(tRayos,uv).rgb*uRayos;
+ vec2 d=vUv-.5; c*=1.-uVin*dot(d,d)*2.;
+ gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ if(uDmt>.001){ // color que respira: giro de tono lento (más hacia los bordes) y más saturación
+  float rr=length((vUv-.5)*vec2(uTexel.y/uTexel.x,1.)),an=uDmt*(.45+.35*sin(uTiempo*.13)+1.3*rr); vec3 k=vec3(.57735); float cs=cos(an),sn=sin(an);
+  vec3 g=gl_FragColor.rgb*cs+cross(k,gl_FragColor.rgb)*sn+k*dot(k,gl_FragColor.rgb)*(1.-cs);
+  float l=dot(g,vec3(.2126,.7152,.0722)); gl_FragColor.rgb=clamp(mix(vec3(l),g,1.+.45*uDmt),0.,1.);
+ }
+ gl_FragColor.rgb+=(h32p(gl_FragCoord.xy+fract(uT)*517.)-.5)*uGrano;
+}`, { toneMapped: true });
+
+  let W = 0, H = 0; const tam = new T.Vector2();
+  function medir() {
+    gl.getDrawingBufferSize(tam); if (tam.x === W && tam.y === H) return;
+    W = tam.x; H = tam.y;
+    rt.setSize(W, H); rtR.setSize(Math.max(1, W >> 1), Math.max(1, H >> 1));
+    const w2 = Math.max(1, W >> 1), h2 = Math.max(1, H >> 1); rtAO.setSize(w2, h2); rtAO2.setSize(w2, h2); rtND.setSize(w2, h2);
+    for (let i = 0; i < NB; i++) rtB[i].setSize(Math.max(1, W >> (i + 1)), Math.max(1, H >> (i + 1)));
+    mFilt.uniforms.uTexel.value.set(1 / w2, 1 / h2); mFin.uniforms.uTexel.value.set(1 / W, 1 / H); mPre.uniforms.uTexel.value.set(1 / W, 1 / H);
+  }
+  const pasar = (m, destino) => { malla.material = m; gl.setRenderTarget(destino); gl.render(escO, camO); };
+  const pasoND = () => {
+    const ov = scene.overrideMaterial, fondo = scene.background, sa = gl.shadowMap.autoUpdate, cc = new T.Color(); gl.getClearColor(cc); const ca = gl.getClearAlpha();
+    scene.overrideMaterial = mND; scene.background = null; gl.shadowMap.autoUpdate = false; gl.setClearColor(0x000000, 0);
+    gl.setRenderTarget(rtND); gl.render(scene, camera);
+    scene.overrideMaterial = ov; scene.background = fondo; gl.shadowMap.autoUpdate = sa; gl.setClearColor(cc, ca);
+    mAO.uniforms.uProj.value.copy(camera.projectionMatrix); mAO.uniforms.uRadio.value = o.aoRadio;
+  };
+  const reloj = { t: 0 };
+  // Autoajuste: si el juego va lento (más de 45 ms por cuadro) primero apaga la oclusión y después todo el postproceso.
+  let ultimo = 0, media = 16, cuenta = 0;
+  const vigilar = () => {
+    const ahora = performance.now(), d = ahora - ultimo; ultimo = ahora;
+    if (d > 0 && d < 250) { media += (d - media) * 0.05; cuenta++; }
+    if (cuenta > 120 && media > 45) { cuenta = 0; media = 30; if (o.aoFuerza > 0) { o.aoFuerza = 0; api.nivel = 'sin-oclusion'; } else if (o.rayos > 0) { o.rayos = 0; api.nivel = 'sin-rayos'; } else { api.activo = false; api.nivel = 'apagado'; } }
+  };
+  // Posición del sol en pantalla e intensidad de los rayos (0 si el sol queda detrás o muy afuera, o es de noche).
+  const vSol = new T.Vector3(), vObj = new T.Vector3(), vCam = new T.Vector3();
+  const sacarRayos = () => {
+    const sl = api.sol; if (!(o.rayos > 0) || !sl || !sl.isDirectionalLight) return 0;
+    sl.getWorldPosition(vSol); (sl.target ? sl.target.getWorldPosition(vObj) : vObj.set(0, 0, 0)); vSol.sub(vObj).normalize();
+    if (vSol.y < -.02) return 0;
+    camera.getWorldPosition(vCam); vObj.copy(vCam).addScaledVector(vSol, 100).project(camera);
+    camera.getWorldDirection(vCam); if (vCam.dot(vSol) <= .05) return 0;
+    const fuera = Math.max(Math.abs(vObj.x), Math.abs(vObj.y)), k = 1 - Math.min(1, Math.max(0, (fuera - .9) / .9));
+    mRayos.uniforms.uSol.value.set(vObj.x * .5 + .5, vObj.y * .5 + .5);
+    return o.rayos * k * Math.min(1.3, sl.intensity / 2.3) * Math.min(1, (vSol.y + .02) * 6);
+  };
+  const api = {
+    opciones: o, activo: true, nivel: 'completo', psico: null, sol: null,
+    render() {
+      if (o.auto !== false) vigilar();
+      medir(); const ac = gl.autoClear, previo = gl.getRenderTarget(); gl.autoClear = true;
+      gl.setRenderTarget(rt); gl.render(scene, camera);
+      const ps = api.psico, curvo = ps && ps.curva > .05;
+      const rayos = sacarRayos();
+      const ao = o.aoFuerza > 0 && !curvo;
+      if (ao || rayos > 0) pasoND();
+      if (ao) { pasar(mAO, rtAO); pasar(mFilt, rtAO2); }
+      if (rayos > 0) { mRayos.uniforms.uLejos.value = (camera.far || 230) * .7; pasar(mRayos, rtR); }
+      if (o.bloom > 0) {
+        mPre.uniforms.uUmbral.value = o.umbral; pasar(mPre, rtB[0]);
+        for (let i = 1; i < NB; i++) { mBaja.uniforms.tIn.value = rtB[i - 1].texture; mBaja.uniforms.uTexel.value.set(1 / rtB[i - 1].width, 1 / rtB[i - 1].height); pasar(mBaja, rtB[i]); }
+        gl.autoClear = false;
+        for (let i = NB - 2; i >= 0; i--) { mSube.uniforms.tIn.value = rtB[i + 1].texture; mSube.uniforms.uTexel.value.set(1 / rtB[i + 1].width, 1 / rtB[i + 1].height); pasar(mSube, rtB[i]); }
+        gl.autoClear = true;
+      }
+      const u = mFin.uniforms; u.uAO.value = ao ? o.aoFuerza : 0; u.uRayos.value = rayos; u.uBloom.value = o.bloom; u.uVin.value = o.vineta; u.uGrano.value = o.grano; u.uT.value = (reloj.t += 0.618);
+      u.uDmt.value = ps ? ps.dmt : 0; u.uAber.value = ps ? ps.aber : 0; u.uOnda.value = ps ? ps.onda : 0; u.uTiempo.value = ps ? ps.t : 0;
+      pasar(mFin, previo); gl.autoClear = ac;
+    },
+    verAO() { medir(); gl.setRenderTarget(rt); gl.render(scene, camera); pasoND(); pasar(mAO, rtAO); pasar(mFilt, rtAO2); const m = mat({ t: { value: rtAO2.texture } }, 'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=vec4(texture2D(t,vUv).rrr,1.);}'); pasar(m, null); },
+    dispose() { [rt, rtND, rtAO, rtAO2, rtR, ...rtB].forEach(r => r.dispose()); [mND, mAO, mFilt, mPre, mBaja, mSube, mRayos, mFin].forEach(m => m.dispose()); malla.geometry.dispose(); }
+  };
+  return api;
+}
+let post32G=null,post32Listo32=false;const post32Pedido=renovado&&new URLSearchParams(location.search).get('post')!=='0';
+// dmt32.js · Modo DMT de Ciudad 32 (17 dic 2026). Reemplaza al modo viaje (viaje32). Solo three.js r159 (global T), sin red ni archivos.
+// Idea: no se pinta nada encima de la pantalla. La ciudad real cambia por dentro: los materiales del juego aprenden un patrón
+// fractal y una retícula hexagonal en sus propias paredes y calles, los edificios respiran, el mundo se curva hacia arriba
+// y gira en espiral alrededor tuyo, y al final el cielo se abre a un hiperespacio calculado (templo fractal con seres).
+// Juego: cruza las puertas de geometría sagrada que aparecen sobre la calle. Cada una baja un nivel de profundidad (0 a 10);
+// si dejas de cruzarlas, vuelves despacio a la realidad. En 10 entras 25 s al hiperespacio.
+// Teclas: Y prende/apaga, U sonido (zumbido binaural suave, parte apagado hasta que tocas). ?dmt=0 lo quita.
+// Seguridad visual: sin destellos (todo cambia a menos de 1 vez por segundo); con "reducir movimiento" no hay giro y el resto es suave.
+function dmt32(T, scene, camera, op = {}) {
+  const o = Object.assign({ cerca: null, raiz: (typeof document !== 'undefined' ? document.body : null), alto: 3.2, radioPaso: 4.6, hud: true }, op);
+  const suave = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const guardado = (() => { try { return JSON.parse(localStorage.getItem('ciudad32-dmt') || '{}'); } catch (e) { return {}; } })();
+  const s = { activo: guardado.activo !== false, sonido: !!guardado.sonido, prof: 0, reloj: 0, brecha: 0, pulso: 0, t: 0, record: guardado.record || 0, brechas: guardado.brechas || 0, fase: -1, ultimo: 0,
+    dmt: 0, resp: 0, curva: 0, giro: 0, domo: 0 };
+  const guardar = () => { try { localStorage.setItem('ciudad32-dmt', JSON.stringify({ activo: s.activo, sonido: s.sonido, record: s.record, brechas: s.brechas })); } catch (e) {} };
+  const U = { uDMT: { value: 0 }, uCurva: { value: 0 }, uGiro: { value: 0 }, uResp: { value: 0 }, uTiempo: { value: 0 }, uBrecha: { value: 0 }, uCam: { value: new T.Vector3() } };
+
+  // 1 · La ciudad misma: se parchan los materiales del juego (encadenando lo que ya tuvieran).
+  const DECL = 'uniform float uDMT,uCurva,uGiro,uResp,uTiempo,uBrecha;uniform vec3 uCam;varying vec3 vW32;\n';
+  const VERT = `#include <project_vertex>
+{vec4 w32=vec4(transformed,1.);
+#ifdef USE_BATCHING
+w32=batchingMatrix*w32;
+#endif
+#ifdef USE_INSTANCING
+w32=instanceMatrix*w32;
+#endif
+w32=modelMatrix*w32;vW32=w32.xyz;
+if(uDMT>.001){
+ vec2 d=w32.xz-uCam.xz;float r=length(d);float hy=smoothstep(2.,26.,w32.y);
+ w32.xz+=d/max(r,.5)*sin(uTiempo*.55+r*.07+w32.y*.12)*hy*uResp*(.25+w32.y*.025);
+ w32.y+=max(w32.y-1.5,0.)*uResp*.06*sin(uTiempo*.43+w32.x*.05+w32.z*.04);
+ w32.y+=uCurva*r*r*.0016;
+ float a=uGiro*r*.006*(.7+.3*sin(uTiempo*.12)),ca=cos(a),sa=sin(a);d=w32.xz-uCam.xz;
+ w32.xz=uCam.xz+vec2(ca*d.x-sa*d.y,sa*d.x+ca*d.y);
+ gl_Position=projectionMatrix*viewMatrix*w32;
+}}`;
+  const FRAG = `if(uDMT>.001){
+ vec3 nW=normalize(cross(dFdx(vW32),dFdy(vW32)));vec3 an=abs(nW);
+ vec2 q=an.y>max(an.x,an.z)?vW32.xz:(an.x>an.z?vW32.zy:vW32.xy);q*=.16;
+ vec2 p=q;float acc=0.,tt=uTiempo*.05;
+ for(int i=0;i<5;i++){p=abs(p)-.55;float c=cos(.85+tt),s=sin(.85+tt);p=mat2(c,-s,s,c)*p*1.38;acc+=exp(-abs(p.x)*3.5)+exp(-abs(p.y)*6.)*.5;}
+ vec2 h=q*2.4+vec2(tt*.7,0.),r2=vec2(1.,1.7320508),ha=mod(h,r2)-r2*.5,hb=mod(h-r2*.5,r2)-r2*.5,g=dot(ha,ha)<dot(hb,hb)?ha:hb;
+ float hex=max(abs(g.x)*.8660254+abs(g.y)*.5,abs(g.y)),borde=smoothstep(.05,0.,abs(hex-.43))*(.5+.5*sin(uTiempo*.4+length(vW32.xz-uCam.xz)*.08));
+ float ph=dot(vW32,vec3(.011,.019,.015))+acc*.09-uTiempo*.04;
+ vec3 pal=.5+.5*cos(6.2831853*(ph+vec3(0.,.33,.67)));
+ float k=uDMT*uDMT;
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*(.55+.9*pal),.5*uDMT);
+ gl_FragColor.rgb+=pal*(acc*.08+borde*.7)*k*(.5+.5*uBrecha);
+}
+#include <tonemapping_fragment>`;
+  const parchados = new WeakSet(), propios = new WeakSet();
+  const apto = (m) => m && (m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial) && !m.isShaderMaterial && m.fog !== false && !(m.userData && m.userData.sinDMT);
+  const parchar = (m) => {
+    if (parchados.has(m) || propios.has(m) || !apto(m)) return; parchados.add(m);
+    const previo = m.onBeforeCompile, clave = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh, r) {
+      if (previo) previo.call(this, sh, r);
+      if (!sh.vertexShader.includes('#include <project_vertex>') || !sh.fragmentShader.includes('#include <tonemapping_fragment>')) return;
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DECL).replace('#include <project_vertex>', VERT);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DECL).replace('#include <tonemapping_fragment>', FRAG);
+    };
+    m.customProgramCacheKey = function () { return (clave ? clave.call(this) : '') + '|dmt32v1'; };
+    m.needsUpdate = true;
+  };
+  // Las piezas grandes y planas (suelo, calles, muros largos) tienen pocos vértices: para que se curven bien se parten en
+  // triángulos de 10 m como máximo (copia propia de la geometría; la original no se toca). Una sola vez por geometría.
+  const afinadas = new Map(), LADO = 10, TOPE = 90000;
+  const afinar = (geo) => {
+    if (afinadas.has(geo)) return afinadas.get(geo);
+    let res = null;
+    try {
+      const pos = geo.attributes.position; if (!geo.boundingSphere) geo.computeBoundingSphere();
+      if (pos && pos.itemSize === 3 && geo.boundingSphere && geo.boundingSphere.radius > 18 && !geo.morphAttributes.position && pos.count < 20000) {
+        const g0 = geo.index ? geo.toNonIndexed() : geo, nombres = Object.keys(g0.attributes).filter(n => !g0.attributes[n].isInterleavedBufferAttribute);
+        const at = nombres.map(n => g0.attributes[n]), P = g0.attributes.position, sal = at.map(() => []);
+        const grupos = (g0.groups && g0.groups.length ? g0.groups : [{ start: 0, count: P.count, materialIndex: 0 }]).map(gr => ({ start: gr.start, count: gr.count, materialIndex: gr.materialIndex }));
+        let tris = 0; const nuevos = [];
+        const lee = (a, i) => { const v = []; for (let k = 0; k < a.itemSize; k++) v.push(a.array[i * a.itemSize + k]); return v; };
+        const mezcla = (u, v) => u.map((x, k) => (x + v[k]) / 2);
+        const largo2 = (u, v) => (u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2;
+        const partir = (A, B, C, prof) => { // A,B,C: [atributos...] por vértice; posición = índice de 'position'
+          const ip = nombres.indexOf('position'), a = A[ip], b = B[ip], c = C[ip];
+          const ab = largo2(a, b), bc = largo2(b, c), ca = largo2(c, a), m = Math.max(ab, bc, ca);
+          if (m <= LADO * LADO || prof > 14 || tris > TOPE) { [A, B, C].forEach(V => V.forEach((v, k) => sal[k].push(...v))); tris++; return; }
+          const M = (X, Y) => X.map((v, k) => mezcla(v, Y[k]));
+          if (m === ab) { const D = M(A, B); partir(A, D, C, prof + 1); partir(D, B, C, prof + 1); }
+          else if (m === bc) { const D = M(B, C); partir(A, B, D, prof + 1); partir(A, D, C, prof + 1); }
+          else { const D = M(C, A); partir(A, B, D, prof + 1); partir(D, B, C, prof + 1); }
+        };
+        for (const gr of grupos) {
+          const ini = tris; const fin = Math.min(P.count, gr.start + gr.count);
+          for (let i = gr.start; i + 2 < fin; i += 3) { const V = [i, i + 1, i + 2].map(j => at.map(a => lee(a, j))); partir(V[0], V[1], V[2], 0); }
+          nuevos.push({ start: ini * 3, count: (tris - ini) * 3, materialIndex: gr.materialIndex });
+        }
+        if (tris * 3 > P.count && tris <= TOPE) {
+          res = new T.BufferGeometry();
+          nombres.forEach((n, k) => { const a = at[k]; const Arr = a.array.constructor; res.setAttribute(n, new T.BufferAttribute(new Arr(sal[k]), a.itemSize, a.normalized)); });
+          if (g0.groups && g0.groups.length) nuevos.forEach(gr => res.addGroup(gr.start, gr.count, gr.materialIndex));
+          res.computeBoundingSphere(); res.computeBoundingBox();
+        }
+        if (g0 !== geo) g0.dispose();
+      }
+    } catch (e) { res = null; }
+    afinadas.set(geo, res); return res;
+  };
+  const grupo = new T.Group(); grupo.name = 'dmt32';
+  const revisar = () => scene.traverse(ob => {
+    if (!ob.isMesh || ob.isSprite || ob.isSkinnedMesh || ob.renderOrder < 0 || (ob.userData && ob.userData.sinDMT)) return;
+    let p = ob; while (p) { if (p === grupo) return; p = p.parent; }
+    const ms = Array.isArray(ob.material) ? ob.material : [ob.material];
+    if (!ob.isInstancedMesh && !ob.userData.dmt32Afinada && ms.some(apto)) { ob.userData.dmt32Afinada = true; const g = afinar(ob.geometry); if (g) ob.geometry = g; }

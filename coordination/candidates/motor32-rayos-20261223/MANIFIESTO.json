@@ -1,0 +1,13 @@
+{
+ "base": "main 7a8ef7ff61791c27f993442c5dfdb847aaeae362",
+ "estado": "candidato",
+ "agente": "claude",
+ "archivos": {
+  "README.md": "0c23977b065892c02e2eeddda20c973934c9815a880ff28f6f327eedc9b3d57a",
+  "capturas/rayos-con.png": "2835a0070b8d41990dc9c47612a24e89624455394dda1a5aa72261f7b4d6d921",
+  "capturas/rayos-sin.png": "4a95008727fdb082e43c313fc1fa5122879ce2eef8915d4bfed46e235723e547",
+  "juego/rayos32.mjs": "4c5b30198ad70f88e4031d07a4822e1775ba10f87c5a7126fb0fa9c4d01d53c7",
+  "juego.js.patch": "a43afc2a53b82c6c32933e226a17b5155a49944fef1fad215557b0ab4fed3baf",
+  "prueba.html": "8e5921c76148d3770bc84236a94048eab0a489fb0dc63d4e78beab94ad238873"
+ }
+}

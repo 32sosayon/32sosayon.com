@@ -1,0 +1,304 @@
+    ms.forEach(parchar);
+  });
+
+  // 2 · Puertas de geometría sagrada (hexagrama + anillo), sobre la calle.
+  const mats = [], puertas = [];
+  const geoTri = new T.TorusGeometry(2.7, .09, 6, 3), geoAni = new T.TorusGeometry(3.25, .06, 6, 72), geoNucleo = new T.IcosahedronGeometry(.42, 1);
+  for (let i = 0; i < 3; i++) {
+    const m = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false });
+    m.userData.sinDMT = true; propios.add(m); mats.push(m);
+    const g = new T.Group(), a = new T.Mesh(geoTri, m), b = new T.Mesh(geoTri, m), c = new T.Mesh(geoAni, m), n = new T.Mesh(geoNucleo, m);
+    a.rotation.z = Math.PI / 2; b.rotation.z = -Math.PI / 2; g.add(a, b, c, n); g.userData = { a, b, c, n, m, fase: i * 2.1 };
+    g.traverse(x => { x.userData.sinDMT = true; x.frustumCulled = false; }); grupo.add(g); puertas.push(g);
+  }
+  const colocar = (g, px, pz, yaw, dist) => {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw); let tx = px + fx * dist, tz = pz + fz * dist, dir = yaw;
+    if (o.cerca) { try { const c = o.cerca(tx, tz); if (c && isFinite(c.x) && isFinite(c.z) && c.dist < 30) { tx = c.x; tz = c.z; if (isFinite(c.dir)) dir = c.dir; } } catch (e) {} }
+    g.position.set(tx, o.alto, tz); g.rotation.set(0, dir, 0); g.userData.vivo = true;
+  };
+
+  // 3 · Hiperespacio: cúpula calculada (templo fractal plegado y seres que flotan), tapa el cielo durante la brecha.
+  const radioDomo = Math.min(180, (camera.far || 230) * 0.78);
+  const domoM = new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
+    uniforms: { uT: U.uTiempo, uA: { value: 0 }, uB: U.uBrecha },
+    vertexShader: 'varying vec3 vD;void main(){vD=(modelMatrix*vec4(position,0.)).xyz;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform float uT,uA,uB;varying vec3 vD;
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float mapa(vec3 p,out float ser){
+ p.z+=uT*1.1;vec3 q=p;float e=1.;
+ for(int i=0;i<5;i++){q=abs(q)-vec3(1.25,1.7,1.05);q.xy*=rot(.62+uT*.025);q.xz*=rot(.41);e*=1.42;q*=1.42;}
+ float templo=(length(q.xz)-.55)/e;
+ vec3 b=p-vec3(0.,1.5,0.);b.xz=mod(b.xz,10.)-5.;b.y-=sin(uT*.35+p.x*.3)*.8;
+ float ojo=length(b)-.55-.08*sin(atan(b.z,b.x)*6.+uT*.5);
+ float halo=length(vec2(length(b.xz)-1.3,b.y))-.05;
+ ser=step(min(ojo,halo),templo);return min(templo,min(ojo,halo));
+}
+void main(){
+ vec3 rd=normalize(vD);float t=1.2,g=0.,ser=0.,sr=0.,hit=0.;
+ for(int i=0;i<56;i++){float d=mapa(rd*t,ser);g+=.006/(.03+abs(d)*abs(d)*12.);if(d<.003){sr=ser;hit=1.;break;}t+=max(d*.85,.01);if(t>40.)break;}
+ vec3 P=rd*t;float sd;vec2 e=vec2(.004,-.004);
+ vec3 n=normalize(e.xyy*mapa(P+e.xyy,sd)+e.yyx*mapa(P+e.yyx,sd)+e.yxy*mapa(P+e.yxy,sd)+e.xxx*mapa(P+e.xxx,sd));
+ vec3 pal=.5+.5*cos(6.2831853*(dot(P,vec3(.05,.07,.04))+uT*.03+vec3(0.,.33,.67)));
+ vec3 pal2=.5+.5*cos(6.2831853*(t*.03-uT*.02+vec3(.6,.1,.8)));
+ float luz=.35+.65*max(dot(n,normalize(vec3(.3,.8,-.5))),0.),borde=pow(1.-max(dot(n,-rd),0.),3.);
+ vec3 templo=pal*luz*1.3+pal2*borde*1.6;
+ vec3 ser32=vec3(1.,.82,.5)*(.6+.8*borde)+pal2*.6;
+ vec3 c=hit>.5?mix(templo,ser32,sr)*exp(-t*.035):pal2*.22;
+ c+=pal2*g*.12;
+ gl_FragColor=vec4(min(c,vec3(2.5)),uA);
+}` });
+  propios.add(domoM); domoM.userData.sinDMT = true;
+  const domo = new T.Mesh(new T.SphereGeometry(radioDomo, 48, 24), domoM); domo.frustumCulled = false; domo.renderOrder = 50; domo.visible = false; domo.userData.sinDMT = true;
+  grupo.add(domo); scene.add(grupo);
+
+  // 4 · Interfaz (arriba al centro: no choca con la barra de abajo del juego).
+  const FASES = ['Realidad', 'Despertar', 'Despertar', 'Geometría viva', 'Geometría viva', 'Respiración', 'Curvatura', 'Curvatura', 'Umbral', 'Umbral', 'Hiperespacio'];
+  let hud = null, txt = null, boton = null, aviso = null, avisoT = 0;
+  if (o.hud && o.raiz) {
+    hud = document.createElement('div'); Object.assign(hud.style, { position: 'fixed', top: '8px', left: '50%', transform: 'translateX(-50%)', zIndex: 30, display: 'flex', gap: '8px', alignItems: 'center', font: '600 12px system-ui,sans-serif', color: '#fff', textShadow: '0 1px 3px #000', whiteSpace: 'nowrap' });
+    txt = document.createElement('span'); boton = document.createElement('button'); boton.type = 'button';
+    Object.assign(boton.style, { font: '600 11px system-ui,sans-serif', padding: '4px 9px', borderRadius: '14px', border: '1px solid rgba(255,255,255,.45)', background: 'rgba(25,8,45,.55)', color: '#fff', cursor: 'pointer' });
+    boton.onclick = () => alternar(); hud.append(txt, boton);
+    aviso = document.createElement('div'); Object.assign(aviso.style, { position: 'fixed', top: '30%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 30, pointerEvents: 'none', font: '700 26px system-ui,sans-serif', letterSpacing: '.12em', color: '#fff', textShadow: '0 0 22px #b7f,0 0 4px #000', opacity: 0, transition: 'opacity .9s' });
+    o.raiz.append(hud, aviso);
+  }
+  const avisar = (t) => { if (!aviso) return; aviso.textContent = t; aviso.style.opacity = 1; avisoT = 2.4; };
+  const pintar = () => { if (!txt) return; txt.textContent = s.activo ? `DMT 32 · Profundidad ${s.prof}/10 · ${FASES[s.prof]}${s.brecha > 0 ? ' ' + Math.ceil(s.brecha) + ' s' : ''} · récord ${s.record}` : 'DMT 32 apagado (Y)'; boton.textContent = s.activo ? 'Volver a la realidad' : 'Entrar'; };
+
+  // 5 · Sonido: zumbido binaural muy bajo (izquierda 98 Hz, derecha 98 Hz + pulso theta que sube con la profundidad).
+  let audio = null;
+  const crearAudio = () => {
+    if (audio || !s.sonido) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { const ctx = new AC(), master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+      const voz = (f, pan, tipo, vol) => { const os = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner(); os.type = tipo; os.frequency.value = f; g.gain.value = vol; p.pan.value = pan; os.connect(g).connect(p).connect(master); os.start(); return os; };
+      const izq = voz(98, -1, 'sine', .6), der = voz(102, 1, 'sine', .6); voz(147, 0, 'triangle', .12); voz(49, 0, 'sine', .3);
+      audio = { ctx, master, der }; } catch (e) { audio = null; }
+  };
+  const gesto = () => { if (s.sonido) { crearAudio(); if (audio && audio.ctx.state === 'suspended') audio.ctx.resume(); } };
+  const tecla = (e) => {
+    const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+    if (e.code === 'KeyY') alternar(); else if (e.code === 'KeyU') { s.sonido = !s.sonido; guardar(); if (s.sonido) gesto(); avisar(s.sonido ? 'Sonido DMT' : 'Sin sonido'); }
+  };
+  if (typeof addEventListener === 'function') { addEventListener('keydown', tecla); addEventListener('pointerdown', gesto); addEventListener('keydown', gesto); }
+  function alternar() { s.activo = !s.activo; if (!s.activo) { s.prof = 0; s.brecha = 0; } guardar(); pintar(); avisar(s.activo ? 'DMT 32' : 'Realidad'); if (o.raiz && document.activeElement === boton) boton.blur(); }
+
+  // 6 · Niebla teñida (se respeta la que ponga el juego en cada cuadro).
+  const nieblaBase = new T.Color(), nieblaPuesta = new T.Color(), tinte = new T.Color(); let hayBase = false;
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const psico = { dmt: 0, aber: 0, t: 0, curva: 0, onda: 0 };
+  let proxRevision = 0, iniciadas = false;
+  const api = {
+    estado: s, uniforms: U, grupo, psico, puertas, domo,
+    revisar,
+    forzar(n, brecha) { s.prof = Math.max(0, Math.min(10, n | 0)); s.reloj = 14; if (brecha) { s.brecha = 25; s.prof = 10; } pintar(); },
+    paso(px, pz, yaw, dtFijo) {
+      const ahora = performance.now(); let dt = dtFijo != null ? dtFijo : (s.ultimo ? (ahora - s.ultimo) / 1000 : 0); s.ultimo = ahora; dt = Math.min(Math.max(dt, 0), dtFijo != null ? 1 : .1);
+      s.t += dt; U.uTiempo.value = s.t; U.uCam.value.set(px, 0, pz);
+      if (s.t >= proxRevision) { proxRevision = s.t + 1.5; revisar(); }
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      if (!iniciadas) { iniciadas = true; puertas.forEach((g, i) => colocar(g, px, pz, yaw, 38 + i * 36)); }
+      if (s.activo) {
+        let lejos = 0; puertas.forEach(g => { const dx = g.position.x - px, dz = g.position.z - pz; lejos = Math.max(lejos, dx * fx + dz * fz); });
+        for (const g of puertas) {
+          const dx = g.position.x - px, dz = g.position.z - pz, d = Math.hypot(dx, dz), ade = dx * fx + dz * fz;
+          if (d < o.radioPaso) {
+            if (s.brecha <= 0) { s.prof = Math.min(10, s.prof + 1); s.reloj = 14; s.pulso = 1; if (s.prof > s.record) { s.record = s.prof; guardar(); }
+              if (s.prof >= 10) { s.brecha = 25; s.brechas++; guardar(); avisar('HIPERESPACIO'); } else avisar(FASES[s.prof]); }
+            colocar(g, px, pz, yaw, Math.max(lejos, 40) + 34); lejos += 34;
+          } else if (ade < -12 || d > 170) { colocar(g, px, pz, yaw, Math.max(lejos, 40) + 34); lejos += 34; }
+        }
+        if (s.brecha > 0) { s.brecha -= dt; if (s.brecha <= 0) { s.brecha = 0; s.prof = 4; s.reloj = 14; avisar('Regreso'); } }
+        else { s.reloj -= dt; if (s.reloj <= 0 && s.prof > 0) { s.prof--; s.reloj = 4; } }
+      }
+      const br = s.brecha > 0 ? 1 : 0, P = s.activo ? s.prof : 0, mov = suave ? .35 : 1;
+      const obj = { dmt: br ? 1 : Math.min(1, P / 7), resp: (br ? 1 : sm(2, 6, P)) * mov, curva: (br ? 2 : sm(5, 9, P) * .9) * (suave ? .5 : 1), giro: suave ? 0 : (br ? 1.1 : sm(6, 10, P) * .5), domo: br ? 1 : sm(7, 10, P) * .35 };
+      const k = 1 - Math.exp(-dt * .7);
+      for (const n in obj) s[n] += (obj[n] - s[n]) * k;
+      s.pulso = Math.max(0, s.pulso - dt * .6);
+      U.uDMT.value = s.dmt; U.uResp.value = s.resp; U.uCurva.value = s.curva; U.uGiro.value = s.giro; U.uBrecha.value += ((br ? 1 : 0) - U.uBrecha.value) * k;
+      // Puertas
+      const vis = s.activo;
+      puertas.forEach((g, i) => {
+        g.visible = vis; if (!vis) return; const u = g.userData, d = Math.hypot(g.position.x - px, g.position.z - pz);
+        u.a.rotation.z = Math.PI / 2 + s.t * .35 * mov; u.b.rotation.z = -Math.PI / 2 - s.t * .35 * mov; u.n.rotation.set(s.t * .4, s.t * .3, 0);
+        u.c.scale.setScalar(1 + .05 * Math.sin(s.t * 1.3 + u.fase) * mov);
+        const h = (s.t * .03 + i * .21 + s.prof * .07) % 1; u.m.color.setHSL(h, .85, .6).multiplyScalar(2.2 + 1.5 * s.pulso);
+        u.m.opacity = Math.min(1, sm(165, 70, d) * (1 - sm(3, .5, d)) * 1.1);
+      });
+      // Cúpula
+      domoM.uniforms.uA.value = s.domo; domo.visible = s.domo > .01; domo.position.set(camera.position.x, camera.position.y, camera.position.z);
+      // Niebla
+      if (scene.fog && scene.fog.color) {
+        if (!hayBase || !scene.fog.color.equals(nieblaPuesta)) { nieblaBase.copy(scene.fog.color); hayBase = true; }
+        tinte.setHSL((s.t * .02) % 1, .7, .35); scene.fog.color.copy(nieblaBase).lerp(tinte, s.dmt * .55); nieblaPuesta.copy(scene.fog.color);
+      }
+      // Sonido
+      if (audio) { const v = s.sonido && s.activo ? .012 + .04 * s.dmt : 0; audio.master.gain.setTargetAtTime(v, audio.ctx.currentTime, .8); audio.der.frequency.setTargetAtTime(98 + 4 + s.prof * .35, audio.ctx.currentTime, 1.5); }
+      // Interfaz
+      if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0 && aviso) aviso.style.opacity = 0; }
+      const f = s.activo ? s.prof : -1; if (f !== s.fase || br) { s.fase = f; pintar(); }
+      psico.dmt = s.dmt; psico.aber = .0035 * s.dmt * mov; psico.t = s.t; psico.curva = s.curva; psico.onda = suave ? 0 : s.dmt * .5;
+      return psico;
+    },
+    dispose() { if (typeof removeEventListener === 'function') { removeEventListener('keydown', tecla); removeEventListener('pointerdown', gesto); removeEventListener('keydown', gesto); }
+      scene.remove(grupo); [geoTri, geoAni, geoNucleo, domo.geometry].forEach(g => g.dispose()); mats.forEach(m => m.dispose()); domoM.dispose(); if (hud) hud.remove(); if (aviso) aviso.remove(); if (audio) audio.ctx.close(); }
+  };
+  revisar(); pintar();
+  return api;
+}
+let dmt32G=null,dmt32Listo=false;const dmt32Pedido=renovado&&new URLSearchParams(location.search).get('dmt')!=='0';
+@@32 CAMBIO
+iluminar32();gl.render(scene,camera);
+@@32 NUEVO
+iluminar32();if(dmt32Pedido&&!dmt32Listo){dmt32Listo=true;try{dmt32G=dmt32(T,scene,camera,{cerca:(a,b)=>{try{return cerca(a,b);}catch(e){return null;}}});}catch(e){dmt32G=null;}canvas.dataset.dmt32=dmt32G?'si':'no';}if(post32G&&!post32G.sol){try{post32G.sol=sun;}catch(e){}}if(dmt32G){try{const ps=dmt32G.paso(x,z,yaw);if(post32G)post32G.psico=ps;canvas.dataset.dmtProfundidad32=String(dmt32G.estado.prof);}catch(e){dmt32G=null;canvas.dataset.dmt32='error';}}if(post32Pedido&&!tv&&!post32Listo32){post32Listo32=true;try{post32G=post32(T,gl,scene,camera,{});}catch(e){post32G=null;}canvas.dataset.post32=post32G?'si':'no';}if(post32G&&post32G.activo&&!tv){try{post32G.render();canvas.dataset.post32=post32G.nivel;}catch(e){post32G.activo=false;canvas.dataset.post32='error';gl.setRenderTarget(null);gl.render(scene,camera);}}else gl.render(scene,camera);
+@@32 OPCIONAL
+t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.needsUpdate=true;resolve(t);
+@@32 NUEVO
+t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());t.needsUpdate=true;resolve(t);
+@@32 OPCIONAL
+sun.shadow.mapSize.set(renovado?1024:768,renovado?1024:768);
+@@32 NUEVO
+const sombra32=renovado?(matchMedia('(pointer:fine)').matches?2048:1024):768;sun.shadow.mapSize.set(sombra32,sombra32);
+@@32 OPCIONAL
+sun.shadow.mapSize.set(768,768);
+@@32 NUEVO
+const sombra32=renovado?(matchMedia('(pointer:fine)').matches?2048:1024):768;sun.shadow.mapSize.set(sombra32,sombra32);
+@@32 OPCIONAL
+let x,z,yaw,speed=0,tv=true;
+@@32 NUEVO
+let x,z,yaw,speed=0,tv=!renovado;if(!tv){const b32=document.getElementById('modo');if(b32){b32.textContent='Detalle alto';b32.setAttribute('aria-pressed','false');}}
+@@32 PRUEBA
+href="./pantalla.webmanifest"
+@@32 NUEVO
+href="/jugar/pantalla.webmanifest"
+@@32 PRUEBA
+srcset="andes32-uhd.webp"
+@@32 NUEVO
+srcset="/jugar/andes32-uhd.webp"
+@@32 PRUEBA
+src="andes32-web.webp"
+@@32 NUEVO
+src="/jugar/andes32-web.webp"
+@@32 PRUEBA
+location.href='/jugar/?entrada=
+@@32 NUEVO
+location.href=location.pathname+'?entrada=
+@@32 PRUEBA
+load('assets/ciudad32-panorama-lluvia-v1.png'
+@@32 NUEVO
+load('/jugar/assets/ciudad32-panorama-lluvia-v1.png'
+@@32 PUENTE
+<script>/* IA32 · puente, lado de la app (Ciudad 32 o Chat 32). Script clásico, sin imports ni red:
+   se puede pegar en línea (con su hash en la CSP). Aplica la orden que dejó el panel IA32
+   al abrirse la página, o al instante si la página ya estaba abierta en otra pestaña.
+   Solo acepta valores de una lista corta; no ejecuta nada que venga en la orden. */
+(function () {
+  'use strict';
+  var CLAVE = 'ia32.puente.v1', CANAL = 'ia32-puente', VIGENCIA = 120000;
+  var destino = /^\/jugar(\/|$)/.test(location.pathname) ? 'juego' : /^\/chat(\/|$)/.test(location.pathname) ? 'chat' : null;
+  if (!destino) return;
+
+  function validar(o) {
+    if (!o || typeof o !== 'object') return null;
+    if (destino === 'juego') {
+      var r = {}, n = 0;
+      if (o.modo === '3d' || o.modo === '4d') { r.modo = o.modo; n++; }
+      if (typeof o.hora === 'number' && o.hora % 1 === 0 && o.hora >= 0 && o.hora < 1440) { r.hora = o.hora; n++; }
+      if (['auto', 'baja', 'media', 'alta'].indexOf(o.calidad) >= 0) { r.calidad = o.calidad; n++; }
+      return n ? r : null;
+    }
+    return typeof o.pregunta === 'string' && o.pregunta.trim() && o.pregunta.length <= 400 ? { pregunta: o.pregunta.trim() } : null;
+  }
+  function poner(el, valor) {
+    if (!el) return false;
+    el.value = String(valor);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  // Calidad: el juego no tiene selector, solo el botón #modo que alterna ligero/detalle.
+  // Se pulsa solo si hace falta. El estado sale del lienzo (data-calidad32) o del texto del botón.
+  function bajaAhora(b) {
+    var c = document.querySelector('canvas[data-calidad32]');
+    return c ? c.getAttribute('data-calidad32') === 'baja' : /ligero/i.test(b.textContent || '');
+  }
+  function calidad(q) {
+    var b = document.getElementById('modo');
+    if (!b || q === 'auto') return false;
+    var quiereBaja = q === 'baja';
+    if (bajaAhora(b) !== quiereBaja) b.click();
+    return true;
+  }
+  function aplicar(o) {
+    var hecho = false;
+    if (destino === 'juego') {
+      var modo = document.getElementById('dim-modo32'), hora = document.getElementById('dim-hora32');
+      // La hora solo se ve en la vista 4D: si viene sola y estamos en 3D, se pasa a 4D primero.
+      var vista = o.modo || (o.hora != null && modo && modo.value === '3d' ? '4d' : null);
+      if (vista) hecho = poner(modo, vista) || hecho;
+      if (o.hora != null) { if (hora) hora.disabled = false; hecho = poner(hora, o.hora) || hecho; }
+      if (o.calidad) hecho = calidad(o.calidad) || hecho;
+    } else {
+      var txt = document.getElementById('entrada'), form = document.getElementById('form');
+      if (txt && form) { poner(txt, o.pregunta); form.requestSubmit ? form.requestSubmit() : form.submit(); hecho = true; }
+    }
+    return hecho;
+  }
+  function pendiente() {
+    var p; try { p = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { return; }
+    if (!p || p.destino !== destino) return;
+    try { localStorage.removeItem(CLAVE); } catch (e) {}
+    var edad = Date.now() - p.t, o = validar(p.orden);
+    if (o && edad >= 0 && edad < VIGENCIA) aplicar(o);
+  }
+  function iniciar() {
+    pendiente();
+    if (typeof BroadcastChannel !== 'function') return;
+    var canal = new BroadcastChannel(CANAL);
+    canal.onmessage = function (e) {
+      var d = e.data;
+      if (!d || d.tipo !== 'orden' || d.destino !== destino || document.hidden && destino === 'chat') return;
+      var o = validar(d.orden);
+      if (o && aplicar(o)) canal.postMessage({ tipo: 'tomada', id: d.id });
+    };
+  }
+  // El juego conecta sus controles en su propio script: se espera a que la página termine de cargar.
+  if (document.readyState === 'complete') iniciar();
+  else addEventListener('load', iniciar, { once: true });
+})();
+</script>
+@@32 CARPETA
+/jugar/atlas-prueba-32/
+@@32 TEXTURA
+foto-2023-original foto-2023-original.188627c20b69.jpg 105888
+@@32 TEXTURA
+s32-asfalto-seco-color s32-asfalto-seco-color.1d71a6cf9ba3.webp 253378
+@@32 TEXTURA
+s32-asfalto-seco-normal s32-asfalto-seco-normal.19f9bacfd637.webp 280422
+@@32 TEXTURA
+s32-asfalto-seco-rough s32-asfalto-seco-rough.406997a1e4a5.webp 106214
+@@32 TEXTURA
+s32-asfalto-humedo-color s32-asfalto-humedo-color.345834c5bdc8.webp 183920
+@@32 TEXTURA
+s32-asfalto-humedo-normal s32-asfalto-humedo-normal.cb61b587eaf2.webp 204462
+@@32 TEXTURA
+s32-asfalto-humedo-rough s32-asfalto-humedo-rough.20dbc590fa45.webp 132886
+@@32 TEXTURA
+s32-fachada-ladrillo-color s32-fachada-ladrillo-color.68cb2c0bf492.webp 101400
+@@32 TEXTURA
+s32-fachada-ladrillo-normal s32-fachada-ladrillo-normal.dcf071270006.webp 61934
+@@32 TEXTURA
+s32-fachada-ladrillo-rough s32-fachada-ladrillo-rough.a6f869a791d0.webp 126768
+@@32 TEXTURA
+calle-a-color calle-a-color.40ca99f97b3a.webp 308908
+@@32 TEXTURA
+calle-a-normal calle-a-normal.c05934b8916e.webp 441608
+@@32 TEXTURA
+calle-a-rough calle-a-rough.f23009e3517d.webp 322718
+@@32 TEXTURA
+calle-b-color calle-b-color.0726d6b7005c.webp 264040
+@@32 TEXTURA
+calle-b-normal calle-b-normal.7937c7037cf8.webp 245126
+@@32 TEXTURA
+calle-b-rough calle-b-rough.fcd23c4634d2.webp 187200
+@@32 FIN

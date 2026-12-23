@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T05:12:33.281Z",
+  "updated_at": "2026-12-23T14:30:00Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -216,6 +216,22 @@
       "state": "done",
       "updated_at": "2026-12-23T05:12:33.281Z",
       "evidence": "63815d987ccae71e6ad0b97ab32d3fd596360801 · 7 comprobaciones sintéticas Node OK. Falta móvil."
+    },
+    {
+      "agent": "claude",
+      "area": "render",
+      "state": "candidate",
+      "task": "Rayos de sol entre edificios para el motor común (modo real): rayos32.mjs y parche de 12 líneas a juego.js; sin integrar ni desplegar.",
+      "updated_at": "2026-12-23T14:30:00Z",
+      "evidence": "coordination/candidates/motor32-rayos-20261223"
+    },
+    {
+      "agent": "claude",
+      "area": "juego-ciudad32",
+      "state": "candidate",
+      "task": "Ciudad 32 · Atlas: fotorrealismo, rayos de sol y modo DMT 32 por receta sobre la página del hosting; sin publicar.",
+      "updated_at": "2026-12-23T14:30:00Z",
+      "evidence": "coordination/candidates/ciudad32-dmt32-20261223"
     }
   ],
   "next": [
