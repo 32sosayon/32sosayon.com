@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-19T18:06:00Z",
+  "updated_at": "2026-12-23T04:11:53.912Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -144,6 +144,13 @@
       "updated_at": "2026-12-19T18:06:00Z",
       "task": "Actualizado PR #4 (feat/psicodelia-32-nano, 1cbf77e): script blender/build_32sosayon_assets.py ejecutado en Blender 5.3.0 (exporta monolith_32.glb 205K, portal_ring_32.glb 124K, titan_crystal_32.glb 61K + 6 renders Cycles 960x540), cinematica MP4 de 12 s codificada con ffmpeg n9.0.2 (1.3 MB, audio real Sube el pulso) integrada en /apps/, Godot 4.7.2 actualizado con carga GLTF en tiempo de ejecucion y camara cinematica automatica, y scaffold Unreal Engine 5 documentado (no ejecutado: UE5 no instalado, 2.2 GB libres en disco).",
       "evidence": "https://github.com/32sosayon/32sosayon.com/pull/4 (commit 1cbf77e); Blender 5.3.0 exit 0; Godot 4.7.2 --headless cargo 3 GLB (4 nodos) sin errores; ffmpeg 12.00 s H.264+AAC; Chrome video readyState=1 960x540 0 errores."
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "Señal 27 · carrera Shift, postura C y reflejo de luminarias",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T04:11:53.912Z"
     }
   ],
   "next": [
@@ -170,6 +177,10 @@
     {
       "area": "web",
       "task": "Convertir el panel de coordinación en historial resumido por commit y agente."
+    },
+    {
+      "area": "web",
+      "task": "Dot: validar Señal 27 en móvil, añadir controles táctiles de postura y carrera antes de integrar."
     }
   ],
   "blockers": [
