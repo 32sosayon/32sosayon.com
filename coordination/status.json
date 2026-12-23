@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:54:23.177Z",
+  "updated_at": "2026-12-23T04:57:08.253Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -200,6 +200,13 @@
       "state": "done",
       "updated_at": "2026-12-23T04:54:23.177Z",
       "evidence": "b871f1bb99da717a29a4552b2bcdeec9faf55ea5 · Mapa 27, guía por reglas, pavimento y fachadas. Node, orientación y enlace GLES3 OK. Pendiente render y móvil."
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "Señal 27 · consultas sin conexión en Radio Madrugá",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T04:57:08.253Z"
     }
   ],
   "next": [
@@ -259,6 +266,10 @@
     {
       "area": "web",
       "task": "Medir coste del material húmedo en Android."
+    },
+    {
+      "area": "web",
+      "task": "Validar teclado virtual y cierre de Radio Madrugá en Android."
     }
   ],
   "blockers": [
