@@ -1,0 +1,224 @@
+name: QA verified catalog authored visits and safe return
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/portadas-catalogo32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60861238d707a782b00f06a106d02ef40e1030b4
+          path: qa/32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 37156bfafa53c6f4d162922ae896e6f93173228f
+          path: qa/27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 74d17a6bb10f73ddc05305a04b132b47566c7006
+          path: qa/509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Exact references and existing authored scene visit QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in 32 27 509; do
+            test "$(git -C qa/$n hash-object juego/juego.js)" = 2827090355984bd437f1f3da65e98b01b678d494
+            test "$(git -C qa/$n hash-object juego/portadas32.mjs)" = b1fd852304da487405d05cfa68475e528b351c75
+            test "$(git -C qa/$n hash-object juego/sistema.js)" = 34ad4b40f7058b0c030df38923de275918c53bdb
+            test "$(git -C qa/$n hash-object juego/vida.js)" = cf3d934967b1cd248a399a2ca7ecee3999556508
+            test "$(git -C qa/$n hash-object juego/real.js)" = 3301a418d72ef720780009f215d4353c1681781f
+          done
+          test "$(git -C qa/32 hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa/27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa/509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          mkdir -p base integrado
+          cp qa/32/juego/juego.js qa/32/juego/portadas32.mjs base/
+          for i in 32 27 509; do cp qa/$i/juego/index.html base/index-$i.html; done
+          cat > apply.py <<'APPLY_PY'
+          from pathlib import Path
+          import json,hashlib,sys
+          def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          src,dst=map(Path,sys.argv[1:3]);dst.mkdir(exist_ok=True,parents=True)
+          p=json.loads(Path('portadas-catalogo32.json').read_text())
+          for name,q in p['files'].items():
+           b=(src/name).read_bytes();assert blob(b)==q['beforeBlob'];s=b.decode()
+           for e in q['replacements']:
+            assert s.count(e['from'])==1;s=s.replace(e['from'],e['to'])
+           x=s.encode();assert blob(x)==q['afterBlob']
+           for e in reversed(q['replacements']):assert s.count(e['to'])==1;s=s.replace(e['to'],e['from'])
+           assert s.encode()==b;(dst/name).write_bytes(x)
+          APPLY_PY
+          cat > portadas-catalogo32.json <<'PATCH_JSON'
+          {
+            "schema": "motor32.patch.exact.v1",
+            "catalogSource": {
+              "historical56": "1a737db20cb8166de10546202b33d43d310505f9 coordination/candidates/artist-game-cores-20261222/catalog-world-art.json",
+              "own14": "saved own portal snapshot, source SHA dab5bd1965aaa775792deb8a427b604e093b431b03626eb6bb7a0d860b9dec4a"
+            },
+            "files": {
+              "portadas32.mjs": {
+                "beforeBlob": "b1fd852304da487405d05cfa68475e528b351c75",
+                "afterBlob": "3f68c1381539257b3a76b66915f6cfd4d8c0ec5a",
+                "replacements": [
+                  {
+                    "from": "const filas27=[['rrcv00mMTlc','LO K SIENTE','bencinera'],['KAoPNMaJowE','rubiapeli'],['b88Md27c_Zg','9kbrona'],['cAyEMwBxXKE','PELOXO'],['V6EoCOzdzpQ','Loko ma'],['XzELbjPYtyo','XAMBIE'],['6mInL0mc1wU','elite'],['Ojhx0FXB4tE','monrrial'],['gz2aaO_aH34','KARRO']];\nconst filas509=[['6rE374t4N7A','Una 23','ruta'],['iKqxeh79DGM','Como esa Vez'],['UJWhZvGrWWs','Pensandote'],['O-vhmHMKsgY','Diablo Ma'],['JWoAlVIVl_g','Glock'],['lRsYx3mymGE','Como yo ati Te daba'],['1BlKIydpZ3g','Cuando tú y yo','callejon'],['W-3TfOp4sGk','Hagámoslo otra vez','motel'],['DiFFSb80etE','Bajo la lluvia','lluvia']];\n",
+                    "to": "// Referencias de miniaturas públicas catalogadas: 27/FN 2026-12-22; 32 snapshot portal propio. No se reutilizan imágenes como textura ni se afirma geolocalización/escena no construida.\nconst catalogo32={\"27\":[{\"id\":\"rrcv00mMTlc\",\"n\":\"LO K SIENTE\",\"zona\":\"calle_inicio\",\"referencia\":\"imagen vertical, noche, cables aéreos, sudadera clara y jockey; figura genérica, sin recrear rostro ni emoji comercial\",\"sha\":\"33bc24abec2ee039c43b1a9e16b223b71dacce80880510789e238f473b323c8c\",\"ancla\":\"bencinera\"},{\"id\":\"KAoPNMaJowE\",\"n\":\"rubiapeli\",\"zona\":\"galeria\",\"referencia\":\"magenta y utilería rosa\",\"sha\":\"3954cc57ee344f450c7b14c683c37f3eefcc3ed4671c55eb04a1b3d892b1988d\",\"ancla\":null},{\"id\":\"b88Md27c_Zg\",\"n\":\"9kbrona\",\"zona\":\"galeria\",\"referencia\":\"negro, violeta y grafismo cromado\",\"sha\":\"c9824da7658ade33e912ac782005398c554b2855d7c35bc1d637ef57f7007c65\",\"ancla\":null},{\"id\":\"cAyEMwBxXKE\",\"n\":\"PELOXO\",\"zona\":\"estacion\",\"referencia\":\"marquesina nocturna, luz verde y ámbar, espacio de espera y servicio\",\"sha\":\"55030b7e7174159dfe31d319e0d2497f2bc0115af5199bc944808c0dfcf4f564\",\"ancla\":null},{\"id\":\"V6EoCOzdzpQ\",\"n\":\"Loko ma\",\"zona\":\"entrada_show\",\"referencia\":\"collage dorado\",\"sha\":\"a6ef455dfef5d41665979ad6fde5d7efe0e663f15c3e6596c97bf2a580062636\",\"ancla\":null},{\"id\":\"XzELbjPYtyo\",\"n\":\"XAMBIE\",\"zona\":\"galeria\",\"referencia\":\"rojo oscuro y composición borrosa\",\"sha\":\"39efe0e1b78c851d8a9beb5d2e93a68b4fd1bbe70ec22619e51065d54d2e861c\",\"ancla\":null},{\"id\":\"6mInL0mc1wU\",\"n\":\"elite\",\"zona\":\"taller\",\"referencia\":\"interior cálido y figura de ropa azul genérica\",\"sha\":\"160bf68e67603eeef455088e3e1a44a345719fbc8675bb44bb02a7e2fb9eb396\",\"ancla\":null},{\"id\":\"Ojhx0FXB4tE\",\"n\":\"monrrial\",\"zona\":\"taller\",\"referencia\":\"azul sobre fondo claro\",\"sha\":\"ab3d7b702f966864512e0dbff522590344007fbfed4e37c0d3c2a57967dcc16e\",\"ancla\":null},{\"id\":\"gz2aaO_aH34\",\"n\":\"KARRO\",\"zona\":\"entrada_show\",\"referencia\":\"estructura iluminada, violeta oscuro\",\"sha\":\"91a6cddf30517abb849a1324e70e8a5fcf6b59e8c4e589ab8906500d81ff63af\",\"ancla\":null},{\"id\":\"7hjmKHeyMnM\",\"n\":\"no andi weando\",\"zona\":\"taller\",\"referencia\":\"fondo crema, vestuario oscuro, metal del collar; utilería sin rostro\",\"sha\":\"e1624c000e5466694053b143cdbd31753f743b4da0aedba13fe1e3f99f4022c3\",\"ancla\":null},{\"id\":\"T3paWqQocfg\",\"n\":\"Mi plata\",\"zona\":\"galeria\",\"referencia\":\"negro con acentos rojos y escaparate contrastado\",\"sha\":\"4d91b7ce8620a7edd537fd5b2b6c71b7359bfc4110ac1c6b7bba3fe08800eca5\",\"ancla\":null},{\"id\":\"b-7_zJf8slw\",\"n\":\"YO SE ft Lafnn CHIEFFKETTA & Luka$xsj\",\"zona\":\"galeria\",\"referencia\":\"collage de muñeco y marcas rojas, cartel abstracto original\",\"sha\":\"ecf6de073ef2143704ab1a3775aca3dcbf41ae3f3cc222b93af33855951a72d4\",\"ancla\":null},{\"id\":\"a64HCsF4-V0\",\"n\":\"AMANTES - 27gunssosa\",\"zona\":\"estacion\",\"referencia\":\"vehículo plateado y fondo rojo\",\"sha\":\"a3cbcbb616180310c3f0a5bf63d8b794192c19e10b0e616b07c324432893c29f\",\"ancla\":null},{\"id\":\"W7GKwV4sj5w\",\"n\":\"SECRETO - 27gunssosa\",\"zona\":\"taller\",\"referencia\":\"encuadre vertical, rincón con pared azul gris y ángulo oblicuo\",\"sha\":\"6285cb386a89391d29fe1d3862fe61cf2fc62e98efbbec36b6a21540adde1506\",\"ancla\":null},{\"id\":\"OjTW5J1Z4y4\",\"n\":\"3 AM - 27gunssosa & Lafnn509\",\"zona\":\"galeria\",\"referencia\":\"magenta plano, trazo cómic; adaptar grafismo a objetos de música, no escena violenta\",\"sha\":\"f08719f7fbacfa4838c6b0f597ce38f35aba94f9c6ec85e276e0e3f998293d00\",\"ancla\":null},{\"id\":\"oOiogyXzDAo\",\"n\":\"sigue llamandome\",\"zona\":\"entrada_show\",\"referencia\":\"interior estrecho claro, reflejo, luces verticales verdes y rojas\",\"sha\":\"61f2237ad55973f2d6529ef160f10f4129bf2945b60483de36562bb4193544a5\",\"ancla\":null},{\"id\":\"iDgqrrilGio\",\"n\":\"6.5 #musica\",\"zona\":\"entrada_show\",\"referencia\":\"encuadre cerrado vertical, negro y grafismo violeta\",\"sha\":\"cc1ac362bf220ae4d8456f1f063563992266279c001b6566cfe283f08f75a85a\",\"ancla\":null}],\"509\":[{\"id\":\"6rE374t4N7A\",\"n\":\"Una 23\",\"zona\":\"barrio_rojo\",\"referencia\":\"espejo lateral auto, viviendas, noche rojo/negro; escena original sin violencia\",\"sha\":\"2eb4ecb3722c3e7c57ed580f1da6c98bed27823aeb08175943befeaa32faa26d\",\"ancla\":\"ruta\"},{\"id\":\"iKqxeh79DGM\",\"n\":\"Como esa Vez\",\"zona\":\"club_magenta\",\"referencia\":\"tipografía cromada, fucsia, collage especular abstracto\",\"sha\":\"b56f3effb33184676182381f8f084e73b50269b52d5b46c1bee7bb2cdb80153f\",\"ancla\":null},{\"id\":\"UJWhZvGrWWs\",\"n\":\"Pensandote\",\"zona\":\"cabina_nocturna\",\"referencia\":\"interior asiento y ventanilla, verde gris, luz tenue\",\"sha\":\"295aada3ea9d804daa56fd44b0484082fb5b09e84716919b725ceab7c49a89fe\",\"ancla\":null},{\"id\":\"O-vhmHMKsgY\",\"n\":\"Diablo Ma\",\"zona\":\"galeria_escarlata\",\"referencia\":\"grafismo rojo/blanco rasgado y negro\",\"sha\":\"e29baba3044fac4f4103ddadce300d583a186e89c4538be08979a798b92acbb1\",\"ancla\":null},{\"id\":\"JWoAlVIVl_g\",\"n\":\"Glock\",\"zona\":\"galeria_escarlata\",\"referencia\":\"collage negro-rojo y teléfono ficticio, sin reproducir armas\",\"sha\":\"512f48ab865b552a6212ba55ec23444ea3494ea22b203c3565f44ae0bda82774\",\"ancla\":null},{\"id\":\"lRsYx3mymGE\",\"n\":\"Como yo ati Te daba\",\"zona\":\"cabina_nocturna\",\"referencia\":\"luces rojas-azules, bruma estilizada y silueta genérica\",\"sha\":\"b9f0f346a8a255c4330a138660d620757d0c8b68934e5eaa4c0eb277490ebb43\",\"ancla\":null},{\"id\":\"1BlKIydpZ3g\",\"n\":\"Cuando tú y yo\",\"zona\":\"distrito_azul\",\"referencia\":\"skyline nocturno brumoso y pilares azules\",\"sha\":\"f55acf80be15854dcd5a1159afd76effa3aadba8d885fd937df2bb48f5afff4d\",\"ancla\":\"callejon\"},{\"id\":\"W-3TfOp4sGk\",\"n\":\"Hagámoslo otra vez\",\"zona\":\"club_magenta\",\"referencia\":\"dúo siluetas, luces rosa-azul de interior\",\"sha\":\"7c33fff070ae4c3cd66886d4789305f3732f844ad9e280b10711f63b4e80ce93\",\"ancla\":\"motel\"},{\"id\":\"DiFFSb80etE\",\"n\":\"Bajo la lluvia\",\"zona\":\"corredor_gris\",\"referencia\":\"scanlines y figuras desenfocadas monocromas, lluvia no confirmada\",\"sha\":\"09163d28c001b2a7f94e8af0f4e5a666e37fc4ae567b3a89706b842e684df972\",\"ancla\":\"lluvia\"},{\"id\":\"_JHPaLNV9VY\",\"n\":\"LaFnn509 - En la sin Patente\",\"zona\":\"barrio_rojo\",\"referencia\":\"SUV negro genérico, faros cálidos y collage nocturno\",\"sha\":\"d04444d6e3e4cff0a0d4a43cd35d72c7685ffb6f544d06c8bd4dcba42c8cdeb9\",\"ancla\":null},{\"id\":\"znQZgGILgd0\",\"n\":\"LaFnn509 - Si tu Quiere\",\"zona\":\"barrio_rojo\",\"referencia\":\"negro rojo, luces cálidas, trama de metal abstracta\",\"sha\":\"4e5ad89060fc242ac7e29c4809d524cff0e847b848459aefe2fb4c6ede6223b8\",\"ancla\":null},{\"id\":\"h8nSJYuI2e0\",\"n\":\"LaFnn509 - A donde Nos Llevara la Noche\",\"zona\":\"club_magenta\",\"referencia\":\"fucsia negro, papel flotante y grafismo\",\"sha\":\"187cc5f6dffb98f4c178a1218819ec24b2efe32b2c9741b0b38d7f138795c0ef\",\"ancla\":null},{\"id\":\"EZvnBQ1mYVM\",\"n\":\"LaFnn509 - Bandida Del Bloke\",\"zona\":\"barrio_rojo\",\"referencia\":\"ilustración vivienda, ventana cálida, grafiti/corona originales\",\"sha\":\"bafd76ea8b9ed907566aeaca489d69ea36b91aad844d03080bad552de0792fde\",\"ancla\":null},{\"id\":\"Z0QO5ZEougg\",\"n\":\"LaFnn509 x 27gunssosa - No Apague la Luz\",\"zona\":\"pasaje_lima\",\"referencia\":\"portal circular verde-violeta eléctrico\",\"sha\":\"e4025f0c9922316af4370e591465191a553bf90f4d0b65882936194b21514204\",\"ancla\":null},{\"id\":\"RWZuW_2hPlI\",\"n\":\"LaFnn509 - Traete a Tu Amiga\",\"zona\":\"club_magenta\",\"referencia\":\"interior con luces colgantes rosas y estilo ilustrado original\",\"sha\":\"ad7a4f30455cc0373789411c59444a7f35cf4f4844036f5452a1d2bf771bed37\",\"ancla\":null},{\"id\":\"XsdElHlaKCc\",\"n\":\"LaFnn509 - Pali\",\"zona\":\"club_magenta\",\"referencia\":\"club neón rojo/violeta/amarillo\",\"sha\":\"1ff1374a6b1f2dc4e83bb36f22c01a3cdca844d9e3ac6756ff4f1f9315fc0b7a\",\"ancla\":null},{\"id\":\"SHaE9Z3YEf0\",\"n\":\"LaFnn509 - Te Dare\",\"zona\":\"avenida_dorada\",\"referencia\":\"corredor simétrico, bloques monumentales, laberinto, ciudad en profundidad\",\"sha\":\"a933e0c50567faae1fdc02e4f3df0ebb728e1c8cc5bc09d42badff599b0baf35\",\"ancla\":null},{\"id\":\"zKjI-jEQ_aQ\",\"n\":\"LaFnn509 x YvngKodde - Alokate (Video Oficial)\",\"zona\":\"distrito_azul\",\"referencia\":\"esfera disco turquesa y estrellas\",\"sha\":\"3e3f0653a88aa0b5bb1a1f1495c932b910d062b4833fe19716bb70e609f57ca4\",\"ancla\":null},{\"id\":\"2ddWT0u0UUo\",\"n\":\"LaFnn509 - (Pendiente a Mi) - (Video Oficial)\",\"zona\":\"distrito_azul\",\"referencia\":\"encuadre circular tipo REC, azul suave, sin copiar cara\",\"sha\":\"36707deba967523a789817179ad9a713cc1dec851892b92d9f81d4bcf022aa16\",\"ancla\":null},{\"id\":\"8A6kyb_rg5o\",\"n\":\"LaFnn509 - Dime Ma-(Visualizer)\",\"zona\":\"club_magenta\",\"referencia\":\"bokeh azul-violeta y neón tipográfico original\",\"sha\":\"fe89165bd4b87cd07a421a462f3041c9414d46e64dc1d1a174812b8cba1d019d\",\"ancla\":null},{\"id\":\"BbrkDuW65qA\",\"n\":\"LaFnn509 x YvngKodde - La Charla\",\"zona\":\"galeria_escarlata\",\"referencia\":\"triángulos rojo-frío, bruma y siluetas genéricas\",\"sha\":\"82d84339d2724a7cc2d19da96a159ac8d387fd5e8d79758aee5b129843af635e\",\"ancla\":null},{\"id\":\"d2dhVzGSIoU\",\"n\":\"LaFnn509 x Ttytomi - Me Pedi\",\"zona\":\"galeria_escarlata\",\"referencia\":\"triángulo neón rojo y silueta abstracta sin objetos peligrosos\",\"sha\":\"d346b49fdaa0bd85054ff01b847c6448bbc746662c84d813fb5ce4cf7de31d9d\",\"ancla\":null},{\"id\":\"AG9wpR-H_SA\",\"n\":\"LaFnn509 - Sexo Con Veneno\",\"zona\":\"galeria_escarlata\",\"referencia\":\"silueta y líneas tensadas rojas abstractas, sin copiar escenas\",\"sha\":\"61c7998ba2e615620bf164e74eecb9fca5b4795a77de30be881941186865ca95\",\"ancla\":null},{\"id\":\"3jyzEPkpFSM\",\"n\":\"LaFnn509 - Ta To Bien\",\"zona\":\"corredor_gris\",\"referencia\":\"negro y blanco, marcos y tejido abstracto\",\"sha\":\"8e7f6a8e8cf9d3c2b9ba604c8a6b4462b6c4cb7571118bca6c25c65d45fd0c76\",\"ancla\":null},{\"id\":\"siIeTfYEHYo\",\"n\":\"LaFnn509 - Toa Toa\",\"zona\":\"galeria_escarlata\",\"referencia\":\"contraluz rojo, silueta y altavoces\",\"sha\":\"d93b968924a10ca35e3b037f6e234dd656f6bfdd62d799c8f049267ca16c9a3e\",\"ancla\":null},{\"id\":\"VyDeNUaGnXE\",\"n\":\"LaFnn509 - Se Dio\",\"zona\":\"club_magenta\",\"referencia\":\"objetos metálicos curvos, cristales rosados\",\"sha\":\"415ebe21357b68375131ff2f54c85c02348ed55370aa21f1405f132a5fc6161f\",\"ancla\":null},{\"id\":\"R1Muc-F6bxg\",\"n\":\"LaFnn509 - Estrella - (VISUALIZER)\",\"zona\":\"cabina_nocturna\",\"referencia\":\"auto de frente genérico, faros azules y rayos rojos\",\"sha\":\"9edfa30ae835015d0840cdf93cd2424cb4f41dd67a624422d113127ef690b216\",\"ancla\":null},{\"id\":\"jpADICRFNII\",\"n\":\"LaFnn509 - NO LE GUSTA EL BIEN LE GUSTA EL MAL\",\"zona\":\"distrito_azul\",\"referencia\":\"cielo azul-violeta, líneas neón rojas y círculos\",\"sha\":\"eae46f431e0592282c4b2ae6b39e59f31bdd6c6c445b88df7d28d2fce8198865\",\"ancla\":null},{\"id\":\"qH4wNnCFbuA\",\"n\":\"LaFnn509 - Criminal\",\"zona\":\"distrito_azul\",\"referencia\":\"glitch pixelado cyan-azul y negro, abstracción\",\"sha\":\"d1c46364e246d54dfa0ccbe10cd406e0c96ff0df44ffcb8f9f1f246f1d3d5709\",\"ancla\":null},{\"id\":\"ujj5YGZs-kc\",\"n\":\"LaFnn509 x Ttytomi - Caro\",\"zona\":\"avenida_dorada\",\"referencia\":\"auto blanco genérico, geometría dorada repetida\",\"sha\":\"03622d65e34a6a093e0acf4d4c8585c3b9fdf8c5fe005278bb3c10298985ece9\",\"ancla\":null},{\"id\":\"xf2l8fv8Vic\",\"n\":\"CUATRIKEA\",\"zona\":\"pasaje_lima\",\"referencia\":\"collage verde lima/amarillo, figuras genéricas en interior\",\"sha\":\"2ed081e73d1075b5e8c5f6b052d51fdf33097005d9df139783fdfeb89e62a8d7\",\"ancla\":null},{\"id\":\"I3pnbGnQuJI\",\"n\":\"LaFnn509 - Me Tiene Envuelto\",\"zona\":\"mirador_cosmico\",\"referencia\":\"luna enorme azul, nubes estrelladas\",\"sha\":\"cf7a851027b22c87dd4df374b2e59e6dd058d3d6c483be8ab6b8772acbc4e31c\",\"ancla\":null},{\"id\":\"3qvhAQ1f7wg\",\"n\":\"LaFnn509 x Desaman - Te Paso Pensando\",\"zona\":\"avenida_dorada\",\"referencia\":\"crema/dorado y rayos solares gráficos\",\"sha\":\"30564d9548b2f01d48b9850f3d3ffe75d4e1864dfde982ad16c13526829a13f7\",\"ancla\":null},{\"id\":\"lBX_Obw5WUs\",\"n\":\"LaFnn509 x Ttytomi - Te Quiero Ver\",\"zona\":\"mirador_cosmico\",\"referencia\":\"formas lineales de cartas y geometría azul eléctrico; no copiar retratos\",\"sha\":\"aaba7a11303577de728c74f8608b2ec6459e5d1004dc7d98b9b3ba5a8d76fd3d\",\"ancla\":null},{\"id\":\"V3JOlCOJN3Y\",\"n\":\"LaFnn509 x Bma Ignacio - Enviciado\",\"zona\":\"mirador_cosmico\",\"referencia\":\"peluche ilustrado y estrellas azules, estatua original tipo juguete\",\"sha\":\"6346b5751ef1bb065c64a03b6859f0ad98014ad48f860aca3dda9098ce930f0c\",\"ancla\":null},{\"id\":\"4vJjf-_j_0E\",\"n\":\"LaFnn509  - Dime donde Estas\",\"zona\":\"mirador_cosmico\",\"referencia\":\"globo Sudamérica iluminado sobre azul negro, plaza planetario\",\"sha\":\"892bc5cc09855cf7031671c2771c1926a1862bfa788551eb263645675787a19c\",\"ancla\":null},{\"id\":\"kGvC3Q3Q7fQ\",\"n\":\"LaFnn509 x Kto Sky - Perdon Mama\",\"zona\":\"barrio_rojo\",\"referencia\":\"foto exterior residencial nocturna, farol cálido, árboles y encuadre vertical\",\"sha\":\"238a22e0e6b5b58ad026566dcdf1251323bb1eee9bd80706c53064b8105247b7\",\"ancla\":null},{\"id\":\"nd0sn4jtGNY\",\"n\":\"LaFnn509 - Me Llama-(Video Lyric)\",\"zona\":\"galeria_escarlata\",\"referencia\":\"neón triangular rojo y fondo negro\",\"sha\":\"ca358c2b2ea9763a50aeb852643da325e628f28ff94ebffd4a1d176ecd84ebce\",\"ancla\":null},{\"id\":\"gDDx0LgKbms\",\"n\":\"LaFnn509 - Sprite\",\"zona\":\"club_magenta\",\"referencia\":\"imagen vertical muy oscura/borrosa, destello fucsia y marco de puerta; otros objetos no confirmados\",\"sha\":\"dc1dfe7196f1daa5283f429567d0814eeebd3cc42d470348394cb2d16281a1dd\",\"ancla\":null}],\"32\":[{\"id\":\"vy2ImfZEMOE\",\"n\":\"De Pariseo\",\"sha\":\"b5bd746a2776cb5b481d1a4241ff98fa58c98bc63ca46fcfb2cdd7d4250cc2c7\",\"ancla\":\"pariseo\"},{\"id\":\"E2B678ZLDks\",\"n\":\"32sosayon - A Ti Yo Te Pienso (Videoclip 360°)\",\"sha\":\"2cc823b01ac9b796eeb2e658a940d47718503125ce9431b25fd00bde60c3ac04\",\"ancla\":null},{\"id\":\"xwRJC7LX3qA\",\"n\":\"Tu Juego\",\"sha\":\"0ef55c861c4b0a0c5a3bf09c2bbcbcb4612677782a7e8a638fce31befde012ee\",\"ancla\":\"juego\"},{\"id\":\"AVtaiPYB3Yg\",\"n\":\"La ciudad no duerme | Acción entre autos y neón\",\"sha\":\"0a7f5fe13de8e5cff3adf37a04be7a61796e6b0503442c02bab4a5ba246261f4\",\"ancla\":null},{\"id\":\"ebAt5ALHmmk\",\"n\":\"El ojo del cosmos | De la ciudad al caleidoscopio\",\"sha\":\"436e1ea5c00fee6f7a09a93aa2a2b833cd26124790be1ec2b4e0ad92eb9c6975\",\"ancla\":null},{\"id\":\"ttWaRovJoGQ\",\"n\":\"Lluvia de billetes | Escena de acción urbana\",\"sha\":\"02789fd3a45dfca456c26386dc440228df3d47b88cca023842272a1d9b40ae8b\",\"ancla\":null},{\"id\":\"SKUhp23jL7c\",\"n\":\"El portal de la pantalla | Visual digital\",\"sha\":\"69493df767c09410dd14d3ef005e581e43800ba9bc4622097357631afc4def8d\",\"ancla\":null},{\"id\":\"5myeh7vBCG0\",\"n\":\"Un ojo en la tormenta | Fantasía cósmica\",\"sha\":\"27330fab6efcd253d439e7e13a21e77c2e7271f36fb7fa81a9c3caf86fb52361\",\"ancla\":null},{\"id\":\"YjeXWjtvXNM\",\"n\":\"Del dragón al portal | Un viaje de fantasía\",\"sha\":\"9dabbd56179e612ac890d223f3e3287f88cb84aca6450833b96c106165350689\",\"ancla\":null},{\"id\":\"QcpXl5PIG58\",\"n\":\"Del mundo de bloques a la avenida de neón | Visual 32sosayon\",\"sha\":\"f7fb6875847569335d5b3e8b68badc62d195bee7c1fa8dbf756de9c5fef2c959\",\"ancla\":null},{\"id\":\"G8tW3mQuqds\",\"n\":\"Un portal se abre en la avenida | Visual nocturno\",\"sha\":\"79d15404b4b581594c3ac8f0296fb74ceb43c2cb5eed96a2ecc46de95d56078f\",\"ancla\":null},{\"id\":\"CEdaRs8k6iw\",\"n\":\"Una ciudad hecha de códigos\",\"sha\":\"996d1fa4897186a6060d4e4b3a4a35e6513a218d1fa5a24684791738d338d2dd\",\"ancla\":null},{\"id\":\"fA_9IS0PaSA\",\"n\":\"Frente a una figura de luz\",\"sha\":\"801d7829de8bdb9b3928fb8c5804120dd920096d574cde0e317ed41b5911c19c\",\"ancla\":null},{\"id\":\"tiKQS_KCVpY\",\"n\":\"Del neón al mundo de bloques | Salto de realidad\",\"sha\":\"028788e527c92bbe057c3b3202178de64ed3b13b9b49f0c2fe49f812dfc330a5\",\"ancla\":null}]};\n"
+                  },
+                  {
+                    "from": "export function fichas32(num,lug){const a=anclas32(lug),m=new Map(a.map(x=>[x.k,x])),r=(num==='27'?filas27:num==='509'?filas509:[]).map(([id,n,k])=>({id,n,ancla:m.get(k)||null,etiqueta:num==='27'&&k?'Inspiración del barrio; no ubicación del rodaje':'Interpretación 3D existente; no geolocalización exacta'}));const usados=new Set(r.map(x=>x.ancla?.k));for(const x of a)if(!usados.has(x.k))r.push({id:null,n:x.n,ancla:x,etiqueta:'Escenario del juego; no miniatura individual confirmada'});return r}\n",
+                    "to": "export function fichas32(num,lug){const a=anclas32(lug),m=new Map(a.map(x=>[x.k,x])),r=(catalogo32[String(num)]||[]).map(q=>({id:q.id,n:q.n,ancla:m.get(q.ancla)||null,etiqueta:q.ancla?(String(num)==='27'?'Inspiración del barrio; no ubicación del rodaje':'Interpretación 3D existente; no geolocalización exacta'):'Referencia catalogada; escena 3D todavía no construida',referencia:{zonaPlan:q.zona??null,visual:q.referencia??null,imagenSha256:q.sha,fuente:String(num)==='32'?'Portal propio (snapshot)':'Catálogo oficial histórico 2026-12-22'}}));const usados=new Set(r.map(x=>x.ancla?.k));for(const x of a)if(!usados.has(x.k))r.push({id:null,n:x.n,ancla:x,etiqueta:'Escenario del juego; no miniatura individual confirmada'});return r}\n"
+                  },
+                  {
+                    "from": "try{c.ir(k);return true}catch{regreso=anterior;return false}",
+                    "to": "try{if(c.ir(k)===false)throw Error('visita rechazada');return true}catch{regreso=anterior;try{c.restaura(s)}catch{}return false}"
+                  },
+                  {
+                    "from": "try{c.restaura(regreso);regreso=null;return true}catch{return false}",
+                    "to": "try{if(c.restaura(regreso)===false)return false;regreso=null;return true}catch{return false}"
+                  }
+                ]
+              },
+              "juego.js": {
+                "beforeBlob": "2827090355984bd437f1f3da65e98b01b678d494",
+                "afterBlob": "807966df47b09fe398632d0d83d534d14670954d",
+                "replacements": [
+                  {
+                    "from": "seguro:()=>cargado&&!REAL&&!enEsp&&!sube&&modo==='juego'&&!J.sec&&!J.silla&&(J.alt||0)<.08&&Math.abs(C.v||0)<.5,",
+                    "to": "seguro:()=>cargado&&!REAL&&!SUP&&!enEsp&&!sube&&!bajando&&!cargaMapa32&&modo==='juego'&&!mar32.activa&&!J.sec&&!J.silla&&(J.alt||0)<.08&&Math.abs(C.v||0)<.5&&Math.hypot(J.vel.x,J.vel.z)<.35,"
+                  }
+                ]
+              }
+            },
+            "scope": "Known catalog references only. Reuse current authored anchors without new scene geometry; block visit from other worlds/transition; rollback on explicit failure. No UI redesign, no generated scenes, no thumbnail download or copied photo texture.",
+            "sourcePins": {
+              "32": "60861238d707a782b00f06a106d02ef40e1030b4",
+              "27": "37156bfafa53c6f4d162922ae896e6f93173228f",
+              "509": "74d17a6bb10f73ddc05305a04b132b47566c7006"
+            }
+          }
+          PATCH_JSON
+          cat > portadas.test.mjs <<'TEST_MJS'
+          import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+          import {fichas32,anclas32,visita32} from './integrado/portadas32.mjs';
+          const g=fs.readFileSync('base/juego.js','utf8'),fallback=g.match(/const LUG = CFG\.lugares \|\| (\{.*\})\n/)[1];
+          const cfg=id=>{const h=fs.readFileSync('base/index-'+id+'.html','utf8'),s=h.slice(h.indexOf('window.CFG='));const ctx={window:{}};vm.runInNewContext(s.slice(0,s.indexOf('</script>')),ctx);return ctx.window.CFG};
+          const lug=id=>cfg(id).lugares||vm.runInNewContext('('+fallback+')');
+          const expected={32:{n:17,ids:14,linked:2,anchors:5},27:{n:19,ids:17,linked:1,anchors:3},509:{n:39,ids:39,linked:4,anchors:4}};
+          for(const id of ['32','27','509'])test('verified source IDs only and exact authored anchor '+id,()=>{const l=lug(id),f=fichas32(id,l),e=expected[id];assert.equal(f.length,e.n);assert.equal(f.filter(q=>q.id).length,e.ids);assert.equal(f.filter(q=>q.id&&q.ancla).length,e.linked);assert.equal(f.filter(q=>q.ancla).length,e.anchors);assert.equal(new Set(f.filter(q=>q.id).map(q=>q.id)).size,e.ids);for(const q of f){if(q.id){assert.match(q.id,/^[A-Za-z0-9_-]{11}$/);assert.match(q.referencia.imagenSha256,/^[0-9a-f]{64}$/);}if(q.ancla){assert.equal(q.ancla.x,l[q.ancla.k].j[0]);assert.equal(q.ancla.z,l[q.ancla.k].j[1])}}});
+          test('32 title matched to real authored anchors; other own videos not invented',()=>{const f=fichas32('32',lug('32'));assert.equal(f.find(q=>q.id==='vy2ImfZEMOE').ancla.k,'pariseo');assert.equal(f.find(q=>q.id==='xwRJC7LX3qA').ancla.k,'juego');assert.equal(f.find(q=>q.id==='E2B678ZLDks').ancla,null)});
+          test('visit rollback and pending return after explicit failed adapter',()=>{let pos='original',ok=true,fail=false;const v=visita32({seguro:()=>ok,anclas:()=>[{k:'a'},{k:'b'}],captura:()=>pos,ir:k=>{pos=k;if(fail)return false},restaura:p=>{pos=p}});assert(!v.ir('invented'));assert(!v.pendiente);assert(v.ir('a'));assert(v.pendiente);fail=true;assert(!v.ir('b'));assert.equal(pos,'a');ok=false;assert(!v.volver());ok=true;assert(v.volver());assert.equal(pos,'original');assert(!v.pendiente)});
+          test('return false preserves checkpoint for retry',()=>{let fail=true;const v=visita32({seguro:()=>true,anclas:()=>[{k:'a'}],captura:()=>1,ir:()=>{},restaura:()=>fail?false:undefined});assert(v.ir('a'));assert(!v.volver());assert(v.pendiente);fail=false;assert(v.volver());assert(!v.pendiente)});
+          test('world guard includes planets/underwater/map/transition without redesign',()=>{const x=fs.readFileSync('integrado/juego.js','utf8');assert.match(x,/seguro:\(\)=>cargado&&!REAL&&!SUP&&!enEsp&&!sube&&!bajando&&!cargaMapa32&&modo==='juego'&&!mar32.activa/);});
+          TEST_MJS
+          cat > browser-portadas.cjs <<'BROWSER_CJS'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);fs.mkdirSync(out,{recursive:true});
+          const ids=['32','27','509'],sources=new Map();
+          const hash=s=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex'),one=(s,a,b)=>{assert.equal(s.split(a).length,2);return s.replace(a,b)};
+          for(const id of ids){
+           const g=fs.readFileSync(path.join(root,id,'juego','juego.js'),'utf8'),p=fs.readFileSync(path.join(root,id,'juego','portadas32.mjs'),'utf8');assert.equal(hash(g),'2827090355984bd437f1f3da65e98b01b678d494');assert.equal(hash(p),'b1fd852304da487405d05cfa68475e528b351c75');
+           let s=fs.readFileSync('integrado/juego.js','utf8');assert.equal(hash(s),'807966df47b09fe398632d0d83d534d14670954d');
+           // QA-only state observation and simulated guard conditions (no destination change).
+           s=one(s,'window.entrarReal = entrarReal;',`
+           window.__qaPortadas32=()=>({num:String(NUM),anchors:anclas32(LUG),fichas:fichas32(NUM,LUG),pending:visitasPortada32.pendiente,mode:modo,on:!!sis?.abierto,J:J.pos.toArray(),C:C.pos.toArray(),dir:J.dir,cd:C.dir,auto:J.enAuto,vel:J.vel.toArray(),interacciones:cosas?.lista.length||0,real:REAL,sup:SUP,space:enEsp});
+           window.__qaGuardPortadas32=()=>{const before=JSON.stringify(window.__qaPortadas32()),k=anclas32(LUG)[0].k,old=SUP,loading=cargaMapa32,down=bajando;let a,b,c;try{SUP='Luna';a=!visitasPortada32.ir(k);SUP=old;cargaMapa32=true;b=!visitasPortada32.ir(k);cargaMapa32=loading;bajando=true;c=!visitasPortada32.ir(k)}finally{SUP=old;cargaMapa32=loading;bajando=down}return {a,b,c,unchanged:JSON.stringify(window.__qaPortadas32())===before}};
+           window.entrarReal = entrarReal;`);
+           sources.set(id,s)
+          }
+          if(process.argv.includes('--prepare-only')){console.log('exact module and game observer anchors validated');process.exit(0)}
+          const mod=fs.readFileSync('integrado/portadas32.mjs','utf8');assert.equal(hash(mod),'3f68c1381539257b3a76b66915f6cfd4d8c0ec5a');
+          const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg'};
+          const server=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw 0;if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw 0;res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end('missing')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),results=[];
+          try{for(const id of ids){
+           const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),errors=[],net=[];
+           p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});
+           await p.route('**/*',r=>{const u=r.request().url();if(u===origin+'/'+id+'/juego/juego.js')return r.fulfill({status:200,contentType:'text/javascript',body:sources.get(id)});if(u===origin+'/'+id+'/juego/portadas32.mjs')return r.fulfill({status:200,contentType:'text/javascript',body:mod});if(u.startsWith(origin+'/')||u.startsWith('data:')||u.startsWith('blob:'))return r.continue();net.push(u);return r.abort()});
+           try{
+            await p.goto(origin+'/'+id+'/juego/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+            if(await p.evaluate(()=>estado().modo==='entrada'))await p.keyboard.press('Escape');
+            await p.waitForFunction(()=>estado().modo==='juego'&&!!M32.sis,null,{timeout:30000});
+            // Different legitimate initial authored place for 27 so LO K SIENTE visit changes location.
+            if(id==='27')await p.evaluate(()=>window.cuadro({ir:'hotel',n:1}));
+            const get=()=>p.evaluate(()=>window.__qaPortadas32()),tel=p.locator('#tel'),open=async()=>{await p.evaluate(()=>M32.sis.telefono('portadas32'));await p.waitForFunction(()=>M32.sis.telefonoAbierto);};
+            const orig=await get(),f=orig.fichas,expect={'32':[17,14,2,5],'27':[19,17,1,3],'509':[39,39,4,4]}[id];
+            assert.deepEqual([f.length,f.filter(q=>q.id).length,f.filter(q=>q.id&&q.ancla).length,f.filter(q=>q.ancla).length],expect);
+            assert.equal(orig.interacciones,id==='32'?9:0);
+            const guard=await p.evaluate(()=>window.__qaGuardPortadas32());assert.deepEqual(guard,{a:true,b:true,c:true,unchanged:true});
+            const tours=[],idsToVisit={'32':['vy2ImfZEMOE','xwRJC7LX3qA'],'27':['rrcv00mMTlc'],'509':['6rE374t4N7A']}[id];
+            for(const vid of idsToVisit){
+             await open();const sel=tel.getByRole('combobox',{name:'Elegir portada'}),visit=tel.getByRole('button',{name:'Visitar escena',exact:true});
+             assert.equal(await sel.locator('option').count(),expect[0]);
+             const pending=f.findIndex(q=>q.id&&!q.ancla);assert(pending>=0);await sel.selectOption(String(pending));assert(await visit.isDisabled());assert((await tel.innerText()).includes('Escena aún no construida'));
+             const target=f.findIndex(q=>q.id===vid),ancla=f[target].ancla;assert(ancla);await sel.selectOption(String(target));assert(await visit.isEnabled());
+             const image=tel.locator('img');assert((await image.getAttribute('src')).includes('portada.jpg')); // No automatic thumbnail transfer.
+             await visit.click();await p.waitForFunction(()=>!M32.sis.abierto&&(estado().modo==='cine'||estado().modo==='juego'),null,{timeout:10000});
+             await p.evaluate(()=>{for(let i=0;i<165;i++)avanza(.05)});
+             await p.waitForFunction(()=>estado().modo==='juego',null,{timeout:20000});
+             const arrival=await get(),a=ancla.auto?arrival.C:arrival.J;assert(arrival.pending&&!arrival.on&&arrival.auto===ancla.auto&&!arrival.real&&!arrival.sup&&!arrival.space);
+             assert(Math.hypot(a[0]-ancla.x,a[2]-ancla.z)<.3,'wrong authored destination '+JSON.stringify({ancla,a}));
+             let room=null;
+             if(id==='32'&&vid==='xwRJC7LX3qA'){
+              // Existing authored interactive TV, no new furniture or fake overlay. Use the exact CFG location in this disposable session.
+              const tv=await p.evaluate(()=>{const cfg=window.CFG.cosas.find(q=>q.t==='tele'),item=pr.cosas.lista.find(q=>q.p===cfg.usa);if(!cfg||!item)return null;J.pos.set(cfg.usa[0],0,cfg.usa[1]);J.vel.set(0,0,0);return{on:item.on,p:cfg.usa}});
+              assert(tv&&!tv.on);
+              await p.keyboard.press('e');await p.evaluate(()=>avanza(.05));
+              const tvOn=await p.evaluate(()=>pr.cosas.lista.find(q=>q.texto?.()==='apagar la tele')?.on===true);assert(tvOn,'authored TV did not switch on');
+              await p.keyboard.press('e');await p.evaluate(()=>avanza(.05));assert(await p.evaluate(()=>pr.cosas.lista.some(q=>q.texto?.()==='prender la tele'&&!q.on)));
+              room={tv:true,existingInteraction:tv.p}
+             }
+             await open();await tel.getByRole('button',{name:'Regresar a mi punto anterior',exact:true}).click();
+             await p.waitForFunction(()=>!M32.sis.abierto&&!window.__qaPortadas32().pending,null,{timeout:10000});
+             const ret=await get(),dist=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);assert(!ret.pending&&!ret.on&&ret.auto===orig.auto&&dist(ret.J,orig.J)<.3&&dist(ret.C,orig.C)<.3&&Math.abs(ret.cd-orig.cd)<.01&&Math.abs(ret.dir-orig.dir)<.01,'return state mismatch '+JSON.stringify({orig,ret}));
+             tours.push({vid,ancla,arrival:{J:arrival.J,C:arrival.C,auto:arrival.auto},ret:{J:ret.J,C:ret.C,auto:ret.auto},room});
+            }
+            assert(!net.some(u=>/i\.ytimg\.com\/vi\//.test(u)),'thumbnail fetched without user selecting preview');assert.deepEqual(errors,[]);
+            const result={id,counts:expect,guard,tours,interacciones:orig.interacciones,errors,scope:'Existing authored 3D anchors only; 70 historical/snapshot references, no generation of missing scenes. Guard conditions simulated, not a Moon visit.'};
+            results.push(result);fs.writeFileSync(path.join(out,id+'.json'),JSON.stringify(result,null,2));console.log('PORTADAS CATALOG PASS '+JSON.stringify(result));
+           }finally{await p.close()}
+          }}finally{await b.close();server.close()}
+          fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          BROWSER_CJS
+          python3 apply.py base integrado
+          test "$(git hash-object integrado/portadas32.mjs)" = 3f68c1381539257b3a76b66915f6cfd4d8c0ec5a
+          test "$(git hash-object integrado/juego.js)" = 807966df47b09fe398632d0d83d534d14670954d
+          node --input-type=module --check < integrado/juego.js
+          node --check integrado/portadas32.mjs
+          node --test portadas.test.mjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          node browser-portadas.cjs qa portadas-artifacts --prepare-only
+          node browser-portadas.cjs qa portadas-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: portadas-catalogo32
+          path: portadas-artifacts
+          retention-days: 1
