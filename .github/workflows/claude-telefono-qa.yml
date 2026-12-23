@@ -1,0 +1,95 @@
+name: QA teléfono y biblioteca juego común
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/claude-telefono-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: bd2677c90d96d8f22dfaee2e797abe14bb748f88
+          path: candidato
+          sparse-checkout: candidatos/32sosayon-hud
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b7600dc81f969772a060d21cc2d9fef90e8425fc
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 7cecc31899c55bf30f7c63cc9d9bbb5d86494c13
+          path: base27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: dc056718c7ce0c2ac06e95f5996dafb54826432c
+          path: base509
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Copy verified phone candidate into three disposable worlds
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object candidato/candidatos/32sosayon-hud/sistema-biblioteca-candidato.js)" = 5f1dc1798a22a6d820e3842b3a22bc77c43c5d7f
+          mkdir -p /tmp/qa32
+          for n in 32 27 509; do
+            test "$(git hash-object base$n/juego/sistema.js)" = 9485efd2134b04c74702de548fa831876d03af84
+            cp -a base$n/juego /tmp/qa32/$n
+            cp candidato/candidatos/32sosayon-hud/sistema-biblioteca-candidato.js /tmp/qa32/$n/sistema.js
+            node --input-type=module --check < /tmp/qa32/$n/sistema.js
+          done
+      - name: Install matching harness
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Test actual telephone, guide and game install
+        shell: bash
+        run: |
+          set -eu
+          python3 -m http.server 8943 --bind 127.0.0.1 --directory /tmp/qa32 >/tmp/qa-phone.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+            for(const id of ['32','27','509']){
+              const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8943/'+id+'/',{waitUntil:'domcontentloaded',timeout:20000});
+              await p.waitForFunction(()=>window.listo===1||window.listo===-1,{}, {timeout:45000});
+              if(await p.evaluate(()=>window.listo!==1))throw Error(id+' did not load');
+              await p.evaluate(()=>window.M32.sis.telefono()); const tel=p.locator('#tel');
+              await tel.getByRole('button',{name:'Guía local',exact:true}).click({timeout:5000});
+              await tel.getByRole('button',{name:'Controles',exact:true}).click();
+              if(!(await tel.innerText()).includes('Arrastra izquierda'))throw Error('guide not mobile');
+              await tel.getByRole('button',{name:'Volver',exact:true}).click();
+              await tel.getByRole('button',{name:'Biblioteca de juegos',exact:true}).click();
+              await tel.getByRole('button',{name:'Instalar Serpiente',exact:true}).click();
+              await tel.getByRole('button',{name:'Jugar Serpiente',exact:true}).click();
+              await tel.getByRole('button',{name:'↑ Arriba',exact:true}).click();
+              if(await tel.locator('canvas').count()!==1)throw Error('no game canvas');
+              await tel.getByRole('button',{name:'Salir del minijuego',exact:true}).click();
+              if(await tel.locator('canvas').count()!==0)throw Error('minigame still mounted');
+              const remainsPaused=await p.evaluate(()=>window.M32.sis.abierto);
+              await p.evaluate(()=>window.M32.sis.cerrar());
+              if(await p.evaluate(()=>window.M32.sis.abierto))throw Error('game did not resume');
+              await p.evaluate(()=>window.M32.sis.telefono());
+              await tel.getByRole('button',{name:'Biblioteca de juegos',exact:true}).click();
+              await tel.getByRole('button',{name:'Jugar Serpiente',exact:true}).waitFor();
+              await tel.getByRole('button',{name:'Quitar Serpiente',exact:true}).click();
+              await tel.getByRole('button',{name:'Instalar Serpiente',exact:true}).waitFor();
+              console.log(id,'PHONE',{remainsPaused,errors});
+              if(!remainsPaused||errors.length)throw Error('phone errors');
+              await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
