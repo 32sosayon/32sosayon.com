@@ -1,0 +1,59 @@
+name: Arbol32 city collision QA (no deploy)
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/arbol32-browser-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f728e4c9abeb2e90f8799817fce2f77988b92cd6
+          path: stage
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 637f7c4a1e50f1f5d1bfb3b60a200979cdf0a9ed
+          path: recipe
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f70542b43f93b20268dc730f18247225043b96f3
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          persist-credentials: false
+      - name: Reproduce exact collision candidate
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import pathlib,json,hashlib,subprocess
+          p=pathlib.Path('stage/juego'); q=json.loads(pathlib.Path('recipe/coordination/candidatos/arbol32-candidato.json').read_text())
+          for n,f in q['files'].items():
+              b=f['content'].encode('utf-8'); assert hashlib.sha256(b).hexdigest()==f['sha256'] and len(b)==f['bytes']; (p/n).write_bytes(b)
+          patch=json.loads((p/'patch.json').read_text())
+          for n,h in patch['base'].items():
+              assert subprocess.check_output(['git','hash-object',str(p/n)],text=True).strip()==h
+          for n,edits in patch['replacements'].items():
+              s=(p/n).read_text()
+              for a,b in edits:
+                  assert s.count(a)==1, (n,a[:50]); s=s.replace(a,b,1)
+              data=s.encode('utf-8'); assert hashlib.sha256(data).hexdigest()==q['result'][n]['sha256']; (p/n).write_bytes(data)
+          PY
+          node stage/juego/arbol32.test.mjs
+          node --input-type=module --check < stage/juego/real.js
+          node --input-type=module --check < stage/juego/juego.js
+          base64 -d fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64 > stage/32sosayon-bahia-portada.webp
+          test "$(sha256sum stage/32sosayon-bahia-portada.webp | cut -d' ' -f1)" = 12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d
+      - name: Test actual city map
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          python3 -m http.server 8956 --bind 127.0.0.1 --directory stage >/tmp/arbol-http.log 2>&1 &
+          node stage/juego/browser-arbol.cjs http://127.0.0.1:8956/juego/
