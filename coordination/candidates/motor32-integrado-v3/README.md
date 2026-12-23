@@ -1,0 +1,5 @@
+# Motor32 integrado v3 — candidato privado de aplicación
+
+Base común comprobada `60861238d707a782b00f06a106d02ef40e1030b4`, juego blob `2827090355984bd437f1f3da65e98b01b678d494`. `candidate.patch` SHA256 `2f27bb18d94c0f0be4a4b2f711dabe3adf0954b7ac4595af1138420501385a15`, Git blob `d693b616a0e8001114736203e204167b637a8d89`.
+
+Guardas de rayos solares y reflejos de agua exterior, parkour v2 restringido, limpieza de evolución v3. Único conflicto de merge: imports; conservados los tres. En copia exacta `git apply --check` y `git apply` producen 6/6 fuentes idénticas al candidato, seis sintaxis JS aprobadas, ocho fixtures de transición y fixture parkour PASS. Pruebas GLES3/llvmpipe de shaders aislados aprobadas, no equivalen a ciudad entera. No se alteraron mapas, portadas ni controles originales; no hay obstáculos reales autorizados, mantener manifiestos vacíos. No se ha validado navegador completo, PS4 física ni bundle clásico; no fusionar a main ni publicar sin actualizar base, QA y autorización. No modificar el proyecto de otro agente ni duplicar entornos.
