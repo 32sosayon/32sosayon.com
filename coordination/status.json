@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:57:35.060Z",
+  "updated_at": "2026-12-23T05:12:02.517Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -208,6 +208,13 @@
       "state": "done",
       "updated_at": "2026-12-23T04:57:35.060Z",
       "evidence": "b7fb4fa10a2643361ae49adb6d235287fbb20d7f · 8 respuestas y 14 eventos simulados OK; pendiente Android"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "Señal 27 · desvíos por obstáculos",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T05:12:02.517Z"
     }
   ],
   "next": [
@@ -271,6 +278,10 @@
     {
       "area": "web",
       "task": "Validar teclado virtual y cierre de Radio Madrugá en Android."
+    },
+    {
+      "area": "web",
+      "task": "Validar rutas en la calle de Señal 27 en Android."
     }
   ],
   "blockers": [
