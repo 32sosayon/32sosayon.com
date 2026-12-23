@@ -17,27 +17,27 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 2d5d239b3779cab1dcc42fa1ba168c08d614295e
+          ref: 3e7fd9b93cbf317a7cd42e616dae7c0659812bce
           path: candidato
           sparse-checkout: candidatos/32sosayon-hud
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e289e1a90c6127ab344326c8611742045875b4c0
+          ref: 47cd181b3a2e221d2d18071ea7debaa946154837
           path: base32
           sparse-checkout: juego
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: 32sosayon/27gunssosa
-          ref: 8a8108d56a8d8ac365f5ca48d1a85fa109e6fd78
+          ref: e9d0a0b0b81d9b80d45b9d4c67c4aa9806e839fd
           path: base27
           sparse-checkout: juego
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: 32sosayon/lafnn509
-          ref: 588bc9980e6e13a412e25c03b8fc710dbc2fd238
+          ref: 7d4ccbcf6d79aa0cd61d1d4eca93de23606ed57c
           path: base509
           sparse-checkout: juego
           persist-credentials: false
@@ -45,13 +45,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object candidato/candidatos/32sosayon-hud/aplicar-tactil.mjs)" = 3834ea1529e632a7c1de89a04fb6df26cedacdd3
+          test "$(git hash-object candidato/candidatos/32sosayon-hud/aplicar-tactil-galaxia.mjs)" = 5e806b5f042703478a5cd9cc93cf97d2e17469a2
           mkdir -p /tmp/qa32
           for n in 32 27 509; do
-            test "$(git hash-object base$n/juego/juego.js)" = 971cedce6d8db22e8ca031f5cc8685932886dae4
+            test "$(git hash-object base$n/juego/juego.js)" = 369548f828380de4d29ca0bb866762c711715f74
             cp -a base$n/juego /tmp/qa32/$n
             rm /tmp/qa32/$n/juego.js
-            node candidato/candidatos/32sosayon-hud/aplicar-tactil.mjs base$n/juego/juego.js /tmp/qa32/$n/juego.js
+            node candidato/candidatos/32sosayon-hud/aplicar-tactil-galaxia.mjs base$n/juego/juego.js /tmp/qa32/$n/juego.js
             node --input-type=module --check < /tmp/qa32/$n/juego.js
           done
       - name: Install matching test harness
@@ -88,6 +88,10 @@ jobs:
               });
               console.log(id,'TOUCH',JSON.stringify(r),'PAGE_ERRORS',JSON.stringify(errors));
               if(r.moving.phone||r.moving.delta<.05||!r.microNoPhone||!r.phone||errors.length)throw Error(id+' multitouch checks failed');
+              // Simula el estado visible que dejó el mapa terrestre anterior, y ejecuta la entrada espacial real.
+              await p.evaluate(()=>{window.M32.sis.cerrar();const m=document.querySelector('canvas[aria-label="Minimapa"]');if(!m)throw Error("minimapa ausente");m.hidden=false;m.nextElementSibling.hidden=false;window.M32.globo();});
+              await p.waitForFunction(()=>{const m=document.querySelector('canvas[aria-label="Minimapa"]');return window.estado().enEsp&&m.hidden&&m.nextElementSibling.hidden},{},{timeout:10000});
+              console.log(id,'GALAXIA',JSON.stringify(await p.evaluate(()=>({enEsp:window.estado().enEsp,minimapa:document.querySelector('canvas[aria-label="Minimapa"]').hidden}))));
               await p.close();
             }
           }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
