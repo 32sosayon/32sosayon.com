@@ -1,0 +1,113 @@
+name: Mar32 contextual shoreline QA (no deploy)
+on:
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/mar32-orilla-browser-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mar32-orilla-browser-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0a05dfe2eb37250e79153ca76f5da31e3c67bf20
+          path: qa/32
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 87574fd4e777d79df1ee8133f3d169a9150ea949
+          path: qa/27
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: d06f46786e7efea78b8cdc33b2841cdd31f5c308
+          path: qa/509
+          persist-credentials: false
+          sparse-checkout: juego
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a94e3604f542f8a6514c5dc6e88e23eb0a7558d
+          path: qa/recipe
+          persist-credentials: false
+          sparse-checkout: coordination/candidatos/mar32-orilla-v2.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f70542b43f93b20268dc730f18247225043b96f3
+          path: qa/fixture
+          persist-credentials: false
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+      - name: Reproduce exact patch and check real game entries
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa="$GITHUB_WORKSPACE/qa"
+          work="$RUNNER_TEMP/mar32-orilla"
+          recipe="$qa/recipe/coordination/candidatos/mar32-orilla-v2.json"
+          fixture="$qa/fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64"
+          test "$(git hash-object "$recipe")" = f0a27a5a305c95a9d65dd907696cea71f9e8d224
+          test "$(git hash-object "$fixture")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          test "$(git hash-object "$qa/32/juego/juego.js")" = c1d57b115961f2596ab28edbeb252c688a46cdc3
+          test "$(git hash-object "$qa/32/juego/sistema.js")" = 41e802c24a8c87a05c489ae9d10adef5aecd8015
+          test "$(git hash-object "$qa/32/juego/index.html")" = dd2b48c52772ba02bcad3706d0ab11c327d548d1
+          test "$(git hash-object "$qa/27/juego/index.html")" = 3992813df258bf82987dacb5d6dde8ca2410a5b2
+          test "$(git hash-object "$qa/509/juego/index.html")" = 88fbaf8bba1237e6d78e791d963dc49c601d24b6
+          for id in 27 509; do
+            test "$(git hash-object "$qa/$id/juego/juego.js")" = 15855fbf75c43759ddf44c45fddfb7004960bfcb
+            test "$(git hash-object "$qa/$id/juego/sistema.js")" = 0df7ec4badb84c11ba557df024c33e67ab07c717
+          done
+          for id in 32 27 509; do
+            test "$(git hash-object "$qa/$id/juego/mar32.mjs")" = bcf3eac59a5d3a58c93c573dfdfb2a18c0419f33
+            test "$(git hash-object "$qa/$id/juego/real.js")" = b9feb8df0edd9dab5e8e05e2a9db22709ad22bad
+            test "$(git hash-object "$qa/$id/juego/espacio.js")" = b64d00bc167784e954d1cd7a11abeca6c3ae13fa
+            test "$(git hash-object "$qa/$id/juego/descenso32.mjs")" = 0a9d461f9b8ee2811b3fbf3b47c43c1f5fc4465a
+          done
+          mkdir -p "$work/base" "$work/integrado"
+          cd "$work"
+          cp "$qa/32/juego/juego.js" base/juego-32.js
+          cp "$qa/27/juego/juego.js" base/juego-artistas.js
+          cp "$qa/32/juego/mar32.mjs" base/
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          data=pathlib.Path(sys.argv[1]).read_bytes()
+          assert hashlib.sha256(data).hexdigest()=="5c0ecb0aba5581f80558e0b398a6e4c4a9170ee223349abf7e4480aafecaa119"
+          for name,content in json.loads(data)["files"].items():
+              p=pathlib.Path(name)
+              assert not p.is_absolute() and ".." not in p.parts
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(content.encode())
+          PY
+          python3 integrar.py base integrado
+          python3 - "$recipe" <<'PY'
+          import pathlib,json,sys,hashlib
+          for name,expected in json.loads(pathlib.Path(sys.argv[1]).read_bytes())["generated"].items():
+              data=(pathlib.Path("integrado")/name).read_bytes()
+              assert hashlib.sha256(data).hexdigest()==expected["sha256"],name
+              assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==expected["blob"],name
+          PY
+          node --test orilla.test.mjs
+          for id in 32 27 509; do
+            mkdir -p "site/$id/juego"
+            cp -a "$qa/$id/juego/." "site/$id/juego/"
+            cp integrado/mar32.mjs "site/$id/juego/"
+            if [ "$id" = 32 ]; then src=juego-32.js; else src=juego-artistas.js; fi
+            cp "integrado/$src" "site/$id/juego/juego.js"
+            cmp "site/$id/juego/index.html" "$qa/$id/juego/index.html"
+          done
+          base64 -d "$fixture" > site/32sosayon-bahia-portada.webp
+          npm install --no-audit --no-fund --ignore-scripts --no-save --no-package-lock playwright@1.62.1
+          node browser-orilla.cjs site
