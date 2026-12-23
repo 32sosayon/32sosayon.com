@@ -1,0 +1,115 @@
+name: QA lluvia 509 cercanía
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/lluvia-cercania32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: receta
+          sparse-checkout: coordination/candidatos/combinada-portadas-pref-ia32.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 74d17a6bb10f73ddc05305a04b132b47566c7006
+          path: qa509
+          sparse-checkout: juego
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Exact combined source and readonly assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          f=receta/coordination/candidatos/combinada-portadas-pref-ia32.json
+          test "$(git hash-object "$f")" = 14ebf32a120d11694b22a31cecd1a41f46e9206f
+          mkdir candidato
+          python3 - "$f" <<'PY'
+          import json,pathlib,hashlib,sys,gzip,base64
+          m=json.load(open(sys.argv[1]));blob=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          for f,h in m['editions']['509']['inputs'].items():assert blob(pathlib.Path('qa509/juego',f).read_bytes())==h
+          for f,r in m['outputs'].items():
+              assert pathlib.Path(f).name==f
+              b=gzip.decompress(base64.b64decode(r['gzipBase64'],validate=True))
+              assert len(b)==r['bytes'] and blob(b)==r['blob'] and hashlib.sha256(b).hexdigest()==r['sha256']
+              pathlib.Path('candidato',f).write_bytes(b)
+          PY
+          test "$(git hash-object candidato/juego.js)" = 807966df47b09fe398632d0d83d534d14670954d
+          cat > qa-rain-ab.cjs <<'QA'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const sourceRoot=process.argv[2]||'/workspace/shared/combinada-portadas-pref-ia32/source32',assetRoot=process.argv[3]||'/tmp/moly-game-backup-repos/lafnn509/juego',index=process.argv[4]||'/workspace/shared/claude-classic3d-artists-qa/source-509/index.html',out=process.argv[5]||'/tmp/rain32-ab';fs.mkdirSync(out,{recursive:true});
+          const gitBlob=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+          const raw=fs.readFileSync(path.join(sourceRoot,'juego.js'));assert.equal(gitBlob(raw),'807966df47b09fe398632d0d83d534d14670954d');assert.equal(gitBlob(fs.readFileSync(index)),'aa31462a3111d5abc8ded78a4928aaf57b6cd3b8');
+          for(const [f,h] of [['mundo.bin','9ff432c4c309b0684de12b3e31fa9254b27e5221'],['mundo.json','9d6b1f20d850519c855b8cb2d245cfc30b93cc66'],['sosa.glb','a2a0f547d3ba897d2d785b1b03d30215a19dfd41']])assert.equal(gitBlob(fs.readFileSync(path.join(assetRoot,f))),h);
+          const old='smoothstep(14.,3.,distance(p,c))',next='(smoothstep(.25,1.1,distance(p,c))*(1.-smoothstep(3.,14.,distance(p,c))))';
+          assert.equal(raw.toString().split(old).length,2);const candidate=raw.toString().replace(old,next);
+          const anchor='window.entrarReal = entrarReal;';assert.equal(raw.toString().split(anchor).length,2);
+          const inject=`window.__rain32qa=()=>{const shader=lluvia.material.vertexShader,patch=shader.replace('${old}','${next}');if(shader===patch)throw Error('No rain shader anchor');
+          const pos=lluvia.geometry.attributes.position.array,te4=lluvia.material.uniforms.te4.value,teh=lluvia.material.uniforms.teh.value,center=cam.position.clone(),w=R.domElement.width,h=R.domElement.height;
+          const mod=(x,m)=>((x%m)+m)%m;let picks=[];
+          for(let time=0;time<80;time+=.31){let best=null,far=null;for(let i=0;i<pos.length;i+=6){
+           const p=new T.Vector3(mod(pos[i]+time*.9-center.x+13,26)-13+center.x,mod(pos[i+1]-time*11-center.y+6,16)-6+center.y,mod(pos[i+2]-center.z+13,26)-13+center.z);
+           if(p.y<0||te4.some((b,j)=>p.x>b.x&&p.x<b.z&&p.z>b.y&&p.z<b.w&&p.y<teh[j]))continue;
+           const d=p.distanceTo(center);if(d<.09||d>5)continue;const a=p.clone().project(cam),b=p.clone().add(new T.Vector3(-.03,.38,0)).project(cam);
+           if(![a,b].every(q=>q.z>-1&&q.z<1&&Math.abs(q.x)<.9&&Math.abs(q.y)<.9))continue;
+           const xy=q=>[(q.x*.5+.5)*w,(q.y*.5+.5)*h],A=xy(a),B=xy(b),len=Math.hypot(A[0]-B[0],A[1]-B[1]),row={time,d,len,A,B};
+           if(d<.95&&len>30&&(!best||len>best.len))best=row;
+           if(d>2&&d<4&&len>10&&(!far||len>far.len))far=row;
+           }if(best&&far)picks.push({near:best,far})}
+           picks.sort((a,b)=>b.near.len-a.near.len);
+           const oldNow=performance.now,vis=lluvia.visible,c0=lluvia.material.uniforms.c.value.clone(),t0=lluvia.material.uniforms.t.value,gl=R.getContext();
+           function render(v,sh,t){lluvia.visible=v;if(lluvia.material.vertexShader!==sh){lluvia.material.vertexShader=sh;lluvia.material.needsUpdate=true}lluvia.material.uniforms.c.value.copy(center);lluvia.material.uniforms.t.value=t;dibuja();const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);return{px,png:R.domElement.toDataURL('image/png'),error:gl.getError()}}
+           function diff(a,b,box){let sum=0,n=0;const [x0,y0,x1,y1]=box||[0,0,w,h];for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const p=(y*w+x)*4;for(let c=0;c<3;c++){sum+=Math.abs(a[p+c]-b[p+c]);n++}}return{sum,mae:sum/n}}
+           function box(q){const a=q.A,b=q.B;return[Math.max(0,Math.floor(Math.min(a[0],b[0])-4)),Math.max(0,Math.floor(Math.min(a[1],b[1])-4)),Math.min(w,Math.ceil(Math.max(a[0],b[0])+4)),Math.min(h,Math.ceil(Math.max(a[1],b[1])+4))]}
+           try{for(const pick of picks.slice(0,5)){
+             const t=pick.near.time;Object.defineProperty(performance,'now',{configurable:true,value:()=>t*1000});render(false,shader,t);
+             const D=render(false,shader,t),A=render(true,shader,t),A1=render(true,shader,t),B=render(true,patch,t),D1=render(false,patch,t);
+             const near=box(pick.near),far=box(pick.far),nA=diff(A.px,D.px,near),nB=diff(B.px,D.px,near),fA=diff(A.px,D.px,far),fB=diff(B.px,D.px,far);
+             const result={pick,nearA:nA,nearB:nB,farA:fA,farB:fB,aa:diff(A.px,A1.px),dry:diff(D.px,D1.px),errors:[D.error,A.error,A1.error,B.error,D1.error],sameTriangles:lluvia.geometry.attributes.position.count===pos.length/3,frame:{w,h},pngA:A.png,pngB:B.png,pngDry:D.png};
+             if(nA.sum>200&&nB.sum<nA.sum*.85&&fA.sum>30&&Math.abs(fA.sum-fB.sum)<Math.max(15,fA.sum*.08))return result;
+             window.__rainFail=result;
+           }return window.__rainFail||{error:'No projected near/far drops in actual camera'};}finally{Object.defineProperty(performance,'now',{configurable:true,value:oldNow});lluvia.material.vertexShader=shader;lluvia.material.needsUpdate=true;lluvia.visible=vis;lluvia.material.uniforms.c.value.copy(c0);lluvia.material.uniforms.t.value=t0}}
+          window.__rainPlace32=()=>{const k=Object.keys(LUG).find(k=>!LUG[k].auto);return k};`;
+          const src=raw.toString().replace(anchor,inject+anchor);
+          const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream','.mp3':'audio/mpeg'};
+          const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1'),rel=decodeURIComponent(u.pathname).replace(/^\/juego\//,'');if(!u.pathname.startsWith('/juego/')||rel.split('/').includes('..'))throw 0;if(rel==='juego.js'){res.writeHead(200,{'Content-Type':'application/javascript'});res.end(src);return}let f=rel==='index.html'||rel===''?index:path.join(sourceRoot,rel);if(!fs.existsSync(f)||!fs.statSync(f).isFile())f=path.join(assetRoot,rel);if(!fs.statSync(f).isFile())throw 0;res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end('unavailable asset')}});
+          (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+          const opts={headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage']};if(process.env.CHROMIUM_PATH)opts.executablePath=process.env.CHROMIUM_PATH;
+          const b=await chromium.launch(opts),p=await b.newPage({viewport:{width:800,height:500},reducedMotion:'reduce'}),errors=[],missing=[];
+          try{
+           p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/.test(m.text()))errors.push(m.text().slice(0,200))});p.on('response',r=>{if(r.status()>=400)missing.push(new URL(r.url()).pathname)});
+           await p.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().startsWith('blob:')||r.request().url().startsWith('data:')?r.continue():r.abort());
+           await p.goto(origin+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1,'actual game failed to load');
+           await p.evaluate(()=>cuadro({ir:window.__rainPlace32(),n:60}));const report=await p.evaluate(()=>window.__rain32qa());
+           for(const [name,key] of [['before','pngA'],['after','pngB'],['dry','pngDry']])if(report[key]){fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(report[key].split(',')[1],'base64'));delete report[key]}
+           report.errorsJS=errors;report.missing=missing;report.base=gitBlob(raw);report.candidate=gitBlob(Buffer.from(candidate));
+           fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));
+           assert(!report.error);assert.deepEqual(report.errors,[0,0,0,0,0]);assert(report.aa.mae<.1&&report.dry.mae<.1,'Unstable baseline or dry frame');
+           assert(report.nearA.sum>200&&report.nearB.sum<report.nearA.sum*.85,'Near streak not demonstrably improved');
+           assert(report.farA.sum>30&&Math.abs(report.farA.sum-report.farB.sum)<Math.max(15,report.farA.sum*.08),'Far rain not preserved');
+           assert(report.sameTriangles);assert.deepEqual(errors,[]);
+           console.log('PASS actual authored 509 rain near fade, far control and dry world unchanged; no FPS claim');
+           }finally{await b.close();server.close()}
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1});
+          
+          QA
+          node --check qa-rain-ab.cjs
+          node qa-rain-ab.cjs candidato qa509/juego qa509/juego/index.html /tmp/lluvia-cercania32
+          test -z "$(git -C qa509 status --porcelain)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lluvia-cercania32
+          path: /tmp/lluvia-cercania32/
+          retention-days: 1
