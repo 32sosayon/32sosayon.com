@@ -1,0 +1,126 @@
+name: QA aplicación 3D clásica directa 32
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/app32-classic-direct-browser-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          # Immutable triggering commit; the recipe and fixture are independently pinned by blob.
+          ref: ${{ github.sha }}
+          path: candidato
+          sparse-checkout: coordination/candidatos
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 364232ed04f7113b5c06c34dc2faaf2ac4f819ac
+          path: base32
+          sparse-checkout: juego
+          persist-credentials: false
+      - name: Install pinned browser QA tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update -qq
+            apt-get install -y --no-install-recommends python3
+          fi
+          python3 --version
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - name: Reconstruct exact 32 source, preserve fixed HPanel entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          receta=candidato/coordination/candidatos/classic-app32-combined-recipe.json
+          test "$(git hash-object "$receta")" = 7451f0a1dc496d96e21e6e5e0ab385dddca3eaa5
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const r=JSON.parse(fs.readFileSync('candidato/coordination/candidatos/classic-app32-combined-recipe.json','utf8'));
+          assert.equal(r.baseRef,'364232ed04f7113b5c06c34dc2faaf2ac4f819ac');
+          const fields={apply:'aplicar-classic32.py',build:'build-classic.cjs',test:'test-classic.cjs',worker:'test-worker.cjs',qaDirect:'qa-directo-classic.cjs',qaTouch:'qa-touch-classic.cjs',qaOrilla:'qa-orilla-classic.cjs',qaMap:'qa-map-classic.cjs',qaHigiene:'qa-higiene-classic.cjs'};
+          for(const [k,f] of Object.entries(fields))fs.writeFileSync(f,r[k]);
+          const html=Buffer.from(r.hpanelClassicEntry,'utf8');assert.equal(crypto.createHash('sha256').update(html).digest('hex'),r.outputSHA256['clasico3d.html']);fs.writeFileSync('hpanel-entry-exacto.html',html);
+          JS
+          for f in *.cjs; do node --check "$f"; done
+          mkdir -p /tmp/app32source/32 /tmp/app32qa/32 /tmp/app32-artifact/32
+          python3 aplicar-classic32.py "$receta" base32/juego /tmp/app32source/32/juego
+          node build-classic.cjs /tmp/app32source/32/juego /tmp/app32-artifact/32
+          cp hpanel-entry-exacto.html /tmp/app32-artifact/32/clasico3d.html
+          node test-classic.cjs /tmp/app32-artifact/32
+          node test-worker.cjs /tmp/app32source/32/juego /tmp/app32-artifact/32
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const r=JSON.parse(fs.readFileSync('candidato/coordination/candidatos/classic-app32-combined-recipe.json','utf8')),d='/tmp/app32-artifact/32';
+          assert.deepEqual(JSON.parse(fs.readFileSync(d+'/input-shas.json')),r.expectedBlobs);
+          for(const [f,sha] of Object.entries(r.outputSHA256))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(d+'/'+f)).digest('hex'),sha,f);
+          JS
+          cp -a /tmp/app32source/32/juego /tmp/app32qa/32/
+          for f in clasico3d.html juego-clasico.js teselas-clasico.js; do cp /tmp/app32-artifact/32/$f /tmp/app32qa/32/juego/; done
+          fixture=candidato/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$fixture")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$fixture" > /tmp/app32qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  /tmp/app32qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          test "$(wc -c </tmp/app32qa/32sosayon-bahia-portada.webp)" -eq 129550
+      - name: Direct 3D entry, actual screenshots and failed geometry recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8968 --bind 127.0.0.1 --directory /tmp/app32qa >/tmp/app32-artifact/direct-server.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          node qa-directo-classic.cjs /tmp/app32qa /tmp/app32-artifact/direct
+      - name: Simultaneous tactile inputs and phone prop screenshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Touch instrumentation mutates only a disposable copy, never candidate bundle/artifact.
+          cp -a /tmp/app32qa /tmp/app32-touch
+          node qa-touch-classic.cjs /tmp/app32-touch /tmp/app32-artifact/touch
+          cmp /tmp/app32-artifact/32/juego-clasico.js /tmp/app32qa/32/juego/juego-clasico.js
+      - name: Mar32 actual pier entry and return, no global menu
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAR32_ARTIFACTS=/tmp/app32-artifact/orilla node qa-orilla-classic.cjs /tmp/app32qa
+      - name: Descenso using actual descriptor, tiles and classic worker
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          run_map() {
+            local attempt="$1"
+            mkdir -p "/tmp/app32-artifact/map-$attempt"
+            DESC32_ARTIFACTS="/tmp/app32-artifact/map-$attempt" node qa-map-classic.cjs /tmp/app32qa >"/tmp/app32-artifact/map-$attempt/console.log" 2>&1
+          }
+          if run_map 1; then
+            cat /tmp/app32-artifact/map-1/console.log
+          else
+            cat /tmp/app32-artifact/map-1/console.log
+            # Retry once only for explicit transient public map errors, never assertion/geometry/rollback failure.
+            if grep -Eiq 'No se comprobó cobertura real.*(Failed to fetch|NetworkError|ERR_CONNECTION|mapa (429|50[0234]))' /tmp/app32-artifact/map-1/console.log; then
+              sleep 5
+              run_map 2 || { cat /tmp/app32-artifact/map-2/console.log; exit 1; }
+              cat /tmp/app32-artifact/map-2/console.log
+            else
+              exit 1
+            fi
+          fi
+      - name: Higiene and saved state in direct 32 edition
+        shell: bash
+        run: |
+          set -euo pipefail
+          DESC32_ARTIFACTS=/tmp/app32-artifact/higiene32 HIG32_ENTRY=/32/juego/clasico3d.html node qa-higiene-classic.cjs /tmp/app32qa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: app32-classic-direct-qa-candidate
+          path: /tmp/app32-artifact/
+          retention-days: 1
