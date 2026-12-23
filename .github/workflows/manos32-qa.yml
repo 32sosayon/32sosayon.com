@@ -1,0 +1,158 @@
+name: QA acceso Puños y práctica deportiva
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/manos32-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a8ef7ff61791c27f993442c5dfdb847aaeae362
+          path: qa
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/27gunssosa
+          ref: 4095d84191744aef24131884af205af23303e86f
+          path: qa27
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: 32sosayon/lafnn509
+          ref: 0b1b9e44eca134543b8f4108d2f92881019e1491
+          path: qa509
+          sparse-checkout: juego
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+
+      - name: Strict exact source staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          for q in qa qa27 qa509; do
+            test "$(git -C "$q" hash-object juego/juego.js)" = 0f8727b16df434c11267afb1569c98af81965c88
+            test "$(git -C "$q" hash-object juego/crimen.js)" = 8c56b5de0f2ed53b20279211c4646260fcefeda3
+          done
+          test "$(git -C qa hash-object juego/index.html)" = 7077c4ae1bde8a92f8144bdf479f32168c414611
+          test "$(git -C qa27 hash-object juego/index.html)" = 121282246d9e1b27c1d36c5c59e5be42ad8b303f
+          test "$(git -C qa509 hash-object juego/index.html)" = aa31462a3111d5abc8ded78a4928aaf57b6cd3b8
+          file=fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$file")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
+          base64 -d "$file" > qa/32sosayon-bahia-portada.webp
+          echo '12bee5ec6691dbc22a94dfc059d310793c49cf9c62ce4a555f7d923929f4434d  qa/32sosayon-bahia-portada.webp' | sha256sum -c -
+          cat > patch.json <<'PATCH_JSON'
+          {
+            "files": {
+              "juego.js": {
+                "baseBlob": "0f8727b16df434c11267afb1569c98af81965c88",
+                "resultBlob": "607c78c6ec9ea0ee976a02d0c864cbcdf97e77c3",
+                "resultSha256": "7b07d9d8726d56fffdd742d8cde9612f6dbba08af7655d0f77cb58b835f0b42c",
+                "edits": [
+                  {
+                    "old": "if (REAL && e.code === 'KeyF' && !escr) crimen.ataca();",
+                    "new": "if (e.code === 'KeyF' && !escr && (!REAL||!crimen?.arma)) {if(!e.repeat)manos32()} else if (REAL && e.code === 'KeyF' && !escr) crimen.ataca();"
+                  },
+                  {
+                    "old": "for(const n of ['pointerup','pointercancel','lostpointercapture'])addEventListener(n,terminaTouch32);",
+                    "new": "// Acceso explícito a la animación existente. En sectores de portada, práctica deportiva sin daño ni recompensas.\nconst practica32={cuenta:0,serie:0,ventana:0,espera:0},botonManos32=document.createElement('button');\nbotonManos32.id='manosControl32';botonManos32.type='button';botonManos32.hidden=true;\nbotonManos32.style.cssText='position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(128px,calc(env(safe-area-inset-bottom) + 120px));z-index:21;min-height:48px;min-width:82px;border:1px solid #9ba8b8;background:#151d2bd9;color:#fff;border-radius:10px;padding:8px;touch-action:manipulation;font:600 13px system-ui';\ndocument.body.append(botonManos32);\nconst puedeManos32=()=>!!(cargado&&!cargaMapa32&&!bajando&&!enEsp&&!SUP&&modo==='juego'&&!sis?.abierto&&!J.enAuto&&!J.sec&&!J.silla&&(!REAL||!crimen?.arma));\nfunction manos32(){\n if(!puedeManos32())return false;\n if(REAL){return !!crimen?.ataca()}\n if(J.alt>.18||practica32.espera>0)return false;\n practica32.serie=practica32.ventana>0?practica32.serie%3+1:1;\n practica32.ventana=.95;practica32.espera=practica32.serie===3?.55:.3;\n practica32.cuenta=(practica32.cuenta+1)%1000;J.pu={t:0,k:practica32.serie};\n aviso('Práctica · secuencia '+practica32.serie+'/3',1.1);return true\n}\nfunction actualizaManos32(dt){\n const puede=puedeManos32();\n if(!puede||REAL){practica32.serie=practica32.ventana=practica32.espera=0}\n else {practica32.ventana=Math.max(0,practica32.ventana-dt);practica32.espera=Math.max(0,practica32.espera-dt);if(!practica32.ventana)practica32.serie=0}\n botonManos32.hidden=!(puede&&tactil());\n const txt=REAL?'Puños':'Práctica '+(practica32.serie||0)+'/3';\n if(botonManos32.textContent!==txt){botonManos32.textContent=txt;botonManos32.setAttribute('aria-label',REAL?'Puños':'Práctica deportiva')}\n}\nbotonManos32.addEventListener('pointerdown',e=>e.stopPropagation());botonManos32.onclick=()=>manos32();\n\nfor(const n of ['pointerup','pointercancel','lostpointercapture'])addEventListener(n,terminaTouch32);"
+                  },
+                  {
+                    "old": "function paso(dt) { const f =",
+                    "new": "function paso(dt) { actualizaManos32(dt); const f ="
+                  },
+                  {
+                    "old": "Izquierda: caminar. Arrastra derecha para mirar y apuntar. Botón Teléfono: abrir o cerrar.",
+                    "new": "Izquierda: caminar. Arrastra derecha para mirar. Botón Puños o Práctica: acción. Teléfono: abrir o cerrar."
+                  },
+                  {
+                    "old": "Haz clic para mirar · E usa · T saca el teléfono",
+                    "new": "Haz clic para mirar · E usa · T teléfono · F puños o práctica"
+                  },
+                  {
+                    "old": "Dedo izquierdo camina, dedo derecho mira y un toque usa lo que está cerca.",
+                    "new": "Dedo izquierdo camina, derecho mira. Puños o Práctica: acción. Toca para usar lo cercano."
+                  },
+                  {
+                    "old": "WASD camina, E usa, T abre el teléfono y Tab los trucos.",
+                    "new": "WASD camina, E usa, F puños o práctica, T abre el teléfono y Tab los trucos."
+                  }
+                ]
+              }
+            },
+            "crimenUnchanged": "verify source only"
+          }
+          PATCH_JSON
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          blob=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          r=json.load(open('patch.json'))['files']['juego.js'];b=pathlib.Path('qa/juego/juego.js').read_bytes();assert blob(b)==r['baseBlob'];s=b.decode()
+          for e in r['edits']:
+              assert s.count(e['old'])==1;s=s.replace(e['old'],e['new'])
+          b=s.encode();assert blob(b)==r['resultBlob'];assert hashlib.sha256(b).hexdigest()==r['resultSha256'];pathlib.Path('candidato.js').write_bytes(b)
+          PY
+          node --input-type=module --check < candidato.js
+          cat > qa.cjs <<'QA_JS'
+          'use strict';
+          const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+          const root=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]),candidate=path.resolve(process.argv[4]);fs.mkdirSync(out,{recursive:true});
+          const base=fs.readFileSync(candidate,'utf8'),anchor='window.entrarReal = entrarReal;';
+          assert.equal(base.split(anchor).length,2);
+          const source=base.replace(anchor,`window.__qaManos32={auth:()=>{const k=Object.keys(LUG).find(k=>!LUG[k].auto);ir(k);libre();return k},state:()=>({real:REAL,modo,phone:!!sis?.abierto,practice:{...practica32},pu:J.pu&&{...J.pu},bone:J.h.LeftArm?.quaternion.toArray(),visible:!botonManos32.hidden,selected:REAL?crimen.sel:null,near:REAL?M32.vida.gente.filter(q=>q.seg&&Math.hypot(q.x-J.pos.x,q.z-J.pos.z)<4).length:0}),clear:()=>{const r=realM();for(let dx=-8;dx<=8;dx+=2)for(let dz=-8;dz<=8;dz+=2){let x=J.pos.x+dx,z=J.pos.z+dz;if(!r.peatonLibre(x,z)||r.bajoTecho({x,y:0,z})||M32.vida.gente.some(q=>q.seg&&Math.hypot(q.x-x,q.z-z)<5))continue;J.pos.set(x,0,z);return true}return false}};`+anchor);
+          const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
+          const srv=http.createServer((req,res)=>{try{let p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname));if(!p.startsWith(root+path.sep))throw Error('path');if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(!fs.statSync(p).isFile())throw Error('file');res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});if(p===path.join(root,'juego','juego.js'))res.end(source);else fs.createReadStream(p).pipe(res)}catch{res.writeHead(404);res.end()}});
+          (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+srv.address().port,b=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage']});
+          const p=await b.newPage({viewport:{width:520,height:820},hasTouch:true,reducedMotion:'reduce'}),errors=[],net=[];
+          try{
+          const mapURL=u=>{try{return new URL(u).protocol==='https:'&&/(^|\.)openfreemap\.org$/.test(new URL(u).hostname)}catch{return false}};
+          await p.route('**/*',r=>r.request().url().startsWith(origin+'/')||mapURL(r.request().url())?r.continue():r.abort());p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/shader|GL_INVALID|WebGLProgram/i.test(m.text()))errors.push(m.text())});p.on('response',r=>{if(mapURL(r.url()))net.push([new URL(r.url()).pathname,r.status()])});
+          await p.goto(origin+'/juego/#foto',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:150000});assert.equal(await p.evaluate(()=>window.listo),1);
+          const state=()=>p.evaluate(()=>window.__qaManos32.state()),step=async n=>p.evaluate(n=>{for(let i=0;i<n;i++)avanza(.05);dibuja()},n);
+          const shot=async name=>{const f=await p.evaluate(()=>{const c=document.querySelector('canvas'),gl=c.getContext('webgl2'),a=new Uint8Array(4),colors=new Set();for(let i=2;i<16;i++)for(let j=2;j<16;j++){gl.readPixels(Math.floor(gl.drawingBufferWidth*i/18),Math.floor(gl.drawingBufferHeight*j/18),1,1,gl.RGBA,gl.UNSIGNED_BYTE,a);colors.add([a[0]>>4,a[1]>>4,a[2]>>4].join(','))}return{colors:colors.size,gl:gl.getError()}});assert(f.colors>=12&&f.gl===0,JSON.stringify(f));await p.screenshot({path:path.join(out,name+'.png')})};
+          const auth=await p.evaluate(()=>window.__qaManos32.auth());await step(45);
+          const initial=await state();assert(!initial.real&&initial.modo==='juego'&&initial.visible&&initial.practice.cuenta===0);
+          const btn=p.getByRole('button',{name:'Práctica deportiva',exact:true});await btn.tap();let one=await state();assert(one.pu?.k===1&&one.practice.cuenta===1);
+          await btn.tap();assert.equal((await state()).practice.cuenta,1,'Cooldown no bloqueó doble toque');
+          await step(2);const anim=await state();assert(anim.bone&&initial.bone&&Math.abs(anim.bone.reduce((a,x,i)=>a+x*initial.bone[i],0))<.9999,'No cambió pose del rig');await shot('practica-01');
+          await step(6);await p.keyboard.press('f');const two=await state();assert(two.pu?.k===2&&two.practice.cuenta===2);
+          await step(8);await btn.tap();const three=await state();assert(three.pu?.k===3&&three.practice.cuenta===3);await step(4);await shot('practica-03');
+          await step(25);const end=await state();assert(end.practice.serie===0&&!end.pu,'No volvió al estado neutral');
+          await p.keyboard.press('t');await step(1);const phone=await state();assert(phone.phone&&!phone.visible);await p.keyboard.press('f');assert.equal((await state()).practice.cuenta,3);await p.keyboard.press('Escape');await step(1);assert(!(await state()).phone);
+          let city=null,real=null;
+          if(process.argv.includes('--real')){
+           city=await p.evaluate(()=>Promise.race([entrarReal(-33.4489,-70.6693,'Santiago QA'),new Promise((_,r)=>setTimeout(()=>r(Error('BLOQUEADO_MAPA_REAL')),90000))]));
+           assert(city?.edificios>0&&net.some(r=>r[1]===200&&/\/14\/\d+\/\d+/.test(r[0])));await step(45);
+           assert(await p.evaluate(()=>window.__qaManos32.clear()),'No hay área de práctica libre de NPC');await step(1);
+           const r0=await state();assert(r0.real&&r0.visible&&r0.selected===0&&r0.near===0);
+           await p.getByRole('button',{name:'Puños',exact:true}).tap();const r1=await state();assert(r1.pu?.k===1&&r1.practice.cuenta===3&&r1.selected===0&&r1.near===0);await step(3);await shot('real-punos');
+           real={r0,r1};
+          }
+          assert.deepEqual(errors,[]);const result={auth,initial,one,anim,two,three,end,phone,city,real,errors,scope:'actual mobile tap and keyboard F, authored animation and unarmed real empty-space animation only; no harm/weapon testing'};fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(result,null,2));console.log('MANOS32_QA_PASS '+JSON.stringify(result));
+          }finally{await b.close();srv.close()}})().catch(e=>{console.error(e);srv.close();process.exitCode=1});
+          QA_JS
+          node --check qa.cjs
+          node qa.cjs qa /tmp/manos32/32 candidato.js --real
+          node qa.cjs qa27 /tmp/manos32/27 candidato.js
+          node qa.cjs qa509 /tmp/manos32/509 candidato.js
+          for q in qa qa27 qa509; do test -z "$(git -C "$q" status --porcelain --untracked-files=no)"; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: manos32-qa
+          path: /tmp/manos32/
+          retention-days: 1
