@@ -1,7 +1,7 @@
 {
   "version": 1,
   "branch": "coordination/live-dev",
-  "updated_at": "2026-12-23T04:21:16.373Z",
+  "updated_at": "2026-12-23T04:35:11.616Z",
   "current": [
     {
       "agent": "chatgpt",
@@ -168,6 +168,13 @@
       "state": "done",
       "updated_at": "2026-12-23T04:21:16.373Z",
       "evidence": "59de51f4224e687f9d57569f1d8d8cb1764bd333 · Node 30/60/90/120 Hz simulados, pendiente WebGL y teléfono"
+    },
+    {
+      "agent": "chatgpt",
+      "area": "web",
+      "task": "PS4 · mapa HTML sin Canvas",
+      "state": "in_progress",
+      "updated_at": "2026-12-23T04:35:11.616Z"
     }
   ],
   "next": [
@@ -206,6 +213,10 @@
     {
       "area": "web",
       "task": "Dot: verificar confort de cámara y movimiento reducido."
+    },
+    {
+      "area": "web",
+      "task": "Dot: validar acceso a modo HTML en consola real."
     }
   ],
   "blockers": [
