@@ -1,0 +1,7 @@
+# Revisión Dot de parkour32 — no integrar aún
+
+Auditoría del módulo Claude `58d2608` y parche `d4b1333` con contraejemplo reproducible de geometría (fixture sintético, no un mapa real): banco de 0,8m, cápsula radio .32, velocidad 5.4. Entra caja expandida x=.253 con alt=.425 (<.8), atraviesa pared adyacente x1.433 alt=.552, aterriza x1.77. Sigue aun cuando `libre=false`. Durante arco se omite `choca` completo, no se verifica techo, ruta o aterrizaje; `J.alt` también lo actualiza gravedad posterior. No aprobar.
+
+Corregir con sweep cápsula durante toda trayectoria, gálibo, aterrizaje y otros colisionadores conservados; ignorar exclusivamente caja objetivo cuando pies superan altura + margen. Cancelación/rollback al perder libre. No generar caja de hormigón ni colisionador duplicado encima de activos ya existentes. Conservar gravedad y actualización única de altura; salto físico medido en Tierra pico .64–.67m. Correr utiliza Shift, sprint táctil explícito `carreraTouch32` y alto avance, nunca reponer controles antiguos.
+
+Catálogo de superficies reales conservador en `coordination/candidates/parkour32/evidencia-alturas-dot/evidencia-alturas-dot.json`: 32, sólo mesa .39m con techo 3m; 27/FN ninguna certificada. El banco de 0.8 usado en prueba no es un activo de mapa actual. Agregar y medir activos originales apropiados antes de habilitar. No publicar ni tocar controles nuevos del teléfono, pantalla limpia o puños.
