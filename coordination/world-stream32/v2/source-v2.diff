@@ -1,0 +1,37 @@
+--- source-stream32.mjs	2026-12-23 13:23:03.559084682 -0300
++++ v2/source-stream32-v2.mjs	2026-12-23 13:26:29.542874642 -0300
+@@ -57,9 +57,12 @@
+    for(const x of target.selected){
+     const id=x.sector.id,old=active.get(id);if(old&&old.lod.level===x.lod.level){keep.set(id,old);continue}
+     // Temporary load budget includes old handles; no eviction before successful atomic swap.
+-    const temp=costs([...active.values(),...staged.values(),x]);if(!within({...temp,count:new Set([...active.keys(),...staged.keys(),id]).size},cfg)){
++    const temp=costs([...active.values(),...staged.values(),x]);if(!within(temp,cfg)){
++      // maxActive counts physical mesh handles, including old+new LOD during a swap.
++      // Mandatory sectors may never be reported successfully degraded.
++      if(id===from||x.sector.resident)throw Error('staging budget cannot hold mandatory mesh');
+       if(old){keep.set(id,old);target.skipped.push(id);continue}
+-      if(id===from||x.sector.resident)throw Error('staging budget cannot hold mandatory mesh');target.skipped.push(id);continue;
++      target.skipped.push(id);continue;
+     }
+     if(c.signal.aborted||nextEpoch!==epoch)throw Error('superseded');
+     const handle=await adapter.load(x.sector,x.lod,{signal:c.signal});
+@@ -68,7 +71,7 @@
+     if(await adapter.verify(handle,x.sector,x.lod)!==true)throw Error('mesh or collision validation failed');
+    }
+    if(c.signal.aborted||nextEpoch!==epoch)throw Error('superseded');
+-   const next=new Map([...keep,...staged]);if(!next.has(from))throw Error('mandatory sector absent');if(!within(costs(next.values()),cfg))throw Error('final budget exceeded');
++   const next=new Map([...keep,...staged]);if(!next.has(from)||next.get(from).lod.level!==0||[...sectors.values()].some(s=>s.resident&&next.get(s.id)?.lod.level!==0))throw Error('mandatory original mesh absent');if(!within(costs(next.values()),cfg))throw Error('final budget exceeded');
+    const removed=[...active].filter(([id,x])=>next.get(id)!==x).map(([,x])=>x.handle),added=[...staged.values()].map(x=>x.handle);
+    // swap must be synchronous and transactional: false/throw leaves previous render/collision attached.
+    const ok=adapter.swap({add:added,remove:removed,keep:[...keep.values()].map(x=>x.handle)});
+@@ -80,8 +83,8 @@
+  async function init(id,pos,progress={}){if(current!==null)return{ok:false,reason:'already initialized',...currentState()};return queue(pos,progress,id)}
+  async function update(pos,progress){if(current===null)return{ok:false,reason:'not initialized',...currentState()};return queue(pos,progress,current)}
+  function cross(doorId,pos,progress){
+-  if(closed||!current||!pt(pos))return{ok:false,reason:'invalid crossing',...currentState()};
+-  const d=links.get(current).get(doorId),reverse=d&&links.get(d.to).get(d.reverseId);if(!d||!reverse||!active.has(d.to)||len(pos,reverse.at)>.8||!inside(pos,sectors.get(d.to).bounds,.25))return{ok:false,reason:'door blocked/not loaded',...currentState()};
++  if(closed||cleanupPending||!current||!pt(pos))return{ok:false,reason:'invalid crossing',...currentState()};
++  const d=links.get(current).get(doorId),reverse=d&&links.get(d.to).get(d.reverseId);if(!d||!reverse||active.get(d.to)?.lod.level!==0||len(pos,reverse.at)>.8||!inside(pos,sectors.get(d.to).bounds,.25))return{ok:false,reason:'door blocked/not loaded',...currentState()};
+   // Adapter must prove actual physical crossing; no teleport, no coordinate rewrite.
+   let next;try{if(adapter.canCross({from:current,to:d.to,door:d,position:pos.slice()})!==true)return{ok:false,reason:'physical crossing not verified',...currentState()};next=snapshot(d.to,pos,progress)}catch{return{ok:false,reason:'invalid crossing snapshot',...currentState()}};
+   ctrl?.abort();epoch++;current=d.to;saved=next;return{ok:true,...currentState()};
