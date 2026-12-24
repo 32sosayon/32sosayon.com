@@ -15,6 +15,14 @@ function accesos () {
   caja.before(n)
 }
 
+// sin 3D (equipo sin tarjeta gráfica): una foto nítida del mismo concierto, sin el cartel ni el fondo borroso
+function quieto () {
+  const d = document.createElement('div'); d.id = 'c32-fondo'; d.setAttribute('aria-hidden', 'true')
+  d.style.background = `#12060f url("${url(innerWidth < innerHeight ? 'quieto-alto.jpg' : 'quieto-ancho.jpg')}") center 40%/cover no-repeat`
+  const i = new Image(); i.onload = () => { document.getElementById('c32-fondo')?.remove(); document.body.prepend(d); document.body.classList.add('c32-listo') }
+  i.src = url(innerWidth < innerHeight ? 'quieto-alto.jpg' : 'quieto-ancho.jpg')
+}
+
 function arranca () {
   const lienzo = document.createElement('canvas'); lienzo.id = 'c32-fondo'; lienzo.setAttribute('aria-hidden', 'true')
   const css = document.createElement('style'); css.textContent = `
@@ -32,13 +40,13 @@ body.c32-listo #lugar32,body.c32-listo #fondo-concierto{visibility:hidden!import
 
   let k
   try {
-    if (!document.createElement('canvas').getContext('webgl2')) return
+    if (!document.createElement('canvas').getContext('webgl2')) return quieto()
     document.body.prepend(lienzo)
     k = crearConcierto32({ T, GLTFLoader, lienzo, suave, modelos: ['zyon.glb', '27.glb', '509.glb'].map(url), avisa: () => {} })
-  } catch (e) { console.warn('concierto32', e); lienzo.remove(); return }
+  } catch (e) { console.warn('concierto32', e); lienzo.remove(); return quieto() }
 
   const forzado = location.search.includes('concierto=1')
-  if (k.programa && !forzado) { k.cierra(); lienzo.remove(); return } // sin tarjeta gráfica queda el fondo de antes
+  if (k.programa && !forzado) { k.cierra(); lienzo.remove(); return quieto() } // sin tarjeta gráfica queda el fondo de antes
   const talla = () => k.talla(innerWidth, innerHeight)
   talla(); addEventListener('resize', talla)
   const ui = document.createElement('div'); ui.id = 'c32-ui'
@@ -64,7 +72,7 @@ body.c32-listo #lugar32,body.c32-listo #fondo-concierto{visibility:hidden!import
     if (!tapado && paso < 1000) { media += (paso - media) * .05; k.regula(media); lentos = media > 110 ? lentos + 1 : 0 }
     if (lentos > 60 && !forzado) apaga() // equipo que no da: vuelve el fondo anterior
   }
-  function apaga () { cancelAnimationFrame(id); document.body.classList.remove('c32-listo'); ui.remove(); k.sonar(false); setTimeout(() => { k.cierra(); lienzo.remove() }, 1300) }
+  function apaga () { cancelAnimationFrame(id); document.body.classList.remove('c32-listo'); ui.remove(); k.sonar(false); setTimeout(() => { k.cierra(); lienzo.remove(); quieto() }, 1300) }
   lienzo.addEventListener('webglcontextlost', apaga)
   document.addEventListener('visibilitychange', () => { if (document.hidden) { k.sonar(false); son.textContent = '♪'; son.setAttribute('aria-pressed', 'false') } })
   k.lista.then(() => { document.body.classList.add('c32-listo'); id = requestAnimationFrame(cuadro) }).catch(e => { console.warn('concierto32', e); apaga() })
