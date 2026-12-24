@@ -61,10 +61,10 @@ function crearBaile(T, raiz) {
   const S = Math.sin, C = Math.cos, P = Math.PI
   // Los brazos parten abiertos en cruz: z negativo baja el izquierdo, z positivo baja el derecho.
   const pasos = [
-    (b, f) => { const s = S(b * P), m = S(b * P / 2); g('Spine', .06 + .05 * f, m * .12); g('Spine1', .04, m * .1, s * .05); g('Head', .1 * f, -m * .25); g('LeftArm', 0, -.35, .75 + .3 * f); g('LeftForeArm', 0, -.7 - .3 * f); g('RightArm', 0, .5, 1.1); g('RightForeArm', 0, 1.5 + .2 * s); g('Hips', 0, m * .15, s * .05) },
+    (b, f) => { const s = S(b * P), m = S(b * P / 2); g('Spine', .06 + .05 * f, m * .12); g('Spine1', .04, m * .1, s * .05); g('Head', .1 * f, -m * .25); g('LeftArm', 0, -.35, .75 + .3 * f); g('LeftForeArm', 0, -.7 - .3 * f); g('RightArm', 0, .55, 1.0); g('RightForeArm', 0, .55 + .15 * s); g('Hips', 0, m * .15, s * .05) },
     (b, f) => { const s = S(b * P), v = S(b * P / 2); g('Spine', .03, v * .3); g('Spine1', 0, v * .2, v * .06); g('Head', -.05 + .1 * f, -v * .3, s * .06); g('LeftArm', 0, -.2, 1.05 + .25 * v); g('LeftForeArm', 0, -.25 - .2 * f, .25); g('RightArm', 0, .2, -1.05 + .25 * v); g('RightForeArm', 0, .25 + .2 * f, -.25); g('Hips', 0, v * .2, v * .07) },
     (b, f) => { const v = S(b * P / 4), u = C(b * P / 4); g('Spine', -.08, 0, v * .12); g('Spine1', -.08, 0, v * .1); g('Head', -.22, v * .15); g('LeftArm', 0, -.2, .25 + .3 * v); g('LeftForeArm', 0, -.2, .2 * u); g('RightArm', 0, .2, -.25 + .3 * v); g('RightForeArm', 0, .2, .2 * u); g('Hips', 0, 0, v * .08); g('LeftUpLeg', .12 * v); g('RightUpLeg', -.12 * v) },
-    (b, f) => { const l = S(b * P) > 0 ? 1 : -1, s = S(b * P); g('Spine', .16 * f + .05, l * .18); g('Spine1', .1 * f, l * .12); g('Head', .24 * f, -l * .1); g('LeftArm', 0, -.9, -.35 + .3 * f); g('LeftForeArm', 0, -1.3 - .2 * s); g('RightArm', 0, .3, -1.15 - .15 * f); g('RightForeArm', 0, .35); g('Hips', 0, l * .1, s * .06) }
+    (b, f) => { const l = S(b * P) > 0 ? 1 : -1, s = S(b * P); g('Spine', .16 * f + .05, l * .18); g('Spine1', .1 * f, l * .12); g('Head', .24 * f, -l * .1); g('LeftArm', 0, -.8, -.45 + .3 * f); g('LeftForeArm', 0, -.55 - .15 * s); g('RightArm', 0, .3, -1.15 - .15 * f); g('RightForeArm', 0, .35); g('Hips', 0, l * .1, s * .06) }
   ]
   const A = {}, act = {}
   return {
