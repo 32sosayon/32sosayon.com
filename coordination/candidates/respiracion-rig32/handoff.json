@@ -1,0 +1,51 @@
+{
+  "schema": "motor32.respiracion.visual.v1",
+  "baseCandidate": "coordination/candidates/telefono-catalogo-aislado32/handoff.json",
+  "file": "juego.js",
+  "base": "f78576dad24016c75c08669cfe66b62e52a4f24c",
+  "result": "3596cdd78e604834e0913fe038372dd61c912ac6",
+  "sha256": "1cfb0eac01a19f437eb7d0c8d8aa0b5d1afccbd4e237abdfe81916ea66ff4443",
+  "bytes": 158499,
+  "anchor": "function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) {",
+  "helper": "// Respiración visual: fase continua en tiempo de juego, esfuerzo y recuperación; sin escalado ni geometría.\nfunction crearRespiracion32(){\n let fase=0,esfuerzo=0,valor=0;\n return {paso(dt,camina,carrera,activo,poseLibre){\n  if(!poseLibre)return 0;\n  if(!activo||!Number.isFinite(dt)||dt<=0)return valor;\n  dt=Math.min(dt,.05);\n  const lim=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;\n  const objetivo=Math.max(lim(camina)*.28,lim(carrera));\n  esfuerzo+=(objetivo-esfuerzo)*(1-Math.exp(-dt*(objetivo>esfuerzo?1.7:.38)));\n  fase=(fase+dt*(15+20*esfuerzo)*Math.PI/30)%(2*Math.PI);\n  valor=Math.sin(fase)*(.012+.012*esfuerzo);\n  return valor;\n }};\n}\nconst respiracion32=crearRespiracion32();\n",
+  "from": "re = Math.sin(t * 1.5) * .012",
+  "to": "re = respiracion32.paso(dt,k,run,modo==='juego'&&!sis?.abierto&&!document.hidden,!sent&&!mano&&!J.enAuto&&!J.sec&&!J.silla&&!air&&!flota&&!J.pu&&!(REAL&&crimen?.arma)&&!sis?.telefonoAbierto)",
+  "patch": {
+    "method": "two unique literal substitutions",
+    "replacements": [
+      {
+        "from": "function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) {",
+        "to": "// Respiración visual: fase continua en tiempo de juego, esfuerzo y recuperación; sin escalado ni geometría.\nfunction crearRespiracion32(){\n let fase=0,esfuerzo=0,valor=0;\n return {paso(dt,camina,carrera,activo,poseLibre){\n  if(!poseLibre)return 0;\n  if(!activo||!Number.isFinite(dt)||dt<=0)return valor;\n  dt=Math.min(dt,.05);\n  const lim=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;\n  const objetivo=Math.max(lim(camina)*.28,lim(carrera));\n  esfuerzo+=(objetivo-esfuerzo)*(1-Math.exp(-dt*(objetivo>esfuerzo?1.7:.38)));\n  fase=(fase+dt*(15+20*esfuerzo)*Math.PI/30)%(2*Math.PI);\n  valor=Math.sin(fase)*(.012+.012*esfuerzo);\n  return valor;\n }};\n}\nconst respiracion32=crearRespiracion32();\nfunction andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) {"
+      },
+      {
+        "from": "re = Math.sin(t * 1.5) * .012",
+        "to": "re = respiracion32.paso(dt,k,run,modo==='juego'&&!sis?.abierto&&!document.hidden,!sent&&!mano&&!J.enAuto&&!J.sec&&!J.silla&&!air&&!flota&&!J.pu&&!(REAL&&crimen?.arma)&&!sis?.telefonoAbierto)"
+      }
+    ]
+  },
+  "classic": {
+    "modules": 37,
+    "sha256": "7cc82f323cb835a78ac3b4f4c435e928f0f88d304aac9301e28fd727e1d3965c",
+    "blob": "4f57007ce08914e0192e13ec79dbfbc47f731c4c",
+    "bytes": 1810086,
+    "gzip": 467118,
+    "workerHtmlUnchanged": true
+  },
+  "qa": {
+    "syntax": "Babel parse passed",
+    "state": "15–35 cycles/min artistic animation, smooth effort/recovery, frozen on pause and invalid dt, disabled in blocked poses",
+    "rig": "Actual sosa.glb node hierarchy 57 nodes reconstructed via Three r170, existing gira function tested; pelvis/world matrix, every local position and scale remained unchanged, 0.024 rad max. No full skin render.",
+    "rigSHA256": "9250c28ef438b00bfe48a172c2326da6032336086f7e6e419c7b6bac517cda98",
+    "stats": {
+      "idle": 0.012,
+      "run": 0.02399991447791635,
+      "recovered": 0.011999334653329268
+    },
+    "performance": "No added mesh, draw call, bone transform, material, fetch or audio; replacement of existing breathing oscillation. FPS not measured.",
+    "limites": "No browser, visual, Unity, Flax, physical device or production validation; apply only after exact catalog base, validate skin and phone poses before release."
+  },
+  "test": {
+    "command": "node test.cjs <source-dir> <sosa.glb>",
+    "source": "const fs=require('fs'),assert=require('assert/strict'),p=require('path'),crypto=require('crypto');const root=process.argv[2],S={'juego.js':fs.readFileSync(p.join(root,'juego.js'),'utf8')},sha=v=>crypto.createHash('sha256').update(v).digest('hex');const helper=S['juego.js'].slice(S['juego.js'].indexOf('// Respiración visual:'),S['juego.js'].indexOf('function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) {'));assert.equal(sha(S['juego.js']),'1cfb0eac01a19f437eb7d0c8d8aa0b5d1afccbd4e237abdfe81916ea66ff4443');\n\n(async()=>{\nconst vm=require('vm');const R=vm.runInNewContext(helper+';crearRespiracion32()');\nlet rest=0,runHigh=0,zero=0,prev=0,cycles=0;\nfor(let i=0;i<1200;i++){let v=R.paso(1/60,0,0,true,true);rest=Math.max(rest,Math.abs(v));if(prev<0&&v>=0)cycles++;prev=v}assert(rest>.011&&rest<=.012001);assert(cycles>=4&&cycles<=5);\nconst before=R.paso(.016,0,0,true,true);for(let i=0;i<500;i++)assert.equal(R.paso(.05,1,1,false,true),before);assert.equal(R.paso(NaN,1,1,true,true),before);\nfor(let i=0;i<1200;i++){const v=R.paso(1/60,1,1,true,true);runHigh=Math.max(runHigh,Math.abs(v))}assert(runHigh>.023&&runHigh<=.024001);\nfor(let i=0;i<100;i++)assert.equal(R.paso(.05,1,1,true,false),0);\nlet recovered=0;for(let i=0;i<2400;i++){const v=R.paso(1/60,0,0,true,true);if(i>1800)recovered=Math.max(recovered,Math.abs(v))}assert(recovered>.011&&recovered<.0121);\nconst T=await import('data:text/javascript;base64,'+fs.readFileSync(p.join(root,'lib/three.module.min.js')).toString('base64'));\nconst glb=fs.readFileSync(process.argv[3]),j=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)).toString());const bones=j.nodes.map(n=>{const b=new T.Bone();b.name=(n.name||'').replace(/[:]/g,'').replace('mixamorig','');if(n.translation)b.position.fromArray(n.translation);if(n.rotation)b.quaternion.fromArray(n.rotation);if(n.scale)b.scale.fromArray(n.scale);return b});const children=new Set();j.nodes.forEach((n,i)=>(n.children||[]).forEach(k=>{bones[i].add(bones[k]);children.add(k)}));const obj=new T.Group();bones.forEach((b,i)=>{if(!children.has(i))obj.add(b)});const J={h:Object.fromEntries(bones.map(b=>[b.name,b])),obj};obj.updateMatrixWorld(true);\nconst hip=J.h.Hips,sp=J.h.Spine1,neck=J.h.Neck;assert(hip&&sp&&neck);const hipBefore=hip.matrixWorld.clone(),spBefore=sp.quaternion.clone(),scales=bones.map(b=>b.scale.clone()),positions=bones.map(b=>b.position.clone());\nlet exact=S['juego.js'].match(/const qa = new T.Quaternion\\(\\), qb = new T.Quaternion\\(\\), ej = V3\\(\\)\\nconst gira = [^\\n]+/)[0];const run=vm.runInNewContext(exact+';gira',{T,V3:()=>new T.Vector3(),J});run('Spine1',1,0,0,.024);assert(sp.quaternion.angleTo(spBefore)>.023&&sp.quaternion.angleTo(spBefore)<.025);assert(hip.matrixWorld.equals(hipBefore));bones.forEach((b,i)=>{assert(b.scale.equals(scales[i]));assert(b.position.equals(positions[i]));assert(b.matrixWorld.elements.every(Number.isFinite))});sp.quaternion.copy(spBefore);obj.updateMatrixWorld(true);assert(sp.quaternion.equals(spBefore));assert.equal((S['juego.js'].match(/gira\\('Spine1', 1, 0, 0, re - \\.03 \\* de\\)/g)||[]).length,1);\nconsole.log('BREATH TEST '+JSON.stringify({rest,runHigh,recovered,cycles,rigNodes:bones.length,rigSha256:sha(glb),realThree:T.REVISION,hipUnaffected:true,positionsScalesIntact:true}));\n})().catch(e=>{console.error(e.message);process.exitCode=1});\n"
+  }
+}
