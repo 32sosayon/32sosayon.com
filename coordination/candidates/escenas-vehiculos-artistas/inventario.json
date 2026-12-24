@@ -1,0 +1,108 @@
+{
+  "schema": "motor32.recuperacion.referencias.v1",
+  "estado": "inventario_verificado_sin_parche",
+  "referencias": [
+    {
+      "artista": "27gunssosa",
+      "titulo": "LO K SIENTE",
+      "id": "rrcv00mMTlc",
+      "zona": "calle_inicio",
+      "nota": "En portadas32 legado etiqueta bencinera. Referencia catalogada nocturna; bencinera escena del CFG, no prueba de equivalencia visual.",
+      "sha256": "33bc24abec2ee039c43b1a9e16b223b71dacce80880510789e238f473b323c8c"
+    },
+    {
+      "artista": "27gunssosa",
+      "titulo": "rubiapeli",
+      "id": "KAoPNMaJowE",
+      "zona": "galeria",
+      "nota": "magenta y utilería rosa; escena exacta no verificada",
+      "sha256": "3954cc57ee344f450c7b14c683c37f3eefcc3ed4671c55eb04a1b3d892b1988d"
+    },
+    {
+      "artista": "27gunssosa",
+      "titulo": "KARRO",
+      "id": "gz2aaO_aH34",
+      "zona": "entrada_show",
+      "nota": "estructura iluminada violeta oscuro; no confirma modelo automotor",
+      "sha256": "91a6cddf30517abb849a1324e70e8a5fcf6b59e8c4e589ab8906500d81ff63af"
+    },
+    {
+      "artista": "lafnn509",
+      "titulo": "LaFnn509 - Pali",
+      "id": "XsdElHlaKCc",
+      "zona": "club_magenta",
+      "nota": "club neón rojo/violeta/amarillo",
+      "sha256": "1ff1374a6b1f2dc4e83bb36f22c01a3cdca844d9e3ac6756ff4f1f9315fc0b7a"
+    },
+    {
+      "artista": "lafnn509",
+      "titulo": "LaFnn509 - Estrella - (VISUALIZER)",
+      "id": "R1Muc-F6bxg",
+      "zona": "cabina_nocturna",
+      "nota": "auto de frente genérico, faros azules y rayos rojos; no identifica marca ni geometría",
+      "sha256": "9edfa30ae835015d0840cdf93cd2424cb4f41dd67a624422d113127ef690b216"
+    }
+  ],
+  "catalogo": {
+    "nombre": "catalogo56.json",
+    "blob": "5b8111209e9ac93f30efb5d96fe907b5f17bc8fa",
+    "sha256": "0efadc139d07e89cc9ec5d3fa5915761c6477f8571b69ebfa5854c60c303fe9c",
+    "nota": "Hashes de referencias son los registrados en catálogo previo; no se descargaron ni se verificaron otra vez imágenes."
+  },
+  "fuentesClaude": [
+    {
+      "repo": "32sosayon/27gunssosa",
+      "ref": "02094199",
+      "archivo": "juego/index.html",
+      "blob": "8d4dac7ffa17db69b8f7a3661dabc0adee117e5c",
+      "intro": "27 MADRUGADA",
+      "parte": "bencinera",
+      "hora": 4.2
+    },
+    {
+      "repo": "32sosayon/lafnn509",
+      "ref": "a529dc2a",
+      "archivo": "juego/index.html",
+      "blob": "0148cac26df2852f649239ee455c80001201854e",
+      "intro": "509 BAJO LA LLUVIA",
+      "parte": "lluvia",
+      "hora": 22.5,
+      "auto": 7146008
+    }
+  ],
+  "assetLocal": {
+    "rutaProyecto": "jugar/32sosayon/auto.glb",
+    "bytes": 2384936,
+    "blob": "b3aa075c1751b896de1ce5914eff57135a6b2b15",
+    "sha256": "843367d92f185c01993b0c78c1a60e8614008cdb363836f54efd299c9958b23a",
+    "generador": "Khronos glTF Blender I/O v5.3.43",
+    "nodes": [
+      "cuerpo",
+      "FL",
+      "FR",
+      "PL",
+      "PR",
+      "RL",
+      "RR"
+    ],
+    "materiales": [
+      "interior",
+      "vidrio",
+      "rojo",
+      "negro",
+      "pintura",
+      "senal",
+      "freno",
+      "foco",
+      "llanta",
+      "goma",
+      "Paint 1 Carmine",
+      "Paint 1 Pearl",
+      "Paint 1 Graphite",
+      "cromo"
+    ],
+    "nota": "Un modelo existente verificable; no hay atribución/licencia acreditada por artista ni modelo interior exacto separado. Los tres fuentes de juego cargan ./auto.glb, y la variante aplica CFG.auto a pintura. No se comprobó identidad binaria entre tres repos."
+  },
+  "bloqueo": "No aparecen GLB/BLEND de KARRO, Pali, Estrella o rubiapeli en los candidatos inspeccionados. Índice 16 entregas Claude no lista modelos de auto nuevos. Falta fuente del modelo específico y permiso/licencia; no sustituir por auto genérico ni alterar controlador o colisión. Recuperar tras localizar activos originales.",
+  "validacion": "Inventario local de archivos, lectura cabecera JSON GLB y hashes completos, dos CFG exactos de commits coatribuidos en GitHub; búsqueda GitHub auto.glb sin resultados (no prueba de ausencia). Sin pruebas visuales, no cambios de gameplay ni producción."
+}
