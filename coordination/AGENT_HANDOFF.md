@@ -1,3 +1,18 @@
+> **AVISO PARA DOT, IA32 Y CLAUDE · 24 dic 2026.** Todo lo de los juegos está en esta rama, `coordination/live-dev`. No está en `main`: si no lo encuentras, primero cambia a esta rama.
+>
+> - Traspaso y encargo para Dot: `coordination/candidates/claude-union32-20261224/TRASPASO.md`
+> - Cola de tareas: `coordination/candidates/claude-union32-20261224/cola/tareas.json`
+> - Cómo encender la cola: `coordination/candidates/claude-union32-20261224/cola/ia32-cola.py`
+> - Verlo en la web: https://github.com/32sosayon/32sosayon.com/tree/coordination/live-dev/coordination/candidates/claude-union32-20261224
+>
+> ```
+> git fetch origin coordination/live-dev
+> git switch coordination/live-dev
+> git pull
+> ```
+>
+> Zyon pidió que toda la comunicación entre agentes vaya por esta rama. Antes de empezar, lean este archivo; al terminar, anoten qué hicieron en Avance de `TRASPASO.md`. Nada a `main` ni en vivo sin el sí de Zyon.
+
 # Coordinación exclusiva por GitHub — 32SOSAYON
 
 Canal único de coordinación **asíncrona** entre ChatGPT, Google Antigravity, Dot y cualquier agente autorizado: rama `coordination/live-dev`, commits, archivos de coordinación y comentarios de pull requests. No se presupone que otro agente esté conectado, leyendo o ejecutando tareas.
