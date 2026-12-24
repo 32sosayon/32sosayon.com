@@ -1,0 +1,66 @@
+{
+  "schema": "motor32.rig.scratch-quaternion.v1",
+  "baseCandidate": "coordination/candidates/respiracion-rig32/handoff.json",
+  "file": "juego.js",
+  "base": "3596cdd78e604834e0913fe038372dd61c912ac6",
+  "result": "2a1ccd04defba1a53128fe676d667db157fa13b0",
+  "sha256": "8b304f4b632a05c6902d04b9659558b5b910c1fbd089bf52495bf64814a75d1e",
+  "bytes": 158548,
+  "optA": "const qa = new T.Quaternion(), qb = new T.Quaternion(), ej = V3()",
+  "optB": "const qa = new T.Quaternion(), qb = new T.Quaternion(), qRig32 = new T.Quaternion(), ej = V3()",
+  "optFrom": "qa.clone().invert().multiply(qb).multiply(qa)",
+  "optTo": "qRig32.copy(qa).invert().multiply(qb).multiply(qa)",
+  "patch": {
+    "method": "literal substitutions with exact counts",
+    "replacements": [
+      {
+        "from": "const qa = new T.Quaternion(), qb = new T.Quaternion(), ej = V3()",
+        "to": "const qa = new T.Quaternion(), qb = new T.Quaternion(), qRig32 = new T.Quaternion(), ej = V3()",
+        "count": 1
+      },
+      {
+        "from": "qa.clone().invert().multiply(qb).multiply(qa)",
+        "to": "qRig32.copy(qa).invert().multiply(qb).multiply(qa)",
+        "count": 4
+      }
+    ]
+  },
+  "classic": {
+    "modules": 37,
+    "sha256": "ae19505b177206b49fae198cd26e5a01b376f535a6749446b8c187a7dae3f790",
+    "blob": "2b7507489794728f8123a219c743ba0830016b9c",
+    "bytes": 1810137,
+    "gzip": 467125,
+    "workerHtmlUnchanged": true
+  },
+  "qa": {
+    "defecto": "4 helpers del rig (gira, apunta, muneca, dedos) clonan qa por cada transformación, con 52 temporales Quaternion por frame de andar en fixture",
+    "solucion": "un Quaternion de trabajo preasignado, operaciones idénticas, sin mutar qa ni qb",
+    "frames": 420,
+    "modes": [
+      "reposo",
+      "caminar",
+      "correr",
+      "salto",
+      "conduccion",
+      "telefono",
+      "pausa"
+    ],
+    "joints": 52,
+    "nodes": 57,
+    "cloneCount": {
+      "before": 21840,
+      "after": 0
+    },
+    "removedPerFrame": 52,
+    "matricesAndQuaternionsExact": true,
+    "rigSHA256": "9250c28ef438b00bfe48a172c2326da6032336086f7e6e419c7b6bac517cda98",
+    "three": "170",
+    "syntax": "Babel parse",
+    "limites": "Fixture usa jerarquía y transformaciones del GLB real; funciones andar y helpers reales, entradas y reloj deterministas. No render de skin, no navegador, no FPS, no predicción cuantitativa de rendimiento."
+  },
+  "test": {
+    "command": "node test.cjs <source-dir> <juego-base.js> <sosa.glb>",
+    "source": "const fs=require('fs'),assert=require('assert/strict'),p=require('path'),crypto=require('crypto');const root=process.argv[2],optBase=fs.readFileSync(process.argv[3],'utf8'),S={'juego.js':fs.readFileSync(p.join(root,'juego.js'),'utf8')},sha=v=>crypto.createHash('sha256').update(v).digest('hex'),git=v=>crypto.createHash('sha1').update('blob '+Buffer.byteLength(v)+'\\0').update(v).digest('hex');assert.equal(git(optBase),'3596cdd78e604834e0913fe038372dd61c912ac6');assert.equal(git(S['juego.js']),'2a1ccd04defba1a53128fe676d667db157fa13b0');\n\n(async()=>{\nconst vm=require('vm');const T=await import('data:text/javascript;base64,'+fs.readFileSync(p.join(root,'lib/three.module.min.js')).toString('base64'));const glb=fs.readFileSync(process.argv[4]),j=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)).toString());\nfunction fixture(src){const all=j.nodes.map(n=>{const b=new T.Bone();b.name=(n.name||'').replace(/[:]/g,'').replace('mixamorig','');if(n.translation)b.position.fromArray(n.translation);if(n.rotation)b.quaternion.fromArray(n.rotation);if(n.scale)b.scale.fromArray(n.scale);return b});const ch=new Set();j.nodes.forEach((n,i)=>(n.children||[]).forEach(k=>{all[i].add(all[k]);ch.add(k)}));const container=new T.Group(),obj=new T.Group();all.forEach((b,i)=>{if(!ch.has(i))container.add(b)});obj.add(container);const joints=new Set(j.skins.flatMap(s=>s.joints));const h=Object.fromEntries(all.filter((_,i)=>joints.has(i)).map(b=>[b.name,b]));for(const b of Object.values(h))b.userData.q=b.quaternion.clone();const J={h,obj,dir:0,alt:0,vel:new T.Vector3(),pos:new T.Vector3()};obj.updateMatrixWorld(true);let now=0;const env={T,V3:()=>new T.Vector3(),J,performance:{now:()=>now},lerp:(a,b,t)=>a+(b-a)*t,cl:(x,a,b)=>Math.min(b,Math.max(a,x)),REAL:false,SUP:false,TR:{tam:1},modo:'juego',sis:{abierto:false,telefonoAbierto:false},document:{hidden:false},enEsp:false,telefonoMano32:{actualizar:()=>{}},vuelta32:0,crimen:null};const code=src.slice(src.indexOf('const qa = new T.Quaternion()'),src.indexOf('let vuelta32 ='));const andar=vm.runInNewContext(code+';andar',env);return {all,J,env,step(i,mode){now=i*1000/60;J.dir=.15*Math.sin(i*.02);J.alt=mode==='salto'?.6:0;J.enAuto=mode==='conduccion';J.sec=false;env.sis.telefonoAbierto=mode==='telefono';env.sis.abierto=mode==='pausa';let dist=mode==='correr'?5/60:mode==='caminar'?1.5/60:0;andar(1/60,mode==='conduccion'?1:0,0,0,dist,dist>0);obj.updateMatrixWorld(true)}}}\nconst a=fixture(optBase),b=fixture(S['juego.js']);let counts={before:0,after:0},active=null;const clone=T.Quaternion.prototype.clone;T.Quaternion.prototype.clone=function(){if(active)counts[active]++;return clone.call(this)};\nconst modes=['reposo','caminar','correr','salto','conduccion','telefono','pausa'];let i=0;try{for(const mode of modes)for(let f=0;f<60;f++,i++){active='before';a.step(i,mode);active='after';b.step(i,mode);active=null;for(let k=0;k<a.all.length;k++){assert.deepEqual(a.all[k].matrixWorld.elements,b.all[k].matrixWorld.elements,'matrix '+mode+' '+k);assert.deepEqual(a.all[k].quaternion.toArray(),b.all[k].quaternion.toArray());assert(a.all[k].matrixWorld.elements.every(Number.isFinite))}}}finally{T.Quaternion.prototype.clone=clone}\nassert(counts.before>0);assert.equal(counts.after,0);console.log('OPT QA '+JSON.stringify({frames:i,modes,joints:Object.keys(a.J.h).length,nodes:a.all.length,counts,eliminatedPerFrame:counts.before/i,identicalMatrices:true,rigSHA256:sha(glb),three:T.REVISION}));\n})().catch(e=>{console.error(e.stack);process.exitCode=1});"
+  }
+}
