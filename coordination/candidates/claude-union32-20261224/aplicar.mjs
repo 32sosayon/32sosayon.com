@@ -26,7 +26,7 @@ try {
   cambia('sistema.js', [["for (const k of tienda.ordena(Object.keys(APPS))) if (!APPS[k].pc) { const b = icono(k, () => app(k));", "for (const k of tienda.ordena(Object.keys(APPS).sort((a, b) => (u32[b] || 0) - (u32[a] || 0)))) if (!APPS[k].pc) { const b = icono(k, () => { u32[k] = (u32[k] || 0) + 1; try { localStorage.setItem('usoapps32', JSON.stringify(u32)) } catch { } app(k) });"]])
   if (fs.existsSync(path.join(M, 'concierto-fondo.mp4'))) fs.copyFileSync(path.join(M, 'concierto-fondo.mp4'), path.join(D, 'concierto-fondo.mp4'))
   // 4. asalto, y las versiones nuevas y corregidas de jefe y evolución (main tiene la copia del 23 a mediodía)
-  for (const f of ['asalto32', 'jefe32', 'evolucion32', 'parkour32']) copia(f + '.mjs', f + '.mjs'); fs.copyFileSync(path.join(aqui, 'union32.mjs'), path.join(D, 'union32.mjs')); fs.cpSync(path.join(aqui, 'ideas32'), path.join(D, 'ideas32'), { recursive: true })
+  for (const f of ['asalto32', 'jefe32', 'evolucion32', 'parkour32', 'textura32']) copia(f + '.mjs', f + '.mjs'); fs.copyFileSync(path.join(aqui, 'union32.mjs'), path.join(D, 'union32.mjs')); fs.cpSync(path.join(aqui, 'ideas32'), path.join(D, 'ideas32'), { recursive: true })
   cambia('juego.js', [
     ["import { crearJefe32 } from './jefe32.mjs'", "import { crearJefe32 } from './jefe32.mjs'\nimport { crearAsalto32 } from './asalto32.mjs'"],
     [", QA32 = /[?&]qa=parkour/", ", asalto32 = crearAsalto32({ T, S, J, num: NUM, evo: evo32, choca: p => choca(p, .4, false) }), QA32 = /[?&]qa=parkour/"],

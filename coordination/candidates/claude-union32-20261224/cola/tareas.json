@@ -1,9 +1,17 @@
 [
- {"id":"01-fondo-escritorio","archivo":"../correcciones-hoy.mjs","buscar":"function fondo32","pide":"Revisa esta función que pone un video mudo en bucle detrás del escritorio del juego. Di si hay errores y propone la corrección más chica."},
- {"id":"02-web-telefono","archivo":"../correcciones-hoy.mjs","buscar":"grande: 1, f(q)","pide":"Revisa la app La web del teléfono: botones que cambian la dirección de un iframe. Propón un mensaje corto si la página no carga."},
- {"id":"03-prueba-fondo","archivo":"../pruebas/base32.mjs","buscar":"export async function juego","pide":"Escribe una prueba corta con esta función: abre el juego 32, llama qa32.sis.pc(), espera 4 segundos y comprueba que existe .mon video con videoWidth mayor que 0."},
- {"id":"04-regalos-textura","archivo":"../ideas32/navidad32.mjs","buscar":"const cajasR","alterno":"cajasR = new","pide":"Propón un material de papel de regalo más real, con un dibujo propio hecho en canvas de 128 px. Sin imágenes externas."},
- {"id":"05-portal-liviano","archivo":"../ideas32/portal32.mjs","buscar":"fragmentShader","pide":"Propón una versión más barata de este sombreado para celular, que se vea parecida."},
- {"id":"06-desafio-o-retos","archivo":"../ideas32/desafio32.mjs","buscar":"const TIPOS","pide":"main ya tiene retos32.mjs. Escribe en cinco líneas cómo dejar uno solo sin perder la racha diaria."},
- {"id":"07-boveda-textura","archivo":"../modulos/asalto32.mjs","buscar":"MeshStandardMaterial","pide":"Propón valores de color, rugosidad y metal para que la bóveda parezca acero usado. Solo números y una razón corta."}
+ {"id": "02-web-telefono", "archivo": "../correcciones-hoy.mjs", "buscar": "grande: 1, f(q)", "pide": "Revisa la app La web del teléfono: botones que cambian la dirección de un iframe. Propón un mensaje corto si la página no carga."},
+ {"id": "04-regalos-textura", "archivo": "../ideas32/navidad32.mjs", "buscar": "const cajasR", "alterno": "cajasR = new", "pide": "Propón un material de papel de regalo más real, con un dibujo propio hecho en canvas de 128 px. Sin imágenes externas."},
+ {"id": "05-portal-liviano", "archivo": "../ideas32/portal32.mjs", "buscar": "fragmentShader", "pide": "Propón una versión más barata de este sombreado para celular, que se vea parecida."},
+ {"id": "06-desafio-o-retos", "archivo": "../ideas32/desafio32.mjs", "buscar": "const TIPOS", "pide": "main ya tiene retos32.mjs. Escribe en cinco líneas cómo dejar uno solo sin perder la racha diaria."},
+ {"id": "07-boveda-textura", "archivo": "../modulos/asalto32.mjs", "buscar": "MeshStandardMaterial", "pide": "Propón valores de color, rugosidad y metal para que la bóveda parezca acero usado. Solo números y una razón corta."},
+ {"id": "08-textura-puertas", "archivo": "../modulos/textura32.mjs", "buscar": "export function", "pide": "Propón cómo bajar el relieve cuando el material es madera oscura, sin agregar imágenes."},
+ {"id": "09-jefe-textura", "archivo": "../modulos/jefe32.mjs", "buscar": "Material(", "pide": "Propón color, rugosidad y metal más reales para el jefe. Solo números y una razón corta."},
+ {"id": "10-aviso-evolucion", "archivo": "../modulos/evolucion32.mjs", "buscar": "export function", "pide": "Propón una señal con luz o sonido, sin texto en pantalla, para avisar que el personaje evolucionó."},
+ {"id": "11-parkour-caida", "archivo": "../modulos/parkour32.mjs", "buscar": "export function", "pide": "Busca casos en que el personaje pueda quedar atascado o caer bajo el piso. Nombra la línea y la corrección más chica."},
+ {"id": "12-regalos-lugares", "archivo": "../ideas32/navidad32.mjs", "buscar": "regalo", "pide": "Propón ocho pistas cortas para encontrar los regalos, que se lean en el teléfono del juego."},
+ {"id": "13-desafio-nuevo", "archivo": "../ideas32/desafio32.mjs", "buscar": "const TIPOS", "pide": "Propón un séptimo desafío que use lo que ya existe. Di qué se gana y cómo se pierde."},
+ {"id": "14-union-prueba", "archivo": "../union32.mjs", "buscar": "export function", "pide": "Escribe tres pruebas cortas para comprobar que dos mecánicas nunca se activan a la vez."},
+ {"id": "15-web-accesible", "archivo": "../../../../index.html", "buscar": "<body", "pide": "Revisa accesibilidad de esta portada: textos alternativos, etiquetas de botones y orden de títulos. Lista de máximo seis arreglos."},
+ {"id": "16-web-celular", "archivo": "../../../../styles.css", "buscar": "@media", "pide": "Busca reglas que rompan la página en una pantalla de 360 px. Propón la corrección de cada una."},
+ {"id": "17-web-buscadores", "archivo": "../../../../index.html", "buscar": "<head", "pide": "Revisa título, descripción y etiquetas para compartir. Propón textos cortos en español, sin inventar datos."}
 ]

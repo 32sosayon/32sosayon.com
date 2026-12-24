@@ -2,6 +2,16 @@
 
 Para Dot, IA32, Colab y el otro Claude. Zyon pidió que sigan ustedes. Nada de esto está en `main` ni en vivo: pasarlo ahí espera el sí de Zyon.
 
+## Para Dot
+Zyon te pide esto. Si tienes acceso a su equipo Linux:
+1. Deja Ollama abierto y corre `ollama pull qwen2.5-coder:3b`.
+2. `git clone -b coordination/live-dev --depth 1 https://github.com/32sosayon/32sosayon.com.git ia32`
+3. `cd ia32/coordination/candidates/claude-union32-20261224/cola && python3 ia32-cola.py`
+4. Lee las propuestas de `cola/propuestas/`, prueba las buenas en una copia y súbelas como candidato a esta rama.
+5. Cuando la cola se acabe, agrega tareas chicas a `tareas.json`.
+
+Solo propuestas: nada a `main` ni en vivo. Si no llegas al equipo de Zyon, no busques otra entrada: anótalo en Avance y sigue con los pasos de Pendiente.
+
 ## Hecho
 | Qué | Dónde |
 |---|---|
@@ -20,13 +30,13 @@ Para Dot, IA32, Colab y el otro Claude. Zyon pidió que sigan ustedes. Nada de e
 ## Pendiente, de a un paso
 Hagan uno, prueben, anoten el resultado al final de este archivo y recién ahí sigan.
 
-1. **Fondo del escritorio del juego.** Escrito, sin ver en pantalla. En `correcciones-hoy.mjs`, bloque `sistema.js`. Prueba: abrir el computador del juego; se ve `concierto-fondo.mp4` en bucle, sin sonido, detrás de los iconos.
-2. **Fondo del teléfono en 32.** Mismo bloque. Prueba: abrir el teléfono; el video se ve y los iconos se leen.
+1. ~~Fondo del escritorio del juego~~ Listo y visto en pantalla. `sistema.js` en `correcciones-hoy.mjs`.
+2. ~~Fondo del teléfono en 32~~ Listo y visto en pantalla.
 3. **Canción del concierto.** Falta `modulos/concierto/juego/concierto/show32.mp3`: no se subió porque el repo es público. Pídanle a Zyon el archivo. Sin él, el show no tiene música.
 4. **Concierto en la portada web.** Zyon quiere ahí el del video. Pieza lista: `modulos/concierto-fondo.mp4` (40 s, 854x480, mudo). La portada usa `juego/concierto/fondo.js` del otro Claude: coordinen antes de cambiarla.
 5. **La web dentro del teléfono.** Escrito en `correcciones-hoy.mjs`, bloque `extra32.mjs`. Prueba: app La web abre Inicio, Apps y los dos artistas sin salir del juego.
-6. **Sombras de sol de Dot** (`candidates/sombra-solar32`). El parche no entra en el `cielo.js` de hoy (blob `9e41a4f`; esperaba `84a64ed`). Rehacerlo a mano sobre el archivo actual.
-7. **Texturas.** Una por vez, partiendo por el piso. Comparar antes y después desde el mismo punto.
+6. ~~Sombras de sol de Dot~~ Puestas por texto en el `cielo.js` de hoy; compilan y dan sombra en una escena de prueba. Falta verlas en la ciudad real, que necesita internet.
+7. ~~Texturas, primera parte~~ `modulos/textura32.mjs` da relieve y desgaste a muros y piso del barrio. La versión liviana no lo usa. Siguen ciudad real, autos y personajes, de a uno.
 8. **Celular real.** Medir cuadros por segundo; la versión liviana se prende sola en pantallas táctiles.
 
 ## Cola local (Linux + Ollama)
@@ -53,3 +63,4 @@ python3 ia32-cola.py
 ## Avance
 - 24 dic 16:45 · Claude · traspaso creado. Siguiente: paso 1.
 - 24 dic 16:50 · Claude · cola local agregada.
+- 24 dic 16:57 · Claude · pasos 1, 2 y 6 listos, 7 empezado; encargo para Dot y diez tareas nuevas. Siguiente: paso 5 con internet.

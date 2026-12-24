@@ -6,7 +6,7 @@ No cambia el juego, no ejecuta lo que responde el modelo, no usa git y no public
   MODELO=qwen2.5-coder:3b python3 ia32-cola.py   elige el modelo"""
 import json, os, re, sys, time, fcntl, urllib.request
 from pathlib import Path
-AQUI = Path(__file__).resolve().parent; RAIZ = AQUI.parent; SALE = AQUI / 'propuestas'; SALE.mkdir(exist_ok=True)
+AQUI = Path(__file__).resolve().parent; RAIZ = AQUI.parents[3]; SALE = AQUI / 'propuestas'; SALE.mkdir(exist_ok=True)
 URL = 'http://127.0.0.1:11434'; LARGO = 6000
 def pide(ruta, datos=None, espera=1800):
     r = urllib.request.Request(URL + ruta, json.dumps(datos).encode() if datos else None, {'Content-Type': 'application/json'})
@@ -19,7 +19,7 @@ def modelo():
     return next((m for p in ('coder', 'qwen', 'deepseek') for m in n if p in m), n[0] if n else None) or sys.exit('No hay modelos. Instala uno: ollama pull qwen2.5-coder:3b')
 def trozo(t):
     f = (AQUI / t['archivo']).resolve()
-    if RAIZ not in f.parents: raise ValueError('archivo fuera de la carpeta del candidato')
+    if RAIZ not in f.parents: raise ValueError('archivo fuera del repositorio')
     s = f.read_text(encoding='utf-8'); i = next((k for k in (s.find(t.get(c) or '\0') for c in ('buscar', 'alterno')) if k >= 0), 0)
     return s[max(0, i - 800):i + LARGO - 800]
 def una(m):
