@@ -1,0 +1,56 @@
+{
+  "base_blob": "4c981a21199c73aea0f82cdb949e9da4ce1673d0",
+  "candidate_blob": "ff98dfd38e511b13448bad815230255d1b38211e",
+  "sha256": "ddc50a07a378a405e23f052e503e1aa5f91c02fa6603a08d94a6059ae4b89d08",
+  "replacements": [
+    [
+      "aria-label=\"Perrito · Guía Pulso\" aria-haspopup=\"dialog\" title=\"Abrir chat aquí\"",
+      "aria-label=\"Perrito · IA32 y guía\" aria-haspopup=\"dialog\" title=\"Abrir IA32 y guía\""
+    ],
+    [
+      "aria-label=\"Monito · IA Pulso\" aria-haspopup=\"dialog\" title=\"Abrir chat aquí\"",
+      "aria-label=\"Monito · Portada de 32sosayon\" aria-haspopup=\"dialog\" title=\"Abrir portada y guía\""
+    ],
+    [
+      "#pulso-monito-ligero32 button{cursor:pointer}",
+      "#pulso-monito-ligero32 button{cursor:pointer}\n#pulso-monito-ligero32 [data-p32-vista]{border:1px solid #8da9c85c;background:#263852;border-radius:12px;padding:8px;margin:0 0 10px}\n#pulso-monito-ligero32 [data-p32-vista][hidden]{display:none!important}\n#pulso-monito-ligero32 [data-p32-vista] img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-bottom:6px}\n#pulso-monito-ligero32 [data-p32-vista] .p32-accesos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n#pulso-monito-ligero32 a{color:#c8e5ff;text-underline-offset:.18em}"
+    ],
+    [
+      "text:\"Perrito ya responde aquí aunque Colab esté apagado. Colab se usa por separado para ejecutar una ronda de entrenamiento y pruebas; no es el servidor permanente de este chat.\",more:\"En el Acer, abre «Perrito · Taller Colab» desde el menú de Linux. El taller conserva el modelo activo si el candidato no supera las pruebas.\"",
+      "text:\"Este chat es una guía por reglas, no un modelo conectado. Colab está separado y no hay una conexión IA32 verificada desde este cuadro.\",more:\"En el juego, abre el teléfono con T o con el botón táctil y elige IA32. Allí puedes comprobar el modelo disponible.\""
+    ],
+    [
+      "function W(e){if(g===\"monito\"&&e.startsWith(\"razonar \"))",
+      "function W(e){let n=S(e);if(g===\"monito\"&&/\\b(?:portada|artista|videoclips?)\\b/.test(n))return{text:\"La portada original de 32sosayon está arriba. Puedes abrir la página completa cuando quieras.\",link:{title:\"Portada completa de 32sosayon\",href:\"/portada-32sosayon-ia.html\"}};if(g===\"monito\"&&/\\b(?:galeria|catalogo|aplicaciones)\\b/.test(n))return{text:\"Abre la galería de aplicaciones desde el botón de arriba o visita el catálogo.\",link:{title:\"Catálogo de aplicaciones\",href:\"/apps-32/\"}};if(g===\"perrito\"&&/\\b(?:ia32|ia 32|modelo|ollama|qwen|mistral|deepseek|gemini|colab|conectar|servidor|endpoint)\\b/.test(n))return{text:\"No hay un modelo IA32 conectado y verificado en este cuadro. Abre el juego, luego T (o Teléfono en táctil) y elige IA32 para conectar un modelo disponible.\",link:{title:\"Abrir juego para usar IA32\",href:\"/jugar/32sosayon/\"}};if(g===\"monito\"&&e.startsWith(\"razonar \"))"
+    ],
+    [
+      " <p>IA propia de Pulso. Responde localmente, sin descargar modelos.</p>",
+      " <p data-p32-estado>Guía por reglas de Pulso. Sin modelo conectado.</p>\n <section data-p32-vista data-p32-portada hidden aria-label=\"Portada del artista\"><img data-p32-foto data-src=\"/32sosayon-bahia-portada.webp\" width=\"1600\" height=\"900\" loading=\"lazy\" decoding=\"async\" alt=\"Portada de 32sosayon, Bahía Omega en un puerto nocturno\"><strong>32SOSAYON · Portada original</strong><div class=\"p32-accesos\"><a href=\"/portada-32sosayon-ia.html\">Portada completa</a><button type=\"button\" data-p32-galeria>Galería de aplicaciones</button><a href=\"/apps-32/\">Catálogo completo</a><a href=\"/jugar/32sosayon/\">Jugar</a></div></section>\n <section data-p32-vista data-p32-ia hidden aria-label=\"Acceso a IA32\"><strong>IA32 · acceso al sistema</strong><p>Modelo sin conexión verificada en este cuadro. Esta guía local no envía tus preguntas a un modelo.</p><div class=\"p32-accesos\"><a href=\"/jugar/32sosayon/\">Abrir juego para usar IA32</a></div><small>Dentro del juego: T (o Teléfono en táctil) → IA32. Comprueba allí el modelo disponible.</small></section>"
+    ],
+    [
+      "document.body.append(e);let a=e.querySelector(\".p32-mono-chat\")",
+      "document.body.append(e);e.querySelector(\"[data-p32-galeria]\").addEventListener(\"click\",()=>{let b=document.getElementById(\"pulso-lanzar32\");if(b&&typeof b.click===\"function\"){e.close();b.click()}});let a=e.querySelector(\".p32-mono-chat\")"
+    ],
+    [
+      "v.querySelector(\"h2\").textContent=e===\"monito\"?\"Monito · Ayuda de Pulso\":\"Perrito · Guía de aventuras\";let a=v.querySelector(\".p32-mono-chat\");",
+      "v.querySelector(\"h2\").textContent=e===\"monito\"?\"Monito · Portada de 32sosayon\":\"Perrito · IA32 y guía\";v.querySelector(\"[data-p32-estado]\").textContent=e===\"monito\"?\"Portada original y guía por reglas de Pulso. No es un modelo IA conectado.\":\"Guía por reglas de Pulso. IA32 no tiene una conexión verificada desde este cuadro.\";v.querySelector(\"[data-p32-portada]\").hidden=e!==\"monito\";v.querySelector(\"[data-p32-ia]\").hidden=e!==\"perrito\";if(e===\"monito\"){let f=v.querySelector(\"[data-p32-foto]\");if(!f.getAttribute(\"src\"))f.setAttribute(\"src\",f.dataset.src)}v.querySelector(\"[data-auto]\").checked=false;let a=v.querySelector(\".p32-mono-chat\");"
+    ],
+    [
+      "o.textContent=e===\"monito\"?\"Prueba «¿Cómo uso el giroscopio?» o «¿Por qué Juanita va lento?»\":\"Prueba «quiero manejar», «llévame al espacio» o «dame una misión».\",",
+      "o.textContent=e===\"monito\"?\"Prueba «portada», «galería» o «¿Cómo uso el giroscopio?»\":\"Prueba «IA32», «quiero manejar» o «dame una misión».\","
+    ],
+    [
+      "const tipos={perrito:'colab',monito:'pulso'};",
+      "const tipos={perrito:'ia32',monito:'pulso'};"
+    ],
+    [
+      "tipo==='colab'?'perrito':'monito'",
+      "tipo==='ia32'?'perrito':'monito'"
+    ],
+    [
+      "location.hash==='#chat-perrito'?'colab':location.hash==='#chat-monito'?'pulso':null",
+      "location.hash==='#chat-perrito'?'ia32':location.hash==='#chat-monito'?'pulso':null"
+    ]
+  ],
+  "tests": "13 scripts: 2 modified; 11 identical. Agent syntax, DOM mock, navigation voluntary, image only on open, speaker off, IA32 honest unavailable. Real routes local only, no browser or model test, no deployment."
+}
