@@ -1,0 +1,17 @@
+{
+  "base_bundle_sha256": "80461819fd7fed55a17c215afe8175e0bd77d334862388b6e55d1f26227715ca",
+  "candidate_bundle_sha256": "40a7bcea5e505987c0337cc53bbbab4b7326037429fcef4a5b8925094dda5ef6",
+  "candidate_git_blob": "c00cd32b5047643b85011dd0802a9c2dea93b499",
+  "bytes": 1800186,
+  "gzip_bytes": 465304,
+  "modules": 35,
+  "changed_modules": [
+    "cielo.js"
+  ],
+  "cielo_patch": "coordination/candidates/sombra-solar32/handoff.json",
+  "cielo_candidate_blob": "33923791d0789867761d3b24d4bcf8d2310203b0",
+  "previous_build": "coordination/candidates/motor32-integrado-afbd0b9/handoff-reflejo-clasico.json",
+  "build_recipe": "Copiar el source del bundle anterior, aplicar sombra-solar32 únicamente en cielo.js, ejecutar el builder fijado, conservar HTML y worker por artista, actualizar input-shas.json; comprobar hash del bundle.",
+  "verification": "35 factories comparadas: 34 byte-idénticas; HTML 3 preservado, sintaxis 3 PASS, cuatro consumidores LUZ comparten uSh mutable, shader extraído EGL/GLES3 compile/link PASS error0, postprocesado anterior idéntico. Raíz reconstruyó 3 bundles con hash exacto.",
+  "limitations": "Candidato; no publicado, prueba ciudad en navegador real y PS4 física pendiente."
+}
