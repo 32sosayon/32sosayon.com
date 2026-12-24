@@ -51,10 +51,13 @@ export function crearSistema(api) {
     const nota=texto('Elige una herramienta o escribe qué quieres crear.')
     const campo=el('input',{placeholder:'Ej. grabar voz',maxLength:100})
     const zona=el('div')
-    function limpiar(){
+    function detenerCaptura(){
       clearTimeout(fin)
       if(rec?.state==='recording')rec.stop()
       rec=null;media?.getTracks().forEach(t=>t.stop());media=null
+    }
+    function limpiar(){
+      detenerCaptura()
       if(url)URL.revokeObjectURL(url);url=null
       ctx?.close().catch(()=>{});ctx=null
     }
@@ -120,7 +123,7 @@ export function crearSistema(api) {
           }
           r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
           fin=setTimeout(()=>{if(r.state==='recording')r.stop()},30000)
-        }catch{if(v===version){limpiar();inicio.disabled=false;nota.textContent='Revisa permisos y compatibilidad de grabación.'}}
+        }catch{if(v===version){detenerCaptura();inicio.disabled=false;nota.textContent='Revisa permisos y compatibilidad de grabación.'}}
       })
       const stop=boton('Detener',()=>{if(rec?.state==='recording')rec.stop()}),salida=el('div')
       stop.disabled=true;zona.append(inicio,stop,salida)
