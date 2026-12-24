@@ -1,0 +1,12 @@
+{
+  "schema": "motor32.navidad32.v1",
+  "agent": "claude",
+  "base": { "32sosayon.com": "aa9b5f5", "27gunssosa": "2826982", "lafnn509": "5f7100c" },
+  "agrega": ["juego/navidad32.mjs"],
+  "modifica": { "juego/juego.js": 3, "juego/sistema.js": 1 },
+  "sha256": { "navidad32.mjs": "0cd544b802b18fa3be2c4323d8d687dc9aae5ebd7aa18fa7d1212636c5f296e3", "aplicar.mjs": "256ee9980b7a06b8571f13889855b5145720eb36555a00a7230693fd8329d9f1" },
+  "temporada": "1 dic a 7 ene",
+  "enMain": false,
+  "enVivo": false,
+  "qa": { "ediciones": 3, "regalos": "8 de 8", "erroresJs": 0, "celularReal": false, "gpuReal": false }
+}
