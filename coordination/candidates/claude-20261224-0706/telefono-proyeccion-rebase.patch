@@ -1,0 +1,151 @@
+--- a/juego/juego.js
++++ b/juego/juego.js
+@@ -7,7 +7,8 @@
+ import { crearCine, entrar as entrarCine } from './cine32.mjs'
+ import { crearMascota } from './mascota32.mjs'
+ import {rolTouch32,marcarTouch32,permiteTap32} from './touch32.mjs';
+-import {crearTelefonoMano32} from './telefono-mano32.mjs';
++import {crearTelefonoMano32,encuadraPantalla32} from './telefono-mano32.mjs';
++import {tallaPantalla32} from './telefono-proyeccion32.mjs';
+ import {crearHogar32} from './hogar32.mjs';
+ import {anclas32,fichas32,marcador32,visita32} from './portadas32.mjs';
+ import * as T from 'three'
+@@ -216,7 +217,7 @@
+   matE.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(camE.projectionMatrix).multiply(camE.matrixWorldInverse)
+   suelos.visible = false; const oc_ = []; S.traverse(o => { if (o.userData.sombra && o.visible) { o.visible = false; oc_.push(o) } }); R.clippingPlanes = [clipP]; R.setRenderTarget(espejo); R.clear(); R.render(S, camE); R.clippingPlanes = []; suelos.visible = true; oc_.forEach(o => o.visible = true) }
+ const TIN = V3(...(CFG.tin || [.80, 1.04, 1.0])), BL = V3(1, 1, 1), TINR = V3(...(CFG.tinReal || [1, 1, 1]))
+-function dibuja() { if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { cam.translateZ((TR.tam - 1) * 2.9); cam.translateY((TR.tam - 1) * 1.3); cam.position.y = Math.max((SUP ? mundos.altura(cam.position.x, cam.position.z) : 0) + .5, cam.position.y); cam.updateMatrixWorld() } const e = enEsp; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = CFG.real ? .4 : 1; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .7 } mF.uniforms.rk.value = 0; if (CFG.real && REAL && !e && cielo && rt.depthTexture) { try { mF.uniforms.rk.value = rayos32.paso(pase, rt.texture, rt.depthTexture, cam, cielo.u.uL.value, cielo.u.uSo.value) } catch { mF.uniforms.rk.value = 0 } } let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; seleccionarLente32(mF.uniforms.vj.value);pase(mF, null) }
++function dibuja() { const restauraTelefono32=encuadreTelefonoJuego32();try{ if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { cam.translateZ((TR.tam - 1) * 2.9); cam.translateY((TR.tam - 1) * 1.3); cam.position.y = Math.max((SUP ? mundos.altura(cam.position.x, cam.position.z) : 0) + .5, cam.position.y); cam.updateMatrixWorld() } const e = enEsp; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = CFG.real ? .4 : 1; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .7 } mF.uniforms.rk.value = 0; if (CFG.real && REAL && !e && cielo && rt.depthTexture) { try { mF.uniforms.rk.value = rayos32.paso(pase, rt.texture, rt.depthTexture, cam, cielo.u.uL.value, cielo.u.uSo.value) } catch { mF.uniforms.rk.value = 0 } } let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; seleccionarLente32(mF.uniforms.vj.value);pase(mF, null) }finally{restauraTelefono32?.()}}
+ 
+ // lluvia: cada gota cae en el mundo alrededor de la camara; bajo techo no llueve
+ const uL = { t: uL_.t, c: { value: V3() } }
+@@ -487,7 +488,20 @@
+  const q=String(carreraTouch32);if(botonCarrera32.getAttribute('aria-pressed')!==q){botonCarrera32.setAttribute('aria-pressed',q);botonCarrera32.textContent=carreraTouch32?'Corriendo':'Correr'}
+ }
+ 
++function puedeManoTelefono32(){return !!(cargado&&!cargaMapa32&&!bajando&&!enEsp&&!sube&&!SUP&&modo==='juego'&&J.tel>=.85&&sis?.manoDisponible32?.()&&telefonoMano32?.visible&&J.obj.visible&&!J.enAuto&&!J.sec&&!J.silla&&J.alt<=.18&&!TR.fov&&TR.tam===1)}
++function caminoTelefono32(origen,ojo,centro){
++ const p=V3(),tramo=(a,b,r)=>{const d=a.distanceTo(b);if(!Number.isFinite(d)||d>4)return false;const n=Math.max(1,Math.ceil(d/.08));for(let i=0;i<=n;i++){p.copy(a).lerp(b,i/n);const x=p.x,y=p.y,z=p.z;choca(p,r,true);if(Math.hypot(p.x-x,p.y-y,p.z-z)>.002)return false}return true};
++ return tramo(origen,ojo,.14)&&tramo(ojo,centro,.06)
++}
++function encuadreTelefonoJuego32(){
++ if(!puedeManoTelefono32()){sis?.limpiaMano32?.();return null}
++ let r,t,e;try{r=cv.getBoundingClientRect();t=tallaPantalla32(r);if(t)e=encuadraPantalla32(T,cam,r,t,telefonoMano32.superficie?.(),caminoTelefono32)}catch(e){sis.limpiaMano32();return null}
++ if(!e){sis.limpiaMano32();return null}
++ try{if(sis.proyectarMano32(e.puntos,t,r))return e.restaurar}catch(e){}
++ e.restaurar();sis.limpiaMano32();return null
++}
+ function actualizaTelefono32(){
++ if(!puedeManoTelefono32())sis?.limpiaMano32?.();
+  actualizaMov32(); const visible=!!(cargado&&sis&&tactil()&&!enEsp&&!cargaMapa32&&!bajando&&modo==='juego'&&(!sis.abierto||sis.telefonoAbierto));if(botonTelefono32.hidden===visible)botonTelefono32.hidden=!visible;
+  const abierto=!!sis?.abierto,et=abierto?'Cerrar teléfono':'Abrir teléfono';
+  if(botonTelefono32.getAttribute('aria-label')!==et){botonTelefono32.textContent=abierto?'Cerrar':'Teléfono';botonTelefono32.setAttribute('aria-label',et);botonTelefono32.setAttribute('aria-pressed',String(abierto))}
+--- a/juego/sistema.js
++++ b/juego/sistema.js
+@@ -1,3 +1,4 @@
++import {matrizPantalla32} from './telefono-proyeccion32.mjs'
+ import { extras as extras32 } from './extra32.mjs'
+ import { CATALOGO as AUTOS32, tengo } from './autos32.mjs'
+ import {tarjetasRed32} from './redes-telefono32.mjs'
+@@ -31,6 +32,7 @@
+   #pcx{position:fixed;inset:0;z-index:19;background:#030406;display:grid;place-items:center;font:14px/1.4 system-ui,sans-serif;color:#eef0f4}#pcx .mon{position:relative;width:min(1500px,100vw);height:min(860px,100vh);overflow:hidden;background:radial-gradient(circle at 70% 20%,#5a2a6b,#131a3a 55%,#070a16)}#pcx .esc{position:absolute;inset:0 0 50px;padding:18px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,92px);grid-auto-columns:92px;gap:8px;align-content:start}
+   #pcx .tar{position:absolute;left:0;right:0;bottom:0;height:50px;background:#0b0e18e8;display:flex;align-items:center;gap:8px;padding:0 12px}#pcx .tar button{font:600 13px system-ui;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:#ffffff14;color:#fff;cursor:pointer}#pcx .ven{position:absolute;width:min(560px,94vw);height:min(500px,74vh);background:#0f1115;border:1px solid #333845;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 20px 60px #000a;overflow:hidden}#pcx .ven.g{width:min(1100px,96vw);height:min(700px,84vh)}#pcx .tit{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;background:#1a1e28;cursor:move;touch-action:none;font-weight:650}#pcx .tit button{all:unset;cursor:pointer;width:40px;height:34px;text-align:center;font-size:18px}#pcx .ven .cue{padding-top:12px}#pcx iframe{border:0;width:100%;height:100%;background:#fff}
+   #tel[data-vista=compacta]{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:min(220px,48vw);height:min(430px,55vh);padding:5px;border-radius:22px;box-shadow:0 0 0 1px #3a3d44,0 8px 22px #0007;font-size:14px}#tel[data-vista=compacta] .pant{border-radius:17px}#tel[data-vista=compacta] .isla{display:none}#tel[data-vista=compacta] .bar{padding:2px 5px;align-items:center;gap:4px}#tel .vista32{min-width:44px;min-height:44px;font:600 18px system-ui;color:#fff;background:#182236a8;border:1px solid #8e99ac99;border-radius:10px;cursor:pointer}#tel[data-vista=compacta] .rej{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 3px;padding:6px 4px;overscroll-behavior:contain;touch-action:pan-y}#tel[data-vista=compacta] .ico{font-size:11px;min-width:0;overflow-wrap:anywhere}#tel[data-vista=compacta] .ico i{width:44px;height:44px;border-radius:11px}#tel[data-vista=compacta] .ico svg{width:25px;height:25px}#tel[data-vista=compacta] .cab{font-size:14px;padding:3px;gap:3px;overflow-wrap:anywhere}#tel[data-vista=compacta] .cue{padding:3px 6px 10px;gap:6px;overflow-wrap:anywhere;overscroll-behavior:contain;touch-action:pan-y}#tel[data-vista=compacta] .cue button,#tel[data-vista=compacta] .cab button,#tel[data-vista=compacta] .cue .b{font-size:13px;padding:6px;min-width:44px}#tel .cab button,#tel .cas{min-height:44px;min-width:44px}#tel[data-vista=compacta] .cas{min-height:44px}#tel[data-vista=compacta] .cas:before{width:65px}#tel[data-vista=compacta] .gr{font-size:26px}@media(max-height:500px){#tel[data-vista=compacta]{height:min(330px,calc(100vh - 16px))}}
++  #tel[data-vista][data-mano32]:not([hidden]){left:0;top:0;right:auto;bottom:auto;width:var(--manoW32);height:var(--manoH32);padding:0;border-radius:0;box-shadow:none;background:transparent;transform-origin:0 0;transition:none;pointer-events:auto}#tel[data-vista][data-mano32] .pant{border-radius:8px}#tel[data-vista][data-mano32] .cas{touch-action:manipulation}
+   @media(prefers-reduced-motion:reduce){#tel{transition:none}}` + (TE.css || '') }))
+   const SVG = { youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', clip: '<path d="M3 8h18v12H3zM3 8l3-4h3L6 8m6 0 3-4h3l-3 4"/>', coleccion: '<path d="M3 16v-3l3-6h12l3 6v3H3zM5 13h14M7 16v3M17 16v3"/>', mods: '<path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"/>', realismo: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', cohete: '<path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 13l-3 4 3-.5M16 13l3 4-3-.5M10.500 18l1.500 3 1.500-3"/><circle cx="12" cy="9.500" r="1.500"/>', trucos: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', armas: '<path d="M3 8h15v4h-7l-1 3H8l-2 4H3l2-6H3z"/>', autos: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', mar: '<path d="M3 9c3-3 5 2 8-1s5 2 10-1M3 14c3-3 5 2 8-1s5 2 10-1M3 19c3-3 5 2 8-1s5 2 10-1"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
+   const texto = (t, c = '') => el('p', { className: c, textContent: t }), boton = (t, f, p) => { const b = el('button', { type: 'button', textContent: t, onclick: f }); if (p != null) b.setAttribute('aria-pressed', p); return b }
+@@ -159,7 +161,13 @@
+   const extra = sumarApps(APPS, SVG, { api, el, texto, boton, cerrar: () => A.cerrar() }), orden = ['ia32', 'navega', 'garaje', 'salto32', 'online32', 'clima', 'muro', 'eventos', 'mapa', 'radio', 'youtube', 'tele', 'camara', 'cohete', 'clip', 'coleccion', 'mods', 'realismo', 'trucos', 'tienda'], resto = { ...APPS }; for (const k in APPS) delete APPS[k]; for (const k of orden) if (resto[k]) APPS[k] = resto[k]; for (const k in resto) if (!orden.includes(k)) APPS[k] = resto[k]
+   if (!api.hogar) delete APPS.hogar32; if (!api.salud32) delete APPS.bienestar32; if (!api.cosmetica32) delete APPS.aspecto32
+   const icono = (k, f) => el('button', { className: 'ico', type: 'button', onclick: f }, Object.assign(el('i', { st: 'background:' + APPS[k].c }), { innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>` }), APPS[k].n)
+-  const tel = el('section', { id: 'tel', hidden: true, 'aria-label': 'Teléfono' }), hora = el('span'), cont = el('div', { st: 'flex:1;min-height:0;display:flex;flex-direction:column' }); tel.append(el('div', { className: 'pant' }, el('div', { className: 'isla' }), el('div', { className: 'bar' }, hora, el('span', { textContent: '5G' })), cont, el('button', { className: 'cas', type: 'button', 'aria-label': 'Inicio', onclick: () => act ? inicio() : A.cerrar() }))); D.body.append(tel); const ex32=extras32({APPS,SVG,api,el,texto,boton,cerrar:()=>A.cerrar(),zona:SO==='27 OS'?'27':SO==='509 OS'?'509':'32',tel}); tel.addEventListener('abre32',e=>app(e.detail)); const vista32=el('button',{className:'vista32',type:'button'}); function cambiarVista32(amplia){tel.dataset.vista=amplia?'ampliada':'compacta';vista32.textContent=amplia?'↙':'⤢';vista32.setAttribute('aria-label',amplia?'Vista compacta':'Ampliar teléfono');vista32.title=vista32.getAttribute('aria-label');vista32.setAttribute('aria-pressed',String(amplia))} vista32.onclick=()=>cambiarVista32(tel.dataset.vista!=='ampliada');tel.querySelector('.bar').append(vista32);cambiarVista32(false); let act = null, pc = null
++  const tel = el('section', { id: 'tel', hidden: true, 'aria-label': 'Teléfono' }), hora = el('span'), cont = el('div', { st: 'flex:1;min-height:0;display:flex;flex-direction:column' }); tel.append(el('div', { className: 'pant' }, el('div', { className: 'isla' }), el('div', { className: 'bar' }, hora, el('span', { textContent: '5G' })), cont, el('button', { className: 'cas', type: 'button', 'aria-label': 'Inicio', onclick: () => act ? inicio() : A.cerrar() }))); D.body.append(tel);
++  let matrizMano32='';
++  const limpiaMano32=()=>{if(!tel.hasAttribute('data-mano32'))return;delete tel.dataset.mano32;tel.style.removeProperty('--manoW32');tel.style.removeProperty('--manoH32');tel.style.removeProperty('transform');matrizMano32=''};
++  const manoDisponible32=()=>!tel.hidden&&tel.dataset.vista==='compacta'&&typeof CSS!=='undefined'&&!!CSS.supports?.('transform','matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)');
++  const proyectarMano32=(p,t,r)=>{if(!manoDisponible32()){limpiaMano32();return false}const m=matrizPantalla32(p,t,r);if(!m){limpiaMano32();return false}const css='matrix3d('+m.map(v=>Number(v.toFixed(8))).join(',')+')';if(tel.dataset.mano32!=='1'){tel.dataset.mano32='1';tel.style.setProperty('--manoW32',t.w+'px');tel.style.setProperty('--manoH32',t.h+'px')}else if(tel.style.getPropertyValue('--manoW32')!==t.w+'px'||tel.style.getPropertyValue('--manoH32')!==t.h+'px'){tel.style.setProperty('--manoW32',t.w+'px');tel.style.setProperty('--manoH32',t.h+'px')}if(css!==matrizMano32){tel.style.transform=css;matrizMano32=css}return true};
++  
++ const ex32=extras32({APPS,SVG,api,el,texto,boton,cerrar:()=>A.cerrar(),zona:SO==='27 OS'?'27':SO==='509 OS'?'509':'32',tel}); tel.addEventListener('abre32',e=>app(e.detail)); const vista32=el('button',{className:'vista32',type:'button'}); function cambiarVista32(amplia){limpiaMano32();tel.dataset.vista=amplia?'ampliada':'compacta';vista32.textContent=amplia?'↙':'⤢';vista32.setAttribute('aria-label',amplia?'Vista compacta':'Ampliar teléfono');vista32.title=vista32.getAttribute('aria-label');vista32.setAttribute('aria-pressed',String(amplia))} vista32.onclick=()=>cambiarVista32(tel.dataset.vista!=='ampliada');tel.querySelector('.bar').append(vista32);cambiarVista32(false); let act = null, pc = null
+   const inicio = () => { if(act==='biblioteca')cerrarBib(); act = null; const g = el('div', { className: 'rej' }); let u32 = {}; try { u32 = JSON.parse(localStorage.getItem('usoapps32') || '{}') } catch { }
+     // lo que cada persona más abre queda primero; la cuenta no sale de su equipo
+     for (const k of Object.keys(APPS).sort((a, b) => (u32[b] || 0) - (u32[a] || 0))) if (!APPS[k].pc) g.append(icono(k, () => { u32[k] = (u32[k] || 0) + 1; try { localStorage.setItem('usoapps32', JSON.stringify(u32)) } catch { } app(k) })); const pie = extra.pie('telefono'); g.style.flex = 1; g.style.alignContent = 'start'; cont.replaceChildren(...[ex32.logo(), g, pie].filter(Boolean)) }
+@@ -168,5 +176,5 @@
+   const reloj = () => { const t = api.horaTxt(); hora.textContent = t; const r = D.getElementById('pch'); if (r) r.textContent = t }; setInterval(reloj, 5000)
+   function abrirPC() { if (pc) return; A.cerrar(); let z = 5, n = 0; const mon = el('div', { className: 'mon' }), ven = k => { if (APPS[k].d) return APPS[k].f(); const q = el('div', { className: 'cue' }), x = 330 + n % 5 * 34, y = 24 + n++ % 5 * 28, v = el('div', { className: 'ven' + (APPS[k].g ? ' g' : ''), st: `left:min(${x}px,max(0px,100vw - 600px));top:${y}px;z-index:${++z}` }), t = el('div', { className: 'tit' }, APPS[k].n, el('button', { type: 'button', textContent: '×', 'aria-label': 'Cerrar ventana', onclick: () => v.remove() })); v.onpointerdown = () => v.style.zIndex = ++z; t.onpointerdown = e => { if (e.target.tagName === 'BUTTON') return; const ox = e.clientX - v.offsetLeft, oy = e.clientY - v.offsetTop; t.setPointerCapture(e.pointerId); t.onpointermove = m => { v.style.left = Math.max(-200, m.clientX - ox) + 'px'; v.style.top = Math.max(0, m.clientY - oy) + 'px' } }; t.onpointerup = () => t.onpointermove = null; v.append(t, q); mon.append(v); llenar(k, q) }
+     const es = el('div', { className: 'esc' }); for (const k in APPS) if (!APPS[k].d&&!APPS[k].interna) es.append(icono(k, () => ven(k))); mon.append(es, el('div', { className: 'tar' }, el('b', { textContent: SO }), el('span', { id: 'pch', st: 'margin-left:auto' }), el('button', { type: 'button', textContent: 'Levantarse', onclick: () => A.cerrar() }))); { const b = extra.pie('pc'); if (b) { b.style.cssText += ';position:absolute;right:16px;bottom:62px;max-width:280px;margin:0;border-radius:8px'; mon.append(b) } } pc = el('section', { id: 'pcx', 'aria-label': 'Computador' }, mon); D.body.append(pc); D.exitPointerLock?.(); reloj(); api.pausa(true) }
+-  const A = { get abierto() { return !tel.hidden || !!pc }, get telefonoAbierto() { return !tel.hidden }, telefono(k) { if (pc) return; D.exitPointerLock?.(); cambiarVista32(false); tel.hidden = false; reloj(); k ? app(k) : inicio(); api.pausa(true) }, cerrar() { const h = A.abierto; tel.hidden = true; if(act==='biblioteca')inicio(); pc?.remove(); pc = null; cerrarBib(); if (h) { D.activeElement?.blur?.(); api.pausa(false) } }, alternar() { A.abierto ? A.cerrar() : A.telefono() }, pc: abrirPC }
++  const A = { manoDisponible32,limpiaMano32,proyectarMano32, get abierto() { return !tel.hidden || !!pc }, get telefonoAbierto() { return !tel.hidden }, telefono(k) { if (pc) return; D.exitPointerLock?.(); cambiarVista32(false); tel.hidden = false; reloj(); k ? app(k) : inicio(); api.pausa(true) }, cerrar() { const h = A.abierto; limpiaMano32();tel.hidden = true; if(act==='biblioteca')inicio(); pc?.remove(); pc = null; cerrarBib(); if (h) { D.activeElement?.blur?.(); api.pausa(false) } }, alternar() { A.abierto ? A.cerrar() : A.telefono() }, pc: abrirPC }
+   return A }
+--- a/juego/telefono-mano32.mjs
++++ b/juego/telefono-mano32.mjs
+@@ -6,7 +6,15 @@
+  const cuerpo=new T.Mesh(new T.BoxGeometry(.068,.135,.011),new T.MeshStandardMaterial({color:0x151b21,roughness:.55,metalness:.25}));
+  const pantalla=new T.Mesh(new T.PlaneGeometry(.059,.117),new T.MeshBasicMaterial({color:0x334e60}));pantalla.position.z=.006;g.add(cuerpo,pantalla);
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),d=new T.Vector3(),up=new T.Vector3(),side=new T.Vector3(),normal=new T.Vector3(),centro=new T.Vector3(),m4=new T.Matrix4(),q=new T.Quaternion(),jq=new T.Quaternion();
+- return {get visible(){return g.visible},actualizar(activo){
++ const ray=typeof T.Raycaster==='function'?new T.Raycaster():null,impactos=[];
++ return {get visible(){return g.visible},superficie(){
++  if(!g.visible||!J.obj.visible||!ray)return null;
++  pantalla.updateWorldMatrix(true,false);
++  const puntos=[[-.059/2,.117/2],[.059/2,.117/2],[.059/2,-.117/2],[-.059/2,-.117/2]].map(([x,y])=>pantalla.localToWorld(new T.Vector3(x,y,0)));
++  return {puntos,ocluida(ojo,dir,dist){ray.set(ojo,dir);ray.near=.01;ray.far=dist-.005;impactos.length=0;ray.intersectObject(J.obj,true,impactos);
++   return impactos.some(hit=>{for(let o=hit.object;o;o=o.parent){if(!o.visible)return false;if(o===g)return false;if(o===J.obj)break}return true})
++  }}
++ },actualizar(activo){
+   if(!activo){g.visible=false;return false}
+   h.getWorldPosition(a);m.getWorldPosition(b);i.getWorldPosition(c);p.getWorldPosition(d);
+   up.copy(b).sub(a);const l=up.length();side.copy(c).sub(d);if(l<1e-4||side.lengthSq()<1e-8){g.visible=false;return false}
+@@ -15,3 +23,23 @@
+   m4.makeBasis(side,up,normal);q.setFromRotationMatrix(m4);J.obj.getWorldQuaternion(jq).invert();g.quaternion.copy(jq.multiply(q));g.position.copy(J.obj.worldToLocal(centro));g.visible=true;return true
+  }};
+ }
++
++// Encuadre temporal: se devuelve restauración de cámara; no toca cp/cm/mira.
++export function encuadraPantalla32(T,cam,r,t,s,libre){
++ if(!s||!r||!t||!Array.isArray(s.puntos)||s.puntos.length!==4||!cam||!cam.projectionMatrix)return null;
++ const [a,b,c,d]=s.puntos,der=b.clone().sub(a),up=a.clone().sub(d),ancho=der.length(),alto=up.length();
++ if(![ancho,alto,r.height,t.h,t.escala,cam.near].every(Number.isFinite)||ancho<.01||alto<.01)return null;
++ der.normalize();up.normalize();if(Math.abs(der.dot(up))>.03)return null;
++ const normal=new T.Vector3().crossVectors(der,up).normalize(),centro=a.clone().add(b).add(c).add(d).multiplyScalar(.25);
++ const distancia=cam.projectionMatrix.elements[5]*r.height*alto/(2*t.h*t.escala);
++ if(!Number.isFinite(distancia)||distancia<cam.near+.035||distancia>.7)return null;
++ const ojo=centro.clone().addScaledVector(normal,distancia);
++ try{if(!libre||!libre(cam.position,ojo,centro)||typeof s.ocluida!=='function'||s.ocluida(ojo,normal.clone().negate(),distancia))return null}catch(e){return null}
++ const pos=cam.position.clone(),q=cam.quaternion.clone(),u=cam.up.clone(),restaurar=()=>{cam.position.copy(pos);cam.quaternion.copy(q);cam.up.copy(u);cam.updateMatrixWorld(true)};
++ try{
++  cam.position.copy(ojo);cam.up.copy(up);cam.lookAt(centro);cam.updateMatrixWorld(true);
++  const puntos=s.puntos.map(v=>v.clone().project(cam));
++  if(puntos.some(p=>![p.x,p.y,p.z].every(Number.isFinite)||p.z<=-1||p.z>=1)){restaurar();return null}
++  return {puntos:puntos.map(p=>({x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2})),restaurar}
++ }catch(e){restaurar();return null}
++}
+--- /dev/null
++++ b/juego/telefono-proyeccion32.mjs
+@@ -0,0 +1,26 @@
++// Homografía de UI: DOM nativo proyectado sobre el plano del prop. No rasteriza apps ni sintetiza eventos.
++const RATIO=.059/.117;
++export function tallaPantalla32(r){
++ if(!r||![r.left,r.top,r.width,r.height].every(Number.isFinite)||r.width<180||r.height<330)return null;
++ const w=Math.floor(Math.min(220,(r.width-24)/1.04,(r.height-24)*RATIO/1.04));
++ if(w<150)return null;return {w,h:Math.round(w/RATIO),escala:1.03}
++}
++const cruz=(a,b,c)=>(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);
++export function proyectarPixel32(m,u,v){const q=m[3]*u+m[7]*v+m[15];if(!Number.isFinite(q)||q<.15)return null;return {x:(m[0]*u+m[4]*v+m[12])/q,y:(m[1]*u+m[5]*v+m[13])/q}}
++export function pixelPantalla32(m,x,y,w,h){const a=m[0]-x*m[3],b=m[4]-x*m[7],c=x*m[15]-m[12],d=m[1]-y*m[3],e=m[5]-y*m[7],f=y*m[15]-m[13],den=a*e-b*d;if(!Number.isFinite(den)||Math.abs(den)<1e-6)return null;const u=(c*e-b*f)/den,v=(a*f-c*d)/den;return [u,v].every(Number.isFinite)&&u>=-.001&&v>=-.001&&u<=w+.001&&v<=h+.001?{u,v}:null}
++export function matrizPantalla32(p,t,r){
++ if(!Array.isArray(p)||p.length!==4||!t||!r||![t.w,t.h,r.left,r.top,r.width,r.height].every(Number.isFinite)||t.w<150||t.h<295||p.some(q=>!q||![q.x,q.y].every(Number.isFinite)||q.x<r.left+2||q.y<r.top+2||q.x>r.left+r.width-2||q.y>r.top+r.height-2))return null;
++ if(p.some((a,i)=>cruz(a,p[(i+1)%4],p[(i+2)%4])<1))return null;
++ const [a,b,c,d]=p,dx1=b.x-c.x,dx2=d.x-c.x,dx3=a.x-b.x+c.x-d.x,dy1=b.y-c.y,dy2=d.y-c.y,dy3=a.y-b.y+c.y-d.y,den=dx1*dy2-dx2*dy1;
++ let g=0,h=0;if(Math.abs(dx3)+Math.abs(dy3)>1e-6){if(Math.abs(den)<1e-6)return null;g=(dx3*dy2-dx2*dy3)/den;h=(dx1*dy3-dx3*dy1)/den}
++ if([1,1+g,1+h,1+g+h].some(q=>!Number.isFinite(q)||q<.2||q>5))return null;
++ const m=[(b.x-a.x+g*b.x)/t.w,(b.y-a.y+g*b.y)/t.w,0,g/t.w,(d.x-a.x+h*d.x)/t.h,(d.y-a.y+h*d.y)/t.h,0,h/t.h,0,0,1,0,a.x,a.y,0,1];
++ // Escala métrica mínima (sesgo o perspectiva excesivos -> overlay accesible).
++ for(const [u,v] of [[0,0],[t.w,0],[t.w,t.h],[0,t.h],[t.w/2,t.h/2]]){
++  const q=m[3]*u+m[7]*v+1,o=proyectarPixel32(m,u,v);if(!o)return null;
++  const A=(m[0]-o.x*m[3])/q,B=(m[4]-o.x*m[7])/q,C=(m[1]-o.y*m[3])/q,D=(m[5]-o.y*m[7])/q;
++  const suma=A*A+B*B+C*C+D*D,det=A*D-B*C,smin=Math.sqrt(Math.max(0,(suma-Math.sqrt(Math.max(0,suma*suma-4*det*det)))/2));
++  if(!Number.isFinite(smin)||smin<1.001)return null
++ }
++ return m;
++}
