@@ -19,7 +19,7 @@ function emblema (marca) {
 function lona (marca, e) {
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d')
   x.fillStyle = marca.tela; x.fillRect(0, 0, 512, 512)
-  for (const [a, b] of [[128, 128], [384, 384]]) x.drawImage(e, a - 105, b - 105, 210, 210)
+  for (const [a, b] of [[128, 128], [384, 384]]) x.drawImage(e, a - 132, b - 132, 264, 264)
   x.fillStyle = marca.tinta; for (const [a, b] of [[384, 128], [128, 384]]) { x.save(); x.translate(a, b); x.rotate(Math.PI / 4); x.fillRect(-22, -5, 44, 10); x.fillRect(-5, -22, 10, 44); x.restore() }
   return c
 }
@@ -41,11 +41,11 @@ export async function vestir (T, o, i) {
       const antes = m.material.onBeforeCompile, mat = m.material
       mat.color.set(0xffffff); mat.map = null; mat.roughness = .78
       // tres planos sobre la pose de reposo: el dibujo queda pegado a la tela aunque el cuerpo se mueva
-      m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, alto = bb.max.y - bb.min.y, k = (n === 'Poleron' ? 6 : 3) / Math.max(alto, 1e-6)
+      m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, alto = bb.max.y - bb.min.y, k = (n === 'Poleron' ? 7 : 3.6) / Math.max(alto, 1e-6)
       mat.onBeforeCompile = (s, r) => {
         antes.call(mat, s, r); Object.assign(s.uniforms, { uLona: { value: tL }, uK: { value: k } })
         s.vertexShader = 'varying vec3 vQ,vQn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position;vQn=normal;')
-        s.fragmentShader = 'varying vec3 vQ,vQn;uniform sampler2D uLona;uniform float uK;\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec3 w3=pow(abs(normalize(vQn)),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 q3=vQ*uK;diffuseColor.rgb*=texture2D(uLona,q3.zy).rgb*w3.x+texture2D(uLona,q3.xz).rgb*w3.y+texture2D(uLona,q3.xy).rgb*w3.z;')
+        s.fragmentShader = 'varying vec3 vQ,vQn;uniform sampler2D uLona;uniform float uK;\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec3 w3=pow(abs(normalize(vQn)),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 q3=vQ*uK;diffuseColor.rgb*=texture2D(uLona,vec2(vQn.x<0.?q3.z:-q3.z,q3.y)).rgb*w3.x+texture2D(uLona,q3.xz).rgb*w3.y+texture2D(uLona,vec2(vQn.z<0.?-q3.x:q3.x,q3.y)).rgb*w3.z;')
       }
       mat.customProgramCacheKey = () => 'lona' + n; mat.needsUpdate = true
     }
@@ -55,7 +55,7 @@ export async function vestir (T, o, i) {
   if (numeros.length && cabeza) {
     const caja = new T.Box3(), v = new T.Vector3()
     for (const m of numeros) { const p = m.geometry.attributes.position; for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j); if (m.isSkinnedMesh) m.applyBoneTransform(j, v); caja.expandByPoint(v.applyMatrix4(m.matrixWorld)) } m.visible = false }
-    const c = caja.getCenter(new T.Vector3()), t = caja.getSize(new T.Vector3()), l = Math.max(t.x, t.y) * 1.0
+    const c = caja.getCenter(new T.Vector3()), t = caja.getSize(new T.Vector3()), l = Math.max(t.x, t.y) * .78
     const d = new T.Mesh(new T.PlaneGeometry(l, l), mP); d.position.set(c.x, c.y + (i === 1 ? t.y * 1.05 : 0), caja.max.z + l * (i === 1 ? -.04 : .02)); d.frustumCulled = false; o.add(d); d.updateMatrixWorld(true); cabeza.attach(d)
   }
 }
