@@ -39,6 +39,10 @@ jobs:
             /juego/e/*.webp
             /juego/e/*.png
             /juego/e/*.jpg
+            /juego/e/*.bin
+            /juego/e/*.json
+            /juego/masc/*.png
+            /juego/radio/lista.json
             !/juego/*.mp3
             !/juego/*.mp4
             !/juego/*.ogg
@@ -93,9 +97,13 @@ jobs:
             await p.screenshot({path:out+'/01-juego.png',timeout:30000});
             await btn.tap(); await p.waitForFunction(()=>M32.sis.telefonoAbierto,null,{timeout:10000});
             assert.equal(await btn.getAttribute('aria-label'),'Cerrar teléfono');
+            await p.waitForFunction(()=>window.J?.tel>=.95&&J.obj.getObjectByName('Teléfono en mano 32')?.visible===true,null,{timeout:30000});
+            await p.waitForFunction(()=>{const t=document.getElementById('tel'),r=t?.getBoundingClientRect();return !!(t&&!t.hidden&&getComputedStyle(t).visibility==='visible'&&r.width>50&&r.height>100&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth)},null,{timeout:15000});
+            const visual=await p.evaluate(()=>{const t=document.getElementById('tel'),r=t.getBoundingClientRect(),x=Math.max(1,Math.min(innerWidth-1,(r.left+r.right)/2)),y=Math.max(1,Math.min(innerHeight-1,(r.top+r.bottom)/2));return {pose:J.tel,prop:J.obj.getObjectByName('Teléfono en mano 32').visible,rect:{x:r.x,y:r.y,w:r.width,h:r.height},visible:getComputedStyle(t).visibility,hit:t.contains(document.elementFromPoint(x,y)),viewport:[innerWidth,innerHeight]};});
             await p.screenshot({path:out+'/02-telefono.png',timeout:30000});
+            assert(visual.hit,JSON.stringify(visual));
             await btn.tap(); await p.waitForFunction(()=>!M32.sis.telefonoAbierto,null,{timeout:10000});
-            const observed={phoneOpenClose:true,errors,missing,physicalAndroid:false,source:'89cd7c5ffb544a49ccd64754982043089a7e8e29'};
+            const observed={phoneOpenClose:true,visual,errors,missing,physicalAndroid:false,source:'89cd7c5ffb544a49ccd64754982043089a7e8e29'};
             fs.writeFileSync(out+'/resultado.json',JSON.stringify(observed,null,2)); console.log('PHONE32_RESULT',JSON.stringify(observed)); assert.deepEqual(errors,[]);
           } catch(e) {fs.writeFileSync(out+'/fallo.json',JSON.stringify({error:String(e),errors,missing},null,2)); await p.screenshot({path:out+'/fallo.png',timeout:10000}).catch(()=>{}); throw e;}
           finally {await b.close();}
