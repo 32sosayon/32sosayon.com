@@ -1,0 +1,93 @@
+name: QA teléfono Motor32 24dic
+'on':
+  push:
+    branches: [coordination/live-dev]
+    paths: ['.github/workflows/telefono32-qa-20261224.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == '32sosayon/32sosayon.com' && github.ref == 'refs/heads/coordination/live-dev'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8098841688f51b14251dbbca42bc52c8301f254d
+          path: qa/32
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /juego/*.js
+            /juego/*.mjs
+            /juego/*.html
+            /juego/*.css
+            /juego/*.json
+            /juego/*.bin
+            /juego/*.glb
+            /juego/*.png
+            /juego/*.jpg
+            /juego/*.jpeg
+            /juego/*.webp
+            /juego/*.txt
+            /juego/*.md
+            !/juego/*.mp3
+            !/juego/*.mp4
+            !/juego/*.ogg
+            !/juego/*.wav
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 67a20db4abc2ee3439fa6f6ff2a13a61d7f41064
+          path: fixture
+          sparse-checkout-cone-mode: false
+          sparse-checkout: coordination/candidates/claude-20261224-0706/telefono-movimiento.patch
+          persist-credentials: false
+      - name: Verify exact source and run mobile browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object qa/32/juego/juego.js)" = 5bb39bd251086c95a1bd65bc2e088312651172b8
+          patchfile="$PWD/fixture/coordination/candidates/claude-20261224-0706/telefono-movimiento.patch"
+          test "$(git hash-object "$patchfile")" = 536052cae87bcde7d289e9c214c424f0de7fd53f
+          (cd qa/32 && git apply --check "$patchfile" && git apply "$patchfile")
+          test "$(git hash-object qa/32/juego/juego.js)" = 89cd7c5ffb544a49ccd64754982043089a7e8e29
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          cat > qa-phone.cjs <<'QA32'
+          const { chromium }=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
+          const out='/tmp/telefono32-qa'; fs.mkdirSync(out,{recursive:true});
+          const base='http://127.0.0.1:8951/32/juego/',origin=new URL(base).origin;
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),errors=[],missing=[];
+          p.on('pageerror',e=>errors.push(String(e)));
+          p.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)missing.push(r.url());});
+          await p.route('**/*',r=>{const u=r.request().url(); if(r.request().resourceType()==='media'||/\.(mp3|ogg|wav|mp4|m4a|flac|webm)(\?|$)/i.test(u))return r.abort();return u.startsWith(origin+'/')||u.startsWith('blob:')||u.startsWith('data:')?r.continue():r.abort()});
+          try {
+            await p.goto(base+'index.html',{waitUntil:'domcontentloaded',timeout:30000});
+            await p.waitForFunction(()=>window.listo===1||window.listo===-1,null,{timeout:120000});
+            assert.equal(await p.evaluate(()=>window.listo),1,await p.locator('#est').textContent());
+            const btn=p.locator('#telefonoControl32'); await btn.waitFor({state:'visible',timeout:15000});
+            assert.equal(await p.evaluate(()=>M32.sis.telefonoAbierto),false);
+            await p.screenshot({path:out+'/01-juego.png',timeout:30000});
+            await btn.tap(); await p.waitForFunction(()=>M32.sis.telefonoAbierto,null,{timeout:10000});
+            assert.equal(await btn.getAttribute('aria-label'),'Cerrar teléfono');
+            await p.screenshot({path:out+'/02-telefono.png',timeout:30000});
+            await btn.tap(); await p.waitForFunction(()=>!M32.sis.telefonoAbierto,null,{timeout:10000});
+            const observed={phoneOpenClose:true,errors,missing,physicalAndroid:false,source:'89cd7c5ffb544a49ccd64754982043089a7e8e29'};
+            fs.writeFileSync(out+'/resultado.json',JSON.stringify(observed,null,2)); console.log('PHONE32_RESULT',JSON.stringify(observed)); assert.deepEqual(errors,[]);
+          } catch(e) {fs.writeFileSync(out+'/fallo.json',JSON.stringify({error:String(e),errors,missing},null,2)); await p.screenshot({path:out+'/fallo.png',timeout:10000}).catch(()=>{}); throw e;}
+          finally {await b.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          QA32
+          node --check qa-phone.cjs
+          python3 -m http.server 8951 --bind 127.0.0.1 --directory qa >/tmp/phone-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8951/32/juego/index.html >/dev/null && break; sleep .5; done
+          node qa-phone.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: telefono32-qa-20261224
+          path: /tmp/telefono32-qa/
+          retention-days: 1
