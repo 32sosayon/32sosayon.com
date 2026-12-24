@@ -1,0 +1,19 @@
+// Guía local con conocimiento limitado; no inventa resultados ni activa mundos.
+export function guiaConocimiento32(pregunta,companero="monito"){
+ if(typeof pregunta!=="string"||pregunta.length>500||!["monito","perrito"].includes(companero))throw Error("consulta inválida");
+ const q=pregunta.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
+ const base={companero,estado:"propuesta_local_no_renderizada",fuente:"",clase:"pregunta_abierta",escena:null};
+ const tarjetas=[
+ {match:/relatividad|dilatacion|velocidad de la luz|relojes/,clase:"fisica_verificable",titulo:"Dos relojes, una comparación",texto:"La relatividad especial predice diferencias de tiempo propio para trayectorias distintas. Una comparación requiere definir el experimento y el marco de referencia.",fuente:"https://www.einstein-online.info/en/spotlight/dialectic/",escena:{id:"observatorio-relojes",interaccion:"Comparar relojes a varias velocidades y graficar tiempo propio",evidencia:"modelo de relatividad especial, sin viaje temporal fantástico"}},
+ {match:/identidad|teseo|objeto.*cambia/,clase:"filosofia",titulo:"El objeto que cambia",texto:"Si sustituimos sus piezas, ¿qué criterio nos permite decir que sigue siendo el mismo objeto? Hay distintas concepciones filosóficas de persistencia.",fuente:"https://plato.stanford.edu/entries/identity-time/",escena:{id:"taller-identidad",interaccion:"Sustituir piezas de un vehículo y comparar continuidad material y funcional",evidencia:"experimento mental, no demuestra una identidad objetiva"}},
+ {match:/libre albedrio|determinismo|causalidad|decision/,clase:"filosofia",titulo:"Causa y elección",texto:"El debate sobre causalidad y libertad admite posiciones diferentes. Una simulación de decisiones puede ilustrarlas, pero no resolver por sí sola si existe libre albedrío.",fuente:"https://plato.stanford.edu/entries/metaphysics/",escena:{id:"laberinto-decisiones",interaccion:"Tomar decisiones y comparar explicaciones de sus consecuencias",evidencia:"experimento mental"}},
+ {match:/metafisica|conciencia|realidad|alma|universos|dimensiones/,clase:"filosofia",titulo:"Qué significa existir",texto:"La metafísica estudia cuestiones como realidad, identidad, espacio, tiempo y causalidad. Sus debates no son demostraciones empíricas de almas, universos paralelos o mundos sobrenaturales.",fuente:"https://plato.stanford.edu/entries/metaphysics/",escena:{id:"archivo-de-realidades",interaccion:"Explorar modelos filosóficos y contrastarlos con observaciones",evidencia:"experiencia imaginaria claramente diferenciada de ciencia"}},
+ {match:/terremoto|sismo|incendio|inundacion|emergencia/,clase:"datos_oficiales",titulo:"Radar de emergencias naturales",texto:"Consulta la fuente oficial y su hora. Una reconstrucción puede ilustrar datos de un evento, no sustituye instrucciones de emergencia ni acredita daños no observados.",fuente:"https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php",escena:{id:"radar-alerta32",interaccion:"Consultar fuente y estado de actualización",evidencia:"datos oficiales cuando estén disponibles"}}
+ ];
+ const t=tarjetas.find(t=>t.match.test(q));if(!t)return {...base,titulo:"Pregunta para investigar",texto:"No tengo una ficha verificada para esa consulta. La puedo registrar para buscar fuentes; no inventaré una respuesta.",requiereInvestigacion:true};
+ return {...base,clase:t.clase,titulo:t.titulo,texto:t.texto,fuente:t.fuente,escena:{...t.escena},rol:companero==="perrito"?"acompanar_y_orientar":"explicar_y_proponer_experimentos"};
+}
+export function tiempoPropio32(t,fraccionC){
+ if(typeof t!=="number"||!Number.isFinite(t)||t<0||t>1e9||typeof fraccionC!=="number"||!Number.isFinite(fraccionC)||Math.abs(fraccionC)>=1)throw Error("entradas fuera del modelo de relatividad especial");
+ return t*Math.sqrt(1-fraccionC*fraccionC);
+}
