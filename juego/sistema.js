@@ -29,7 +29,7 @@ export function crearSistema(api) {
   #pcx{position:fixed;inset:0;z-index:19;background:#030406;display:grid;place-items:center;font:14px/1.4 system-ui,sans-serif;color:#eef0f4}#pcx .mon{position:relative;width:min(1500px,100vw);height:min(860px,100vh);overflow:hidden;background:radial-gradient(circle at 70% 20%,#5a2a6b,#131a3a 55%,#070a16)}#pcx .esc{position:absolute;inset:0 0 50px;padding:18px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,92px);grid-auto-columns:92px;gap:8px;align-content:start}
   #pcx .tar{position:absolute;left:0;right:0;bottom:0;height:50px;background:#0b0e18e8;display:flex;align-items:center;gap:8px;padding:0 12px}#pcx .tar button{font:600 13px system-ui;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:#ffffff14;color:#fff;cursor:pointer}#pcx .ven{position:absolute;width:min(560px,94vw);height:min(500px,74vh);background:#0f1115;border:1px solid #333845;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 20px 60px #000a;overflow:hidden}#pcx .ven.g{width:min(1100px,96vw);height:min(700px,84vh)}#pcx .tit{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;background:#1a1e28;cursor:move;touch-action:none;font-weight:650}#pcx .tit button{all:unset;cursor:pointer;width:40px;height:34px;text-align:center;font-size:18px}#pcx .ven .cue{padding-top:12px}#pcx iframe{border:0;width:100%;height:100%;background:#fff}
   @media(prefers-reduced-motion:reduce){#tel{transition:none}}` + (TE.css || '') }))
-  const SVG = { estudio32:'<path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/>', concierto32:'<path d="M3 20V4m18 16V4M6 16l3-8 3 11 3-11 3 8"/><path d="M2 21h20"/>',youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', cohete: '<path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 13l-3 4 3-.5M16 13l3 4-3-.5M10.500 18l1.500 3 1.500-3"/><circle cx="12" cy="9.500" r="1.500"/>', trucos: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', armas: '<path d="M3 8h15v4h-7l-1 3H8l-2 4H3l2-6H3z"/>', autos: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', mar: '<path d="M3 9c3-3 5 2 8-1s5 2 10-1M3 14c3-3 5 2 8-1s5 2 10-1M3 19c3-3 5 2 8-1s5 2 10-1"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
+  const SVG = { relatos32:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/>', estudio32:'<path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/>', concierto32:'<path d="M3 20V4m18 16V4M6 16l3-8 3 11 3-11 3 8"/><path d="M2 21h20"/>',youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', cohete: '<path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 13l-3 4 3-.5M16 13l3 4-3-.5M10.500 18l1.500 3 1.500-3"/><circle cx="12" cy="9.500" r="1.500"/>', trucos: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', armas: '<path d="M3 8h15v4h-7l-1 3H8l-2 4H3l2-6H3z"/>', autos: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', mar: '<path d="M3 9c3-3 5 2 8-1s5 2 10-1M3 14c3-3 5 2 8-1s5 2 10-1M3 19c3-3 5 2 8-1s5 2 10-1"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
   const texto = (t, c = '') => el('p', { className: c, textContent: t }), boton = (t, f, p) => { const b = el('button', { type: 'button', textContent: t, onclick: f }); if (p != null) b.setAttribute('aria-pressed', p); return b }
   SVG.bienestar32='<path d="M12 20S3 15 3 8a4 4 0 0 1 9-1 4 4 0 0 1 9 1c0 7-9 12-9 12zM7 12h3l1-2 2 4 1-2h3"/>';SVG.aspecto32='<path d="M6 5h12v14H6zM9 8h6M9 12h6M9 16h6"/>';SVG.portadas32='<path d="M3 4h18v16H3zM3 16l6-6 4 4 3-2 5 5"/>'; SVG.guia='<path d="M4 5h16v13H8l-4 3zM8 9h8M8 13h5"/>'; SVG.biblioteca='<path d="M4 6h16v13H4zM8 10h8M8 14h8M4 3h16"/>';
   function mostrarRed32(red,q){
@@ -43,6 +43,52 @@ export function crearSistema(api) {
   }
   let vistaSalud32=0;
   SVG.hogar32='<path d="M3 11l9-7 9 7M6 10v10h12V10M12 20v-6M14 12c4-4 5 0 3 2-2 1-3 0-3-2"/>';
+  function relatos32(q){
+    const libros=[
+      ['El Caleuche','En el muelle de Chiloé, el reloj de mi padre se detuvo a las tres. De la niebla salió una cubierta iluminada. Nadie hacía sombra.','#57b8ac','⚓','La voz de mi padre me llamó desde el agua. En su reloj alguien había grabado «Solo confía en lo que pesa».','Seguir la voz','Echar el ancla',1,'La cadena tocó fondo. Al disiparse la niebla tenía el reloj en la mano. Marcaba las tres y un minuto.'],
+      ['Infierno · El último ascensor','El ascensor de mi edificio pasó el último subterráneo. A cada piso que bajaba, alguien borraba una letra de mi nombre.','#f45b29','Ⅹ','Una figura detrás del vidrio escribió con mi dedo «Si firmas, te quedas».','Romper el contrato','Firmar para salir',0,'Las hojas ardieron hacia abajo. En el espejo volví a reconocer mi cara.'],
+      ['Cielo · La lluvia inversa','La lluvia subía desde la vereda. En cada gota vi una tarde distinta de mi infancia. Una escalera de luz se abrió sobre los techos.','#a7dafa','✧','La escalera se hundía con el peso de cada recuerdo que intentaba guardar.','Llenar los bolsillos','Abrir las manos',1,'Subí sin llevarme nada. Al otro lado, mi barrio entero flotaba entre nubes.'],
+      ['Valhalla · La silla vacía','Desperté entre escudos de roble y vigas negras. Los guerreros golpearon la mesa al verme. Solo quedaba una silla.','#e9ad51','ᛟ','En el respaldo leí «Aquí se sienta quien cuenta la historia del que falta».','Nombrar al caído','Reclamar la gloria',0,'El salón quedó en silencio. Frente a mí apareció el dueño del escudo que llevaba en el brazo.']
+    ]
+    const leidos=new Set()
+    function indice(){
+      q.replaceChildren(texto('El libro de los umbrales · '+leidos.size+'/4'),texto('Relatos originales inspirados en mitos y leyendas.'))
+      libros.forEach((l,i)=>q.append(boton((leidos.has(i)?'✓ ':'')+l[0],()=>leer(i))))
+    }
+    function leer(i){
+      const [titulo,entrada,color,marca,pista,a,b,correcta,final]=libros[i]
+      const escena=el('div',{st:'position:relative;height:clamp(130px,25vh,260px);overflow:hidden;perspective:290px;border-radius:12px;background:radial-gradient(ellipse at center,'+color+',#10121d 64%,#030303);color:white'})
+      const mundo=el('div',{st:'position:absolute;inset:0;transform-style:preserve-3d;transition:'+(matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'transform 1.4s ease-in-out')})
+      escena.append(mundo)
+      for(let n=0;n<9;n++){
+        const arco=el('div',{st:'position:absolute;inset:3% 14%;border:7px solid #121217;border-bottom:0;box-shadow:0 0 12px '+color+',inset 0 0 6px '+color+';border-radius:'+['48% 48% 0 0','2%','50%','13%'][i]+';transform:translateZ('+(-110*n)+'px)'})
+        mundo.append(arco)
+      }
+      mundo.append(el('div',{textContent:marca,st:'position:absolute;inset:0;display:grid;place-items:center;font:100px serif;transform:translateZ(-980px);text-shadow:0 0 24px white'}))
+      const relato=texto(entrada),acciones=el('div')
+      relato.setAttribute('aria-live','polite')
+      const volver=boton('Volver al índice',indice)
+      function elegir(op){
+        if(op!==correcta){
+          mundo.style.transform='translateZ(80px)'
+          relato.textContent='La página vuelve a empezar. '+pista
+          return
+        }
+        leidos.add(i)
+        mundo.style.transform='translateZ(790px)'
+        relato.textContent=final
+        acciones.replaceChildren(boton('Cerrar capítulo',indice))
+      }
+      acciones.append(boton('Seguir leyendo',()=>{
+        mundo.style.transform='translateZ(405px)'
+        relato.textContent=pista
+        acciones.replaceChildren(boton(a,()=>elegir(0)),boton(b,()=>elegir(1)))
+      }))
+      q.replaceChildren(texto(titulo),escena,relato,acciones,volver)
+      q.scrollTop=0
+    }
+    indice()
+  }
   function estudio32(q){
     const clave='estudio32:'+document.title
     const opciones=['Ritmos','Voz','Video']
@@ -138,6 +184,7 @@ export function crearSistema(api) {
     elegir(fav)
   }
   const APPS = {
+    relatos32:{interna:true,n:'Umbrales',c:'#60365e',f:relatos32},
     estudio32:{interna:true,n:'Estudio IA32',c:'#0c8079',f:estudio32},
     concierto32:{n:'Siete mareas',c:'#6d28d9',f(q,re){
       const k=api.concierto;if(!k)return q.append(texto('Concierto no disponible.'));
