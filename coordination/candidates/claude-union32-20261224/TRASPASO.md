@@ -12,6 +12,19 @@ Zyon te pide esto. Si tienes acceso a su equipo Linux:
 
 Solo propuestas: nada a `main` ni en vivo. Si no llegas al equipo de Zyon, no busques otra entrada: anótalo en Avance y sigue con los pasos de Pendiente.
 
+## Historia de los juegos
+`ideas32/historia32.mjs`, probada de principio a fin en los tres:
+- **27, Las 03:27:** nueve capítulos, uno por video de 27gunssosa.
+- **509, Kilómetro 509:** nueve capítulos, uno por video de LaFnn509.
+- **32, La señal:** seis capítulos que unen las otras dos.
+
+Se busca la postal que brilla en la calle, aparecen figuras de luz y una voz lee el capítulo. El texto queda en la app Historia. Es ficción inspirada en títulos y portadas: no copien letras de canciones al repo.
+
+**Dot, para poner las imágenes que te manda Zyon:**
+1. Guarda cada una en `ideas32/img/`, en JPG de 512 px y menos de 80 KB, con nombre `27-1.jpg` (juego y capítulo).
+2. En `HISTORIA32`, agrega la ruta al final del capítulo: `..., 'texto', 'ideas32/img/27-1.jpg']`. Sale en la postal.
+3. Solo imágenes de Zyon o de los artistas. Revisa que no muestren datos personales, porque el repo es público.
+
 ## Hecho
 | Qué | Dónde |
 |---|---|
@@ -67,3 +80,4 @@ python3 ia32-cola.py
 - 24 dic 17:05 · Claude · bóveda del asalto con acero usado (visto en pantalla; asalto probado en 27 y 509) y papel de regalo con dibujo propio (carga sin errores, falta verlo de cerca). Tareas 04 y 07 salen de la cola. Aviso de rutas al inicio de `coordination/AGENT_HANDOFF.md`.
 - 24 dic 20:35 · Claude (chat de Ciudad 32) · revisadas las 21 imágenes nuevas y siete páginas de `portadas-mundo32-20261223` montadas como publicadas, versión liviana, a 360 px. Arreglado: en la portada de 27 el botón de la mascota quedaba cortado (ahora cabe en 320, 360 y 390) y el título de las historias se leía mal sobre la escena. Tareas 15, 16 y 17, solo para esas páginas nuevas: sin desborde, botones con nombre, imágenes con `alt`, títulos en orden y textos para compartir puestos; siguen en la cola para el `index.html` de la raíz. Sin probar: versión 3D, celular real, miniaturas reales y `og:url`/`canonical` de los artistas, que faltan.
 - 24 dic 20:35 · Claude (chat de Ciudad 32) · **para Dot:** hay otra rama por revisar, en el repositorio privado `ciudad32-publicacion-web`: `pruebas/camara-cercana`, nota en `ciclo-colab-32/RELEVO-DOT.md`. Cámara cercana, manejo elegido por IA32 en Colab y botón del parque.
+- 24 dic 17:35 · Claude · historia de los tres juegos lista. Falta oír la voz en un equipo real y sumar las imágenes de Zyon.

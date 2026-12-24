@@ -11,5 +11,6 @@
  {"id": "14-union-prueba", "archivo": "../union32.mjs", "buscar": "export function", "pide": "Escribe tres pruebas cortas para comprobar que dos mecánicas nunca se activan a la vez."},
  {"id": "15-web-accesible", "archivo": "../../../../index.html", "buscar": "<body", "pide": "Revisa accesibilidad de esta portada: textos alternativos, etiquetas de botones y orden de títulos. Lista de máximo seis arreglos."},
  {"id": "16-web-celular", "archivo": "../../../../styles.css", "buscar": "@media", "pide": "Busca reglas que rompan la página en una pantalla de 360 px. Propón la corrección de cada una."},
- {"id": "17-web-buscadores", "archivo": "../../../../index.html", "buscar": "<head", "pide": "Revisa título, descripción y etiquetas para compartir. Propón textos cortos en español, sin inventar datos."}
+ {"id": "17-web-buscadores", "archivo": "../../../../index.html", "buscar": "<head", "pide": "Revisa título, descripción y etiquetas para compartir. Propón textos cortos en español, sin inventar datos."},
+ {"id": "18-historia-ritmo", "archivo": "../ideas32/historia32.mjs", "buscar": "509: {", "pide": "Lee estos nueve capítulos. Di cuál se entiende menos y propón una versión más clara del mismo largo, sin citar letras de canciones."}
 ]
