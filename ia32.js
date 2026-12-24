@@ -33,7 +33,7 @@ ${own?'<ellipse cx="40" cy="10" rx="21" ry="5" stroke="white" fill="none"/>':tag
 <section id="panel" hidden><button id="close" aria-label="Cerrar">×</button><b>${name} · ${artist}</b>
 <p id="msg" role="status"></p><form id="form"><input id="q" aria-label="Mensaje" maxlength="350" placeholder="Hablemos de lo que quieras"><button id="send">Enviar</button></form>
 <nav><button id="play">▶ Radio</button><button id="show">Show automático</button><button id="new">Estrenos</button><button id="voice">Voz apagada</button></nav>
-<div id="list"></div><nav><button id="install">Instalar</button><button id="alerts">Avisos</button><button id="model" type="button">Preparar Qwen</button></nav><nav id="controlIA32" aria-label="Control de IA local"><button id="pauseIA32" type="button" disabled>Pausar</button><button id="resumeIA32" type="button" disabled>Reanudar</button><button id="stopIA32" type="button" disabled>Detener</button></nav><small id="status" role="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small><small>Conversación en este navegador. Sin acceso al terminal privado. No ingreses claves ni datos sensibles.</small></section>`
+<div id="list"></div><nav><button id="install">Instalar</button><button id="alerts">Avisos</button><button id="personalize32" type="button" aria-pressed="false">Personalizar: no</button><button id="model" type="button">Preparar Qwen</button></nav><small id="personalTip32" role="status"></small><nav id="controlIA32" aria-label="Control de IA local"><button id="pauseIA32" type="button" disabled>Pausar</button><button id="resumeIA32" type="button" disabled>Reanudar</button><button id="stopIA32" type="button" disabled>Detener</button></nav><small id="status" role="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small><small>Conversación en este navegador. Sin acceso al terminal privado. No ingreses claves ni datos sensibles.</small></section>`
 const panel=$('panel'),pet=$('pet'),status=$('status')
 let voice=false,drag,moved=false,promptEvent,timer
 function say(s){$('msg').textContent=s;if(voice&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='es-CL';speechSynthesis.speak(u)}}
@@ -80,8 +80,69 @@ $('show').onclick=()=>{
  $('show').textContent='Detener luces'
 }
 document.addEventListener('ia32-scene',e=>scene(Number(e.detail)||0))
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e})
-$('install').onclick=async()=>{if(!promptEvent){status.textContent='En el menú del navegador busca Instalar aplicación o Añadir a inicio si está disponible.';return}await promptEvent.prompt();promptEvent=null}
+function ia32Instalada(){
+ return !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+}
+function ia32GuiaInstalacion(){
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+ return ios?'En Safari, toca Compartir y luego Añadir a pantalla de inicio.':'Abre el menú del navegador y elige Instalar aplicación o Añadir a pantalla de inicio, si está disponible.';
+}
+function ia32MarcarInstalada(){
+ promptEvent=null;$('install').textContent='Instalada';$('install').disabled=true;
+}
+if(ia32Instalada())ia32MarcarInstalada();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(!ia32Instalada())promptEvent=e});
+addEventListener('appinstalled',ia32MarcarInstalada);
+$('install').onclick=async()=>{
+ if(ia32Instalada()){ia32MarcarInstalada();return}
+ if(!promptEvent){status.textContent=ia32GuiaInstalacion();return}
+ const evento=promptEvent;promptEvent=null;$('install').disabled=true;
+ try{
+  await evento.prompt();const v=await evento.userChoice;
+  if(v?.outcome==='accepted')status.textContent='Instalación solicitada; el navegador confirmará cuando termine.';
+  else status.textContent='Instalación cancelada. Puedes volver a intentarlo desde el menú.';
+ }catch{status.textContent=ia32GuiaInstalacion()}
+ finally{if(!ia32Instalada()&&$('install').textContent!=='Instalada')$('install').disabled=false}
+};
+// Preferencias de interacción locales, voluntarias y aisladas por artista.
+const prefKey='ia32-preferencias-v1:'+artist, permitidos=new Set(['play','show','new','model','salida']);
+function cargarPref32(){
+ try{
+  const p=JSON.parse(localStorage.getItem(prefKey)||'null');
+  if(p?.activo!==true)return {activo:false,conteos:{}};
+  const datos={};for(const k of permitidos)if(Number.isSafeInteger(p.conteos?.[k])&&p.conteos[k]>=0)datos[k]=Math.min(1000,p.conteos[k]);
+  return {activo:true,conteos:datos};
+ }catch{return {activo:false,conteos:{}}}
+}
+let pref32=cargarPref32();
+function pintarPref32(){
+ const b=$('personalize32');b.textContent=pref32.activo?'Personalizar: sí (borrar)':'Personalizar: no';
+ b.setAttribute('aria-pressed',String(pref32.activo));
+ const opciones={play:'clips',show:'experiencias visuales',new:'chat',model:'IA local'};
+ const k=Object.keys(opciones).sort((a,b)=>(pref32.conteos[b]||0)-(pref32.conteos[a]||0))[0];
+ $('personalTip32').textContent=pref32.activo&&pref32.conteos[k]>0?'Sugerido según tus preferencias locales: '+opciones[k]+'.':'';
+}
+function guardarPref32(){
+ try{if(pref32.activo)localStorage.setItem(prefKey,JSON.stringify(pref32));else localStorage.removeItem(prefKey);return true}catch{return false}
+}
+function contarPref32(k){
+ if(!pref32.activo||!permitidos.has(k))return;
+ pref32.conteos[k]=Math.min(1000,(pref32.conteos[k]||0)+1);
+ guardarPref32();pintarPref32();
+}
+pintarPref32();
+$('personalize32').onclick=()=>{
+ pref32={activo:!pref32.activo,conteos:{}};
+ if(!guardarPref32()){pref32={activo:false,conteos:{}};status.textContent='No se pudieron guardar preferencias; función desactivada.'}
+ else status.textContent=pref32.activo?'Preferencias guardadas solo aquí: acciones de la app y salidas, sin datos de cámara ni texto. Toca otra vez para borrarlas.':'Personalización desactivada; preferencias borradas.';
+ pintarPref32();
+};
+root.addEventListener('click',e=>{
+ const id=e.composedPath().find(n=>permitidos.has(n?.id))?.id;
+ if(id)contarPref32(id);
+});
+addEventListener('pagehide',()=>contarPref32('salida'));
+
 const sw=navigator.serviceWorker?.register('./ia32-sw.js').catch(()=>null)
 $('alerts').onclick=async()=>{
  if(!sw||!('Notification'in window)){status.textContent='Avisos no disponibles aquí.';return}
