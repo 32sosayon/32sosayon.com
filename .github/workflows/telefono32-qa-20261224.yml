@@ -72,7 +72,7 @@ jobs:
           test -f qa/32/juego/lib/three.module.min.js
           test -f qa/32/juego/lib/GLTFLoader.js
           cover=cover-fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
-          test "$(git hash-object "$cover")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c7
+          test "$(git hash-object "$cover")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c
           base64 -d "$cover" > qa/32sosayon-bahia-portada.webp
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
           cat > qa-phone.cjs <<'QA32'
