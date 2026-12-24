@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),fs=require('node:fs');
  if(!await p.evaluate(()=>window.listo===1))throw Error('Motor no cargó');
  await p.keyboard.press('Escape');await p.locator('#video32-abrir').click({timeout:15000});
  await p.locator('#video32-iniciar').click();await p.locator('#video32-barra').waitFor({state:'visible',timeout:10000});
- const antes=await p.evaluate(()=>J.pos.toArray());await p.keyboard.down('w');await p.waitForTimeout(2300);await p.keyboard.up('w');const despues=await p.evaluate(()=>J.pos.toArray());
+ const antes=await p.evaluate(()=>J.pos.toArray());await p.keyboard.down('w');await p.waitForFunction(()=>Number(document.getElementById('video32-barra').dataset.fotogramas)>=5,{},{timeout:25000});await p.keyboard.up('w');const despues=await p.evaluate(()=>J.pos.toArray());
  await p.locator('#video32-detener').click();await p.locator('#video32-descarga').waitFor({state:'visible',timeout:15000});
  const dp=p.waitForEvent('download',{timeout:15000});await p.locator('#video32-descarga').click();const dl=await dp;await dl.saveAs('/tmp/estudio32-gameplay.webm');
  const bytes=fs.statSync('/tmp/estudio32-gameplay.webm').size,desplazamiento=Math.hypot(...despues.map((x,i)=>x-antes[i]));let report={bytes,desplazamiento,errores,silencioso:true,estado:'captura real del canvas'};fs.writeFileSync('/tmp/estudio32-qa.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
