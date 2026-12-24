@@ -27,6 +27,7 @@ function arranca () {
   const lienzo = document.createElement('canvas'); lienzo.id = 'c32-fondo'; lienzo.setAttribute('aria-hidden', 'true')
   const css = document.createElement('style'); css.textContent = `
 #p32-welcome{display:none!important}
+html{background:#12060f}
 #c32-fondo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s;touch-action:none}
 body.c32-listo #c32-fondo{opacity:1}
 body.c32-listo #lugar32,body.c32-listo #fondo-concierto{visibility:hidden!important}
@@ -72,7 +73,7 @@ body.c32-listo #lugar32,body.c32-listo #fondo-concierto{visibility:hidden!import
     if (!tapado && paso < 1000) { media += (paso - media) * .05; k.regula(media); lentos = media > 110 ? lentos + 1 : 0 }
     if (lentos > 60 && !forzado) apaga() // equipo que no da: vuelve el fondo anterior
   }
-  function apaga () { cancelAnimationFrame(id); document.body.classList.remove('c32-listo'); ui.remove(); k.sonar(false); setTimeout(() => { k.cierra(); lienzo.remove(); quieto() }, 1300) }
+  function apaga () { cancelAnimationFrame(id); lienzo.style.display = 'none'; document.body.classList.remove('c32-listo'); ui.remove(); k.sonar(false); setTimeout(() => { k.cierra(); lienzo.remove(); quieto() }, 1300) }
   lienzo.addEventListener('webglcontextlost', apaga)
   document.addEventListener('visibilitychange', () => { if (document.hidden) { k.sonar(false); son.textContent = '♪'; son.setAttribute('aria-pressed', 'false') } })
   k.lista.then(() => { document.body.classList.add('c32-listo'); id = requestAnimationFrame(cuadro) }).catch(e => { console.warn('concierto32', e); apaga() })
