@@ -1,5 +1,6 @@
 // concierto32.mjs · Concierto en Saturno. Escenario, luces, público, música y coreografía originales de 32SOSAYON.
 // crearConcierto32({T, GLTFLoader, lienzo, modelos:[url...]}) → { pinta(dt), talla(w,h), toque(x,y), carga(si), mira(dx,dy), siguiente(), sonar(si), acto, energia, cierra() }
+import { vestir } from './marca.mjs'
 const ACTOS = [
   { n: 'Saturno', a: 0xff9a4d, b: 0x46c8ff, c: 0xffe2b8, cieloA: 0x0a0c24, cieloB: 0x6a3148, agua: 1, seg: 44 },
   { n: 'Corazón de cromo', a: 0xff3fa4, b: 0x8a5bff, c: 0xffd0f0, cieloA: 0x12041f, cieloB: 0x7a1460, agua: 1, seg: 44 },
@@ -125,8 +126,9 @@ export function crearConcierto32({ T, GLTFLoader, lienzo, modelos = [], suave = 
   function rimbo(m) { m.envMapIntensity = .55; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uA: U.A, uB: U.B, uF: U.f, uT: U.t }); s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uA,uB;uniform float uF,uT;\nvoid main() {').replace('#include <opaque_fragment>', `vec3 vN=normalize(normal),vV=normalize(vViewPosition);float ri=pow(1.-clamp(abs(dot(vN,vV)),0.,1.),2.6);outgoingLight+=mix(uA,uB,smoothstep(-.35,.35,vN.x))*ri*(1.1+1.5*uF);\n#include <opaque_fragment>`) } }
   function pon(url, i) {
     return cargador.loadAsync(url).then(g => {
-      const o = g.scene, vistos = new Set(); o.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; if (m.name === 'Numero' || /JockeyNumero|Estampa/.test(m.material.name)) m.visible = m.material.name !== 'Estampa' && m.name !== 'Numero'; if (!vistos.has(m.material)) { vistos.add(m.material); rimbo(m.material) } })
-      const c = new T.Group(); c.add(o); c.scale.setScalar(24); S.add(c); const G = { c, o, baile: crearBaile(T, o), i, ve: i ? 0 : 1 }; gig[i] = G; coloca(); avisa('gigante', i); return G })
+      const o = g.scene, vistos = new Set(); o.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; if (m.name === 'Numero' || m.material.name === 'Estampa' || /^Lentes/.test(m.material.name)) m.visible = false; if (!vistos.has(m.material)) { vistos.add(m.material); rimbo(m.material) } })
+      return vestir(T, o, i).catch(e => console.warn('marca', e)).then(() => {
+      const c = new T.Group(); c.add(o); c.scale.setScalar(24); S.add(c); const G = { c, o, baile: crearBaile(T, o), i, ve: i ? 0 : 1 }; gig[i] = G; coloca(); avisa('gigante', i); return G }) })
   }
   function coloca() { for (const G of gig) if (G) { G.c.position.set(G.i ? (G.i === 1 ? -34 : 34) : 0, -13, G.i ? -76 : -62); G.c.rotation.y = G.i ? (G.i === 1 ? .3 : -.3) : 0; G.c.visible = !G.i } }
   const lista = pon(modelos[0], 0)
