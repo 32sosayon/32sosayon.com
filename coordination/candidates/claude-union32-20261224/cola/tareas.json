@@ -1,0 +1,9 @@
+[
+ {"id":"01-fondo-escritorio","archivo":"../correcciones-hoy.mjs","buscar":"function fondo32","pide":"Revisa esta función que pone un video mudo en bucle detrás del escritorio del juego. Di si hay errores y propone la corrección más chica."},
+ {"id":"02-web-telefono","archivo":"../correcciones-hoy.mjs","buscar":"grande: 1, f(q)","pide":"Revisa la app La web del teléfono: botones que cambian la dirección de un iframe. Propón un mensaje corto si la página no carga."},
+ {"id":"03-prueba-fondo","archivo":"../pruebas/base32.mjs","buscar":"export async function juego","pide":"Escribe una prueba corta con esta función: abre el juego 32, llama qa32.sis.pc(), espera 4 segundos y comprueba que existe .mon video con videoWidth mayor que 0."},
+ {"id":"04-regalos-textura","archivo":"../ideas32/navidad32.mjs","buscar":"const cajasR","alterno":"cajasR = new","pide":"Propón un material de papel de regalo más real, con un dibujo propio hecho en canvas de 128 px. Sin imágenes externas."},
+ {"id":"05-portal-liviano","archivo":"../ideas32/portal32.mjs","buscar":"fragmentShader","pide":"Propón una versión más barata de este sombreado para celular, que se vea parecida."},
+ {"id":"06-desafio-o-retos","archivo":"../ideas32/desafio32.mjs","buscar":"const TIPOS","pide":"main ya tiene retos32.mjs. Escribe en cinco líneas cómo dejar uno solo sin perder la racha diaria."},
+ {"id":"07-boveda-textura","archivo":"../modulos/asalto32.mjs","buscar":"MeshStandardMaterial","pide":"Propón valores de color, rugosidad y metal para que la bóveda parezca acero usado. Solo números y una razón corta."}
+]

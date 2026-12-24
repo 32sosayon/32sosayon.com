@@ -29,6 +29,17 @@ Hagan uno, prueben, anoten el resultado al final de este archivo y recién ahí 
 7. **Texturas.** Una por vez, partiendo por el piso. Comparar antes y después desde el mismo punto.
 8. **Celular real.** Medir cuadros por segundo; la versión liviana se prende sola en pantallas táctiles.
 
+## Cola local (Linux + Ollama)
+```
+git clone -b coordination/live-dev --depth 1 https://github.com/32sosayon/32sosayon.com.git ia32
+cd ia32/coordination/candidates/claude-union32-20261224/cola
+python3 ia32-cola.py
+```
+- Necesita Ollama abierto y un modelo instalado, por ejemplo `ollama pull qwen2.5-coder:3b`. Usa el Qwen o DeepSeek más chico que encuentre; no usa nube ni gasta cuota.
+- Hace una tarea a la vez de `tareas.json` y deja cada propuesta en `cola/propuestas/`. Para sumar trabajo, agreguen una línea a `tareas.json`.
+- No cambia el juego, no ejecuta respuestas y no sube nada. Son propuestas de un modelo chico: alguien debe leerlas y probarlas antes de usarlas.
+- Probado solo con un Ollama simulado. Falta probarlo con un modelo real en el computador de Zyon.
+
 ## No pisar
 - Otro Claude: `retos32`, `karma32`, `higiene32`, `pelo32`, `viento32`, `vehiculos32`, `mascota32`, `online32`, `red32`, `mods32`, `marca32`.
 - Dot: `telefono-*32`, `respiracion-rig32`, `texturas-espacio-resilientes32`, `sombra-solar32`.
@@ -41,3 +52,4 @@ Hagan uno, prueben, anoten el resultado al final de este archivo y recién ahí 
 
 ## Avance
 - 24 dic 16:45 · Claude · traspaso creado. Siguiente: paso 1.
+- 24 dic 16:50 · Claude · cola local agregada.
