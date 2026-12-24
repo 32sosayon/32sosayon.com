@@ -78,7 +78,7 @@ function crearBaile(T, raiz) {
   }
 }
 
-export function crearConcierto32({ T, GLTFLoader, lienzo, modelos = [], suave = false, avisa = () => { } }) {
+export function crearConcierto32({ T, GLTFLoader, lienzo, modelos = [], orden = [0, 1, 2], suave = false, avisa = () => { } }) {
   const R = new T.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false }); R.autoClear = false; R.toneMapping = T.NoToneMapping; R.outputColorSpace = T.LinearSRGBColorSpace; R.info.autoReset = false
   const info = R.getContext().getExtension('WEBGL_debug_renderer_info'), nom = info ? R.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL) : ''
   const S = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .5, 2600), camR = cam.clone(), mus = crearMusica32()
@@ -127,7 +127,7 @@ export function crearConcierto32({ T, GLTFLoader, lienzo, modelos = [], suave = 
   function pon(url, i) {
     return cargador.loadAsync(url).then(g => {
       const o = g.scene, vistos = new Set(); o.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false; if (m.name === 'Numero' || m.material.name === 'Estampa' || /^Lentes/.test(m.material.name)) m.visible = false; if (!vistos.has(m.material)) { vistos.add(m.material); rimbo(m.material) } })
-      return vestir(T, o, i).catch(e => console.warn('marca', e)).then(() => {
+      return vestir(T, o, orden[i]).catch(e => console.warn('marca', e)).then(() => {
       const c = new T.Group(); c.add(o); c.scale.setScalar(24); S.add(c); const G = { c, o, baile: crearBaile(T, o), i, ve: i ? 0 : 1 }; gig[i] = G; coloca(); avisa('gigante', i); return G }) })
   }
   function coloca() { for (const G of gig) if (G) { G.c.position.set(G.i ? (G.i === 1 ? -34 : 34) : 0, -13, G.i ? -76 : -62); G.c.rotation.y = G.i ? (G.i === 1 ? .3 : -.3) : 0; G.c.visible = !G.i } }
@@ -179,14 +179,15 @@ export function crearConcierto32({ T, GLTFLoader, lienzo, modelos = [], suave = 
 
   let W = 1, H = 1, esc = 1, dpr = 1, calidad = 2, ms = 16, cuenta = 0, acto = 0, tA = 0, ener = 0, gx = 0, gy = 0, dx = 0, dy = 0, cargaT = -1, golpeT = 0, viaje = 0, pf = 1, ultB = 0, finTres = false, muerto = false, flA = 0
   const A = ACTOS.map(a => ({ ...a, a: col(a.a), b: col(a.b), c: col(a.c), cieloA: col(a.cieloA), cieloB: col(a.cieloB) }))
-  function talla(w, h) { W = Math.max(2, w); H = Math.max(2, h); dpr = Math.min(window.devicePixelRatio || 1, 1.75); aplica() }
+  function talla(w, h) { W = Math.max(2, w); H = Math.max(2, h); dpr = Math.min(window.devicePixelRatio || 1, 1.75); pendiente = true }
   function aplica() { const w = Math.round(W * dpr * esc), h = Math.round(H * dpr * esc); R.setPixelRatio(1); R.setSize(w, h, false); rt.samples = calidad > 1 ? 4 : 0; rt.dispose(); rt.setSize(w, h); const q = calidad > 1 ? .5 : .33; rtR.setSize(Math.max(2, w * q | 0), Math.max(2, h * q | 0)); b1.setSize(w >> 2 || 1, h >> 2 || 1); b2.setSize(w >> 2 || 1, h >> 2 || 1); b3.setSize(w >> 4 || 1, h >> 4 || 1); b4.setSize(w >> 4 || 1, h >> 4 || 1); cam.aspect = W / H; cam.fov = W < H ? 62 : 48; cam.updateProjectionMatrix(); pub.userData.tel.material.uniforms.esc.value = chis.material.uniforms.esc.value = h; agua.material.uniforms.refl.value = calidad ? 1 : 0; pub.count = calidad ? NP : 420 }
   function pasa(n) { acto = (n + A.length) % A.length; tA = 0; mus.acto = acto; viaje = 1; flA = .5; U.on.value.set(0, -62, U.t.value); mus.golpe(1.5); if (acto === 4 && !finTres && modelos.length > 1) { finTres = true; modelos.slice(1).forEach((u, i) => pon(u, i + 1).catch(() => { })) } avisa('acto', acto) }
   const ray = new T.Raycaster(), pl = new T.Plane(V(0, 1, 0), 0), pun = V()
   // apunta al agua o al cielo según donde se toque
   function punto(x, y) { ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); if (ray.ray.direction.y < -.02 && ray.ray.intersectPlane(pl, pun) && pun.distanceTo(cam.position) < 260) return { p: pun.clone(), agua: true }; return { p: ray.ray.at(al(70, 95), V()).clone(), agua: false } }
   function suma32(v) { ener = Math.min(1, ener + v); if (ener >= 1) { ener = 0; estalla(V(0, 34, -58), 700, 34, 3.6); pasa(acto + 1) } }
-  function pinta(dt) {
+  let pendiente = false
+  function pinta(dt) { if (pendiente) { pendiente = false; aplica() }
     if (muerto) return; const t0 = performance.now(); dt = Math.min(dt, .1); U.t.value += dt; const t = U.t.value, a = A[acto]; tA += dt
     const b = mus.pulso(t), k = 1 - Math.exp(-dt * 1.7), fue = Math.pow(1 - b % 1, 2.4) * (suave ? .35 : 1); U.b.value = b; U.f.value = fue; U.ener.value = ener
     for (const [u, c] of [['A', 'a'], ['B', 'b'], ['C', 'c'], ['cA', 'cieloA'], ['cB', 'cieloB']]) U[u].value.lerp(a[c], k)
@@ -218,7 +219,7 @@ export function crearConcierto32({ T, GLTFLoader, lienzo, modelos = [], suave = 
     ener = Math.max(0, ener - dt * .008); return performance.now() - t0
   }
   // ajusta nitidez y carga según lo que aguante el equipo
-  function regula(ms2) { ms += (ms2 - ms) * .06; if (cuenta < 90 || cuenta % 75) return; if (ms > 27) { if (esc > .62) esc -= .13; else if (calidad) calidad--; else if (esc > .42) esc -= .1; else return; ms = 20; aplica() } else if (ms < 17.4 && esc < 1 && cuenta % 450 === 0) { esc = Math.min(1, esc + .08); aplica() } }
+  function regula(ms2) { ms += (ms2 - ms) * .06; if (cuenta < 90 || cuenta % 75) return; if (ms > 27) { if (esc > .62) esc -= .13; else if (calidad > 1) calidad--; else if (esc > .42) esc -= .1; else return; ms = 20; pendiente = true } else if (ms < 17.4 && esc < 1 && cuenta % 450 === 0) { esc = Math.min(1, esc + .08); pendiente = true } }
   return {
     R, S, cam, U, gig, mus, lista, talla, pinta, regula, actos: ACTOS, programa: /swiftshader|llvmpipe|software|basic render/i.test(nom),
     get acto() { return acto }, get energia() { return ener }, get suena() { return mus.suena }, get ms() { return ms }, get calidad() { return calidad },
