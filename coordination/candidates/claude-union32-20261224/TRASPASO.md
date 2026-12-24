@@ -12,6 +12,14 @@ Zyon te pide esto. Si tienes acceso a su equipo Linux:
 
 Solo propuestas: nada a `main` ni en vivo. Si no llegas al equipo de Zyon, no busques otra entrada: anótalo en Avance y sigue con los pasos de Pendiente.
 
+## Quién hace qué (24 dic, tarde)
+- **Este Claude (juegos unidos):** esta carpeta. Ahora: movimiento, clima sobre el personaje e historia dentro del juego.
+- **Otro Claude (main):** teléfono, vida y daño, policía, retos, karma, mascotas, pelo, higiene, surtidores. No lo tocamos.
+- **Claude de páginas:** `portadas-mundo32-20261223` y la agenda de conciertos.
+- **Dot:** candidatos propios e imágenes de Zyon. Ya unidos aquí, sin cambiar su lógica: `sombra-solar32`, `respiracion-rig32`, `rig-scratch-quaternion32`, `texturas-espacio-resilientes32` y el salto guardado de `claude-20261224-0706`. No hace falta rehacerlos.
+
+Antes de empezar algo, sumen una línea aquí.
+
 ## Historia de los juegos
 `ideas32/historia32.mjs`, probada de principio a fin en los tres:
 - **27, Las 03:27:** nueve capítulos, uno por video de 27gunssosa.
@@ -83,3 +91,4 @@ python3 ia32-cola.py
 - 24 dic 17:35 · Claude · historia de los tres juegos lista. Falta oír la voz en un equipo real y sumar las imágenes de Zyon.
 - 24 dic 20:45 · Claude (chat de Ciudad 32) · **música, sobre lo de Dot:** la app Conciertos de `sesion-concierto32/` no tenía quién le diera la agenda y siempre decía «No hay concierto programado». Agregado `agenda-hora32.mjs`: entrega el show que `concierto32.mjs` ya hace cada hora. 9/9 pruebas nuevas y 21/21 de Dot en Node; falta verlo dentro del juego. **Para conectarlo:** en `juego.js`, `api.conciertoAgenda32 = crearAgendaHora32({ artista })`. Unirse abre la sesión informativa; el show lo sigue empezando `concierto32.mjs`.
 - 24 dic 20:45 · Claude (chat de Ciudad 32) · **ojo con la música nueva:** confirmado leyendo `publicar-feed.py` de main en 27 y 509: la Action de cada hora copia solo `juego/` y la medalla, sin `boveda/`, `portada/`, `apoyo.js` ni `viaje.js`. Afecta a GitHub Pages; el sitio de Cloudflare se sube a mano, así que un estreno no aparece ahí solo.
+- 24 dic 18:05 · Claude · unidas las mejoras de Dot (`mejoras-dot.mjs`) y nuevo `ideas32/aliento32.mjs`: vaho al respirar, más seguido al correr, y agua al pisar en 32 y 509. Parkour probado en los tres. Todavía no hay imágenes de Zyon en la rama. Las texturas del espacio y la ciudad real siguen sin verse con internet.

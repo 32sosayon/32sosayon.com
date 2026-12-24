@@ -1,0 +1,22 @@
+// aliento32.mjs · Noche fría y piso mojado: vaho al botar el aire y agua que salta al pisar. Sin texturas externas.
+// El ritmo del vaho sale de la respiración de Dot (respiracion-rig32): tranquilo, uno suave; después de correr, seguidos.
+export function crearAliento32({ T, S, J, CFG, halo, aire, LIV32 }) {
+  const G = new T.Group(); G.name = 'aliento32'; S.add(G); const N = LIV32 ? 6 : 14, P = new T.Vector3()
+  const nubes = Array.from({ length: N }, () => { const o = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xb8c4d6, transparent: true, opacity: 0, depthWrite: false })); o.visible = false; G.add(o); return { o, t: 9, v: new T.Vector3(), r: 1 } })
+  const moja = !CFG.seco, NA = LIV32 ? 4 : 10, ga = new T.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2), tO = moja && (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), g = q.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [a, b] of [[0, 0], [.34, 0], [.46, .3], [.56, 0], [.7, 0], [.86, 1], [1, 0]]) g.addColorStop(a, `rgba(255,255,255,${b})`); q.fillStyle = g; q.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c) })(), ondas = moja ? Array.from({ length: NA }, () => { const o = new T.Mesh(ga, new T.MeshBasicMaterial({ map: tO, color: 0x8fa3bd, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4 })); o.visible = false; G.add(o); return { o, t: 9, f: 1 } }) : []
+  const NG = LIV32 ? 16 : 48, gp = new Float32Array(NG * 3).fill(-99), gotas = Array.from({ length: NG }, () => ({ t: 9, v: new T.Vector3(), p: new T.Vector3() })), gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(gp, 3)); const agua = new T.Points(gg, new T.PointsMaterial({ map: halo, color: 0xd5e2f2, size: .035, transparent: true, opacity: .55, depthWrite: false })); agua.frustumCulled = false; agua.visible = moja; G.add(agua)
+  let iN = 0, iO = 0, iG = 0, tN = 0, paso0 = 0, alt0 = 0, pasos = 0, vahos = 0
+  function pisa(x, y, z, f) { pasos++; const o = ondas[iO++ % NA]; o.t = 0; o.f = f; o.o.position.set(x, y + .012, z); const n = f < .7 ? 3 : f < 1.2 ? 6 : 14; for (let i = 0; i < n; i++) { const g = gotas[iG++ % NG], a = Math.random() * 6.283, v = (.35 + Math.random() * .6) * f; g.t = 0; g.p.set(x, y + .02, z); g.v.set(Math.sin(a) * v, .8 + Math.random() * 1.1 * f, Math.cos(a) * v) } }
+  return { get pasos() { return pasos }, get vahos() { return vahos }, nubes, ondas,
+    paso(dt, e) {
+      const calle = e.zona === 'calle'; G.visible = calle; if (!calle) return
+      const pie = e.on && !e.auto && !e.ocupado && !e.vuela, r = aire?.(), h = J.h?.Head
+      // vaho: solo mientras sale el aire
+      if (pie && r && h && Math.cos(r.fase) < -.25 && (tN -= dt) < 0) { tN = .2 - .09 * r.esfuerzo; vahos++; const n = nubes[iN++ % N], s = Math.sin(J.dir), c = Math.cos(J.dir); h.getWorldPosition(P); n.o.position.set(P.x + s * .13, P.y - .01, P.z + c * .13); n.v.set(s * (.24 + .35 * r.esfuerzo) + J.vel.x * .35, .03 + Math.random() * .04, c * (.24 + .35 * r.esfuerzo) + J.vel.z * .35); n.t = 0; n.r = .7 + .5 * r.esfuerzo + Math.random() * .3 }
+      for (const n of nubes) { if (n.t > 1.3) { n.o.visible = false; continue } n.t += dt; const u = Math.min(1, n.t / 1.3); n.v.multiplyScalar(Math.exp(-1.9 * dt)); n.o.position.addScaledVector(n.v, dt); n.o.scale.setScalar((.07 + .34 * Math.sqrt(u)) * n.r); n.o.material.opacity = .2 * n.r * Math.min(1, u * 7) * Math.pow(1 - u, 1.6); n.o.visible = true }
+      if (!moja) return
+      const vel = Math.hypot(J.vel.x, J.vel.z), alt = J.alt || 0, k = Math.floor((J.fase || 0) / Math.PI)
+      if (pie && alt < .05) { if (alt0 >= .05) pisa(J.pos.x, J.pos.y, J.pos.z, 1.7); else if (k !== paso0 && vel > .5) { const l = k % 2 ? 1 : -1; pisa(J.pos.x + Math.cos(J.dir) * .1 * l + Math.sin(J.dir) * .15, J.pos.y, J.pos.z - Math.sin(J.dir) * .1 * l + Math.cos(J.dir) * .15, vel > 3 ? 1.1 : .55) } } paso0 = k; alt0 = alt
+      for (const o of ondas) { if (o.t > .8) { o.o.visible = false; continue } o.t += dt; const u = Math.min(1, o.t / .8); o.o.visible = true; o.o.scale.setScalar((.05 + .3 * Math.sqrt(u)) * (.7 + .5 * o.f)); o.o.material.opacity = .13 * o.f * (1 - u) * (1 - u) }
+      gotas.forEach((g, i) => { if (g.t > .7) { gp[i * 3 + 1] = -99; return } g.t += dt; g.v.y -= 9.8 * dt; g.p.addScaledVector(g.v, dt); if (g.p.y < J.pos.y - .02 && g.v.y < 0) g.t = 9; gp[i * 3] = g.p.x; gp[i * 3 + 1] = g.p.y; gp[i * 3 + 2] = g.p.z }); gg.attributes.position.needsUpdate = true } }
+}
