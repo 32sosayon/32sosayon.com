@@ -31,6 +31,14 @@ jobs:
             /juego/*.webp
             /juego/*.txt
             /juego/*.md
+            /juego/lib/*.js
+            /juego/lib/utils/*.js
+            /juego/t/*.webp
+            /juego/t/*.png
+            /juego/t/*.jpg
+            /juego/e/*.webp
+            /juego/e/*.png
+            /juego/e/*.jpg
             !/juego/*.mp3
             !/juego/*.mp4
             !/juego/*.ogg
@@ -43,6 +51,14 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: coordination/candidates/claude-20261224-0706/telefono-movimiento.patch
           persist-credentials: false
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21f04b2d28f6476365cb35b42f15a3dec9d092eb
+          path: cover-fixture
+          sparse-checkout: coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Verify exact source and run mobile browser
         shell: bash
         run: |
@@ -52,6 +68,12 @@ jobs:
           test "$(git hash-object "$patchfile")" = 536052cae87bcde7d289e9c214c424f0de7fd53f
           (cd qa/32 && git apply --check "$patchfile" && git apply "$patchfile")
           test "$(git hash-object qa/32/juego/juego.js)" = 89cd7c5ffb544a49ccd64754982043089a7e8e29
+          test -f qa/32/juego/lib/astronomy.browser.min.js
+          test -f qa/32/juego/lib/three.module.min.js
+          test -f qa/32/juego/lib/GLTFLoader.js
+          cover=cover-fixture/coordination/candidatos/32sosayon-bahia-portada.webp.b64
+          test "$(git hash-object "$cover")" = f57b11b46d9fb596d2169c9b7fdc22ae7ff0ef6c7
+          base64 -d "$cover" > qa/32sosayon-bahia-portada.webp
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
           cat > qa-phone.cjs <<'QA32'
           const { chromium }=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
