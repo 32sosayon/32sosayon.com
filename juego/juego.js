@@ -1,6 +1,7 @@
 import {rolTouch32,marcarTouch32,permiteTap32} from './touch32.mjs';
 import {crearTelefonoMano32} from './telefono-mano32.mjs';
 import {capturarFotogramaEstudio32} from './video-estudio32.mjs';
+import {encuadre32,perfilConcierto32} from './direccion-visual32.mjs';
 import {capturarRGB32} from './director-captura32.mjs';
 import {planearViaje32} from './viajes32.mjs';
 import {crearHogar32} from './hogar32.mjs';
@@ -472,7 +473,7 @@ const conciertoTelefono32={
 
 // Sin música sintética: las grabaciones locales se gestionan por la radio del artista.
 function escenario32(id){
- const raiz=new T.Group(),obj=new T.Object3D(),color=new T.Color()
+ const raiz=new T.Group(),obj=new T.Object3D(),color=new T.Color(),perfil=perfilConcierto32(id)
  const geo=new T.BoxGeometry(1,1,1),mat=new T.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending})
  const bandas=new T.InstancedMesh(geo,mat,96)
  bandas.frustumCulled=false;bandas.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -496,8 +497,8 @@ function escenario32(id){
    const fin=origen.clone().addScaledVector(direccion,largo)
    for(const signo of [-1,1])rama(fin,angulo+signo*(.64+.14*nivel),.52+signo*.22+.10*(3-nivel),largo*.73,nivel-1)
  }
- for(let i=0;i<12;i++){
-   const a=(i+1)*Math.PI/7
+ for(let i=0;i<perfil.ramas;i++){
+   const a=(i+1)*2*Math.PI/perfil.ramas
    rama(new T.Vector3(Math.sin(a)*10,0,Math.cos(a)*10),a,.11,3.3+.85*Math.sin(i*7),3)
  }
  const tallo=new T.CylinderGeometry(.55,1,1,6)
@@ -506,7 +507,7 @@ function escenario32(id){
  ramas.forEach((r,i)=>bosque.setMatrixAt(i,r.matriz))
  bosque.computeBoundingSphere();raiz.add(bosque)
  const niveles=Array.from({length:4},()=>new T.Color())
- const tonos=[.08,.97,.71,.53,.87,.34,.64],desfase=id==='27'?.15:id==='509'?.46:0
+ const tonos=perfil.tonos,desfase=0
  function animar(t,bajo,brillo,reducir){
    const b=t/pulso32%112,n=Math.floor(b/16),u=b%16/16,trans=T.MathUtils.smoothstep(u,.78,1)
    const a=reducir?.18:1, pulso=bajo*a
@@ -520,18 +521,18 @@ function escenario32(id){
    }
    for(let i=0;i<ramas.length;i++)bosque.setColorAt(i,niveles[ramas[i].nivel])
    bosque.instanceColor.needsUpdate=true
-   const ola=Math.sin(b*Math.PI/8),alza=8+a*(1-Math.cos(b*Math.PI/8))*(n===3?5:1)
-   disco.position.set(0,alza,0);disco.scale.setScalar(2.6+.36*pulso)
+   const ola=Math.sin(b*Math.PI/8),alza=8+a*(1-Math.cos(b*Math.PI/8))*(n===3?perfil.alza:1)
+   disco.position.set(0,alza,0);disco.scale.setScalar(perfil.orbe+.36*pulso)
    for(let i=0;i<4;i++){
      const h=anillos[i]
      h.position.copy(disco.position)
-     h.rotation.set(.18*i+a*.25*ola,i*.32+a*.28*Math.sin(t*.7+i),t*.22*a)
+     h.rotation.set(.18*i+a*.25*ola,i*.32+a*.28*Math.sin(t*.7+i),t*.22*a*perfil.espiral)
      h.scale.setScalar(3+i*.75+.45*pulso)
    }
    for(let i=0;i<96;i++){
      const ang=i*Math.PI/48,onda=.5+.5*Math.sin(ang*(3+n)+b*.8)
      const alto=1.3+a*(onda*(2+4*brillo)+pulso*2)
-     const radio=8+1.2*Math.sin(ang*6+b*.4)*a
+     const radio=perfil.radio+perfil.onda*Math.sin(ang*6+b*.4)*a
      obj.position.set(Math.sin(ang)*radio,alto*.5+.25,Math.cos(ang)*radio)
      obj.rotation.set(.12*a*ola,ang,.07*a*Math.cos(ang*3+b))
      obj.scale.set(.09,alto,.09);obj.updateMatrix();bandas.setMatrixAt(i,obj.matrix)
@@ -1371,7 +1372,7 @@ function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.Arrow
   else if (sube?.como === 'cohete' || sube?.como === 'posa') camCohete(dt)
   else if (modo === 'sube') { v1.set(foco.x + 2.8, Math.max(1.2, foco.y * .75 + .6), foco.z + 4.2); cp.lerp(v1, 1 - Math.exp(-1.5 * dt)); cm.lerp(v2.set(foco.x, foco.y + 1.2, foco.z), 1 - Math.exp(-4 * dt)) }
   else if (modo === 'ropero') { const an = innerWidth > innerHeight, di = (rp.cabeza ? .98 : 2.5) * rp.z * (an ? 1 : rp.cabeza ? 1.35 : 2), al = J.pos.y + (rp.cabeza ? 1.62 : .98), a = J.dir + rp.a, la = an ? .20 * di : 0, ba = an ? 0 : .165 * di; v1.set(J.pos.x + Math.sin(a) * di * Math.cos(rp.p) + Math.cos(a) * la, al + Math.sin(rp.p) * di - ba, J.pos.z + Math.cos(a) * di * Math.cos(rp.p) - Math.sin(a) * la); v1.y = Math.max(.25, v1.y); const k = 1 - Math.exp(-7 * dt); cp.lerp(v1, k); cm.lerp(v2.set(J.pos.x + Math.cos(a) * la, al - ba, J.pos.z - Math.sin(a) * la), k) }
-  else { const vertical32=cam.aspect<.85, di = J.enAuto ? (vertical32?7:5.3) : (vertical32?3.15:2.35), al = J.enAuto ? 1.35 : (vertical32?1.28:1.52), la = J.enAuto ? 0 : (vertical32?.19:.42), py = mira.p + (J.enAuto ? .06 : 0), dx = Math.sin(mira.y) * Math.cos(py), dz = Math.cos(mira.y) * Math.cos(py); v1.set(foco.x + dx * di + Math.cos(mira.y) * la, foco.y + al + Math.sin(py) * di, foco.z + dz * di - Math.sin(mira.y) * la); v1.y = SUP ? Math.max(mundos.altura(v1.x, v1.z) + .32, v1.y) : REAL ? Math.min(real.techo(foco), Math.max(foco.y + .35, v1.y)) : Math.max(.35, v1.y); 
+  else { const enc=encuadre32({aspecto:cam.aspect,velocidad:vel,auto:J.enAuto,reducido:movRed32.matches}), di=enc.distancia,al=enc.altura,la=enc.lado, py = mira.p + (J.enAuto ? .06 : 0), dx = Math.sin(mira.y) * Math.cos(py), dz = Math.cos(mira.y) * Math.cos(py); v1.set(foco.x + dx * di + Math.cos(mira.y) * la, foco.y + al + Math.sin(py) * di, foco.z + dz * di - Math.sin(mira.y) * la); v1.y = SUP ? Math.max(mundos.altura(v1.x, v1.z) + .32, v1.y) : REAL ? Math.min(real.techo(foco), Math.max(foco.y + .35, v1.y)) : Math.max(.35, v1.y); 
     cp.lerp(v1, 1 - Math.exp(-(J.enAuto ? 6 : 9) * dt))
     // Comprobar la trayectoria ya interpolada, también al doblar esquinas.
     if (!(J.enAuto && REAL && TR.autov && foco.y > 14)) {
