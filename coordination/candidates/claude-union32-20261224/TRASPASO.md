@@ -64,3 +64,4 @@ python3 ia32-cola.py
 - 24 dic 16:45 · Claude · traspaso creado. Siguiente: paso 1.
 - 24 dic 16:50 · Claude · cola local agregada.
 - 24 dic 16:57 · Claude · pasos 1, 2 y 6 listos, 7 empezado; encargo para Dot y diez tareas nuevas. Siguiente: paso 5 con internet.
+- 24 dic 17:05 · Claude · bóveda del asalto con acero usado (visto en pantalla; asalto probado en 27 y 509) y papel de regalo con dibujo propio (carga sin errores, falta verlo de cerca). Tareas 04 y 07 salen de la cola. Aviso de rutas al inicio de `coordination/AGENT_HANDOFF.md`.

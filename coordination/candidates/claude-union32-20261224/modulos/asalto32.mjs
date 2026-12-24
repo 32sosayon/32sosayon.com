@@ -18,8 +18,15 @@ export function crearAsalto32({ T, S, J, num = '32', evo = null, choca = null, r
   const plan = columna(COL), escape = columna(ESC); escape.visible = false
   // Bóveda: tres paredes, techo y puerta (cajas de choque 2D como el resto del motor)
   const boveda = new T.Group(); boveda.visible = false; raizG.add(boveda)
-  const mMetal = M(0, new T.MeshStandardMaterial({ color: 0x3a3f47, roughness: .45, metalness: .85 }))
-  const mPuerta = M(0, new T.MeshStandardMaterial({ color: 0x585f69, roughness: .3, metalness: .95 }))
+  // acero usado: planchas con juntas, remaches, rayones y óxido, todo dibujado aquí
+  const acero = (() => { const c = document.createElement('canvas'), r = document.createElement('canvas'); c.width = c.height = r.width = r.height = 256; const x = c.getContext('2d'), y = r.getContext('2d'); let q = 7; const n = () => (q = q * 16807 % 2147483647) / 2147483647
+    x.fillStyle = '#b9bdc2'; x.fillRect(0, 0, 256, 256); y.fillStyle = '#707070'; y.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 900; i++) { const a = n() * 256, b = n() * 256, l = 10 + n() * 60, k = n(); x.fillStyle = k > .5 ? '#ffffff12' : '#00000014'; x.fillRect(a, b, l, 1); y.fillStyle = k > .5 ? '#ffffff14' : '#00000018'; y.fillRect(a, b, l, 1) }
+    for (let i = 0; i < 26; i++) { const a = n() * 256, b = 150 + n() * 106, w = 6 + n() * 26, g = x.createRadialGradient(a, b, 0, a, b, w); g.addColorStop(0, '#6b3a1c70'); g.addColorStop(1, '#6b3a1c00'); x.fillStyle = g; x.fillRect(a - w, b - w, w * 2, w * 2); const h = y.createRadialGradient(a, b, 0, a, b, w); h.addColorStop(0, '#ffffff90'); h.addColorStop(1, '#ffffff00'); y.fillStyle = h; y.fillRect(a - w, b - w, w * 2, w * 2) }
+    for (const k of [0, 128]) { x.fillStyle = '#23262b'; x.fillRect(k, 0, 3, 256); x.fillRect(0, k, 256, 3); for (let i = 0; i < 8; i++) { const e = i * 32 + 16; for (const [a, b] of [[k + 11, e], [e, k + 11]]) { x.fillStyle = '#4a4e55'; x.beginPath(); x.arc(a + 1, b + 1, 3.6, 0, 7); x.fill(); x.fillStyle = '#dfe3e8'; x.beginPath(); x.arc(a, b, 2.7, 0, 7); x.fill() } } }
+    const t = v => { const o = M(0, new T.CanvasTexture(v)); o.wrapS = o.wrapT = T.RepeatWrapping; o.repeat.set(2, 2); o.anisotropy = 4; return o }, m = t(c); m.colorSpace = T.SRGBColorSpace; return { map: m, roughnessMap: t(r), bumpMap: m, bumpScale: 1.2, envMap: env } })()
+  const mMetal = M(0, new T.MeshStandardMaterial({ color: 0x7d838c, roughness: .95, metalness: .8, envMapIntensity: 1.8, emissive: 0x0c0e12, ...acero }))
+  const mPuerta = M(0, new T.MeshStandardMaterial({ color: 0xa3a9b1, roughness: .7, metalness: .9, envMapIntensity: 2.2, emissive: 0x101318, ...acero }))
   const pared = (w, h, d, x, y, z, m = mMetal) => { const b = new T.Mesh(G(new T.BoxGeometry(w, h, d)), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; boveda.add(b); return b }
   pared(3.4, 2.8, .2, 0, 1.4, -1.6); pared(.2, 2.8, 3.4, -1.6, 1.4, 0); pared(.2, 2.8, 3.4, 1.6, 1.4, 0); pared(3.4, .2, 3.4, 0, 2.9, 0)
   const puerta = pared(3, 2.6, .16, 0, 1.3, 1.62, mPuerta)

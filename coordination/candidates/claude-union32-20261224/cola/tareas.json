@@ -1,9 +1,7 @@
 [
  {"id": "02-web-telefono", "archivo": "../correcciones-hoy.mjs", "buscar": "grande: 1, f(q)", "pide": "Revisa la app La web del teléfono: botones que cambian la dirección de un iframe. Propón un mensaje corto si la página no carga."},
- {"id": "04-regalos-textura", "archivo": "../ideas32/navidad32.mjs", "buscar": "const cajasR", "alterno": "cajasR = new", "pide": "Propón un material de papel de regalo más real, con un dibujo propio hecho en canvas de 128 px. Sin imágenes externas."},
  {"id": "05-portal-liviano", "archivo": "../ideas32/portal32.mjs", "buscar": "fragmentShader", "pide": "Propón una versión más barata de este sombreado para celular, que se vea parecida."},
  {"id": "06-desafio-o-retos", "archivo": "../ideas32/desafio32.mjs", "buscar": "const TIPOS", "pide": "main ya tiene retos32.mjs. Escribe en cinco líneas cómo dejar uno solo sin perder la racha diaria."},
- {"id": "07-boveda-textura", "archivo": "../modulos/asalto32.mjs", "buscar": "MeshStandardMaterial", "pide": "Propón valores de color, rugosidad y metal para que la bóveda parezca acero usado. Solo números y una razón corta."},
  {"id": "08-textura-puertas", "archivo": "../modulos/textura32.mjs", "buscar": "export function", "pide": "Propón cómo bajar el relieve cuando el material es madera oscura, sin agregar imágenes."},
  {"id": "09-jefe-textura", "archivo": "../modulos/jefe32.mjs", "buscar": "Material(", "pide": "Propón color, rugosidad y metal más reales para el jefe. Solo números y una razón corta."},
  {"id": "10-aviso-evolucion", "archivo": "../modulos/evolucion32.mjs", "buscar": "export function", "pide": "Propón una señal con luz o sonido, sin texto en pantalla, para avisar que el personaje evolucionó."},
