@@ -62,13 +62,19 @@ export function crearSistema(api) {
     function cerrar(){
       activo=false;version++;limpiar();obs.disconnect()
       document.removeEventListener('visibilitychange',ocultar)
-      window.removeEventListener('pagehide',cerrar)
+      window.removeEventListener('pagehide',alSalir)
     }
-    function ocultar(){if(document.hidden){elegir(fav);nota.textContent='Sesión detenida por privacidad.'}}
+    function pausar(){elegir(fav);nota.textContent='Sesión detenida por privacidad.'}
+    function ocultar(){if(document.hidden)pausar()}
+    function alSalir(e){
+      // La caché de navegación restaura la misma instancia con sus controles.
+      if(e.persisted && q.isConnected && !tel.hidden)pausar()
+      else cerrar()
+    }
     const obs=new MutationObserver(()=>{if(!q.isConnected||tel.hidden)cerrar()})
     obs.observe(tel,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})
     document.addEventListener('visibilitychange',ocultar)
-    window.addEventListener('pagehide',cerrar)
+    window.addEventListener('pagehide',alSalir)
     function elegir(tipo){
       fav=tipo;const v=++version;limpiar();zona.replaceChildren()
       try{localStorage.setItem(clave,tipo)}catch{}
