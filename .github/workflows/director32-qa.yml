@@ -1,0 +1,38 @@
+name: Director32 WebGL QA
+on:
+  push:
+    branches: [mejora/fisica-lluvia-32-v1]
+    paths:
+      - '.github/workflows/director32-qa.yml'
+      - 'juego/director-captura32.mjs'
+      - 'juego/tests/director-captura32*'
+      - 'juego/juego.js'
+permissions:
+  contents: read
+concurrency:
+  group: director32-qa
+  cancel-in-progress: true
+jobs:
+  captura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pruebas locales y sintaxis
+        run: |
+          node juego/tests/director-captura32.test.mjs
+          node --check juego/juego.js
+      - name: Instalar navegador de pruebas
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium --only-shell
+      - name: Probar escena real sin audio ni conexiones externas
+        run: |
+          python3 -m http.server 8777 --bind 127.0.0.1 >/tmp/director32-http.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8777/juego/ >/dev/null && break; sleep 1; done
+          node juego/tests/director-captura32.visual.cjs
