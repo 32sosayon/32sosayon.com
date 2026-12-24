@@ -1,0 +1,71 @@
+{
+  "schema": "motor32.texturas-espacio.v1",
+  "baseCandidate": "coordination/candidates/ia32-escalonado32/handoff.json",
+  "file": "espacio.js",
+  "base": "b2870808c2908b7a9527e2c7e018ff4722ee9e45",
+  "result": "f87ca381433ab0d81638b86417db4566b90f63e7",
+  "sha256": "fb4cc5838acc724ce0146cd648be929e0809f62ebd8bbc896bb6fc75f25e86fc",
+  "patch": {
+    "method": "literal replacement unique",
+    "replacements": [
+      {
+        "from": "  const viste = o => { if (!o.mapa || o.pide) return; o.pide = 1; const pon = (f, k, m) => TL.load(`./e/${f}.webp`, x => { x.anisotropy = 8; x.wrapS = T.RepeatWrapping; o.u[k].value = x; if (m) o.sube = m }, undefined, () => o.pide = 0); pon(o.mapa, 'map', 'hm'); if (o.n === 'Luna') pon('luna_h', 'mah'), o.alt = 1; if (o.anillo) TL.load('./e/anillos.png', x => { x.anisotropy = 8; o.anillo.material.uniforms.an.value = x; o.anillo.material.uniforms.ha.value = 1 }) }",
+        "to": "  // Cada imagen tiene su propia carga/retroceso: un relieve ausente nunca vuelve a pedir el albedo exitoso.\n  const viste = o => {\n    if (!o.mapa || o.pide || performance.now() < (o.proximaTextura32 || 0)) return;\n    const estados=o.texturas32??=(Object.create(null));\n    const recursos=[['map','./e/'+o.mapa+'.webp']];\n    if(o.n==='Luna')recursos.push(['mah','./e/luna_h.webp']);\n    if(o.anillo)recursos.push(['an','./e/anillos.png']);\n    for(const [k] of recursos) estados[k]??={intentos:0,estado:'nuevo',proximo:0};\n    const sincroniza=()=>{\n      const pendientes=Object.values(estados).filter(s=>s.estado==='nuevo'||s.estado==='espera');\n      o.pide=pendientes.length===0?1:0;\n      o.proximaTextura32=pendientes.length?Math.min(...pendientes.map(s=>s.proximo)):0;\n      // No usar el mapa de altura negro de reserva: se habilita solo cuando ambos recursos llegaron.\n      if(estados.mah?.estado==='listo'&&estados.map?.estado==='listo')o.u.hh.value=1;\n    };\n    for(const [k,url] of recursos){\n      const s=estados[k];if((s.estado!=='nuevo'&&s.estado!=='espera')||performance.now()<s.proximo)continue;\n      s.estado='cargando';s.intentos++;\n      const fallo=()=>{if(s.estado!=='cargando')return;s.estado=s.intentos>=3?'agotado':'espera';s.proximo=performance.now()+5000*3**(s.intentos-1);sincroniza()};\n      try{TL.load(url,x=>{if(s.estado!=='cargando')return;x.anisotropy=8;\n        if(k==='an'){o.anillo.material.uniforms.an.value=x;o.anillo.material.uniforms.ha.value=1}\n        else{x.wrapS=T.RepeatWrapping;o.u[k].value=x;if(k==='map')o.sube='hm'}\n        s.estado='listo';sincroniza();\n      },undefined,fallo)}catch{fallo()}\n    }\n    sincroniza();\n  }",
+        "count": 1
+      },
+      {
+        "from": "if (c.alt) c.u.hh.value = 1; ",
+        "to": "",
+        "count": 1
+      },
+      {
+        "from": "if (c.mapa && !c.pide && ap > .006) viste(c);",
+        "to": "if (c.mapa && !c.pide && ap > .006 && performance.now() >= (c.proximaTextura32 || 0)) viste(c);",
+        "count": 1
+      }
+    ]
+  },
+  "classic": {
+    "modules": 37,
+    "sha256": "142f546f513f50f756693b590192ea6ba7a8aff7eafb2bd3d977fecd2fdf85ac",
+    "blob": "afc7b0c35e8b361ed040d78527e4278e3dc0876a",
+    "bytes": 1819933,
+    "gzip": 469880,
+    "workerHtmlUnchanged": true
+  },
+  "qa": {
+    "defecto": "Fallo de textura de relieve lunar resetea o.pide, vuelve a cargar albedo correcto y relieve cada frame. hh se habilita antes de que el mapa de relieve real llegue y el shader usa el negro de reserva. Anillos sin retry.",
+    "reparacion": "Estados independientes, conservar texturas correctas, 3 intentos máx por recurso, 5/15 s de retroceso, hh sólo al confirmar albedo y mapa de altura, anillos conservan fallback al fallar.",
+    "fixture": {
+      "oldLoads": 122,
+      "newLoadsAt60Frames": 2,
+      "newAfterRetry": 3,
+      "saturnLoadsTotal": 4,
+      "realThree": "170",
+      "mockTransport": true,
+      "shaderUnchanged": true
+    },
+    "egl": {
+      "shader": "exact FS original, OpenGL ES 3.2 llvmpipe",
+      "asset": "tierra_dia.webp (fixture de albedo, no imagen lunar)",
+      "asset_sha256": "e0861a67e8f75886e0b50ed59c72a82188992c3caa00db51eb27d2fe4f931831",
+      "changedPixels": 3824,
+      "totalPixels": 4096,
+      "rgbMAE": 10.822916666666666,
+      "maxDelta": 154,
+      "withoutInvalidHeight": "36f81f1dd58dedb4b90a9fe84877ad83320655a594629d3b8f9c710980bd203f",
+      "glError": 0
+    },
+    "limits": "No acceso a las imágenes lunares originales en el mirror, no se afirma que estén ausentes del servidor. No browser, no PS4, no FPS ni captura jugable. Prueba fixture de fallo y shader real; ningún activo sustituido."
+  },
+  "tests": [
+    {
+      "command": "node test.cjs <source-dir> <espacio-base.js>",
+      "source": "const fs=require('fs'),p=require('path'),assert=require('assert/strict');const root=process.argv[2],espOld=fs.readFileSync(process.argv[3],'utf8'),S={'espacio.js':fs.readFileSync(p.join(root,'espacio.js'),'utf8')},tickOld=\"if (c.alt) c.u.hh.value = 1; \",callNew=\"if (c.mapa && !c.pide && ap > .006 && performance.now() >= (c.proximaTextura32 || 0)) viste(c);\";\n\n(async()=>{const vm=require('vm'),T=await import('data:text/javascript;base64,'+fs.readFileSync(p.join(root,'lib/three.module.min.js')).toString('base64'));function fixture(src,choice='Luna'){let now=0;const loads=[],pending=[];const TL={load(url,ok,progress,fail){loads.push(url);pending.push({url,ok,fail});return new T.Texture()}};const exec=vm.runInNewContext(src.slice(src.indexOf('  const viste = o =>'),src.indexOf('\\n  const kep ='))+';viste',{T,TL,performance:{now:()=>now}});const black=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);const o={n:choice,mapa:choice==='Luna'?'luna':'saturno',u:{map:{value:black},mah:{value:black},hm:{value:0},hh:{value:0}}};if(choice==='Saturno')o.anillo={material:{uniforms:{an:{value:black},ha:{value:0}}}};const step=path=>{if(path===undefined)exec(o);else{const x=pending.splice(pending.findIndex(x=>x.url.endsWith(path)),1)[0];assert(x);return x}};return {o,loads,pending,step,black,now:v=>now=v};}\nconst old=fixture(espOld);old.step();let om=old.step('luna.webp');om.ok(new T.Texture());assert.equal(old.o.alt,1);old.step('luna_h.webp').fail();for(let i=0;i<60;i++){old.step();old.step('luna.webp').ok(new T.Texture());old.step('luna_h.webp').fail()}assert.equal(old.loads.length,122);\nconst f=fixture(S['espacio.js']);f.step();const m=new T.Texture();f.step('luna.webp').ok(m);assert.equal(f.o.u.hh.value,0);f.step('luna_h.webp').fail();for(let i=0;i<60;i++)f.step();assert.equal(f.loads.length,2);assert.equal(f.o.u.map.value,m);assert.equal(f.o.u.mah.value,f.black);assert.equal(f.o.u.hh.value,0);f.now(5000);f.step();assert.equal(f.loads.length,3);const h=new T.Texture();f.step('luna_h.webp').ok(h);assert.equal(f.o.u.hh.value,1);assert.equal(f.o.u.mah.value,h);assert.equal(f.o.u.map.value,m);f.now(999999);for(let i=0;i<60;i++)f.step();assert.equal(f.loads.length,3);\nconst r=fixture(S['espacio.js'],'Saturno');r.step();r.step('saturno.webp').ok(new T.Texture());r.step('anillos.png').fail();r.now(5000);r.step();r.step('anillos.png').fail();r.now(20000);r.step();r.step('anillos.png').fail();r.now(100000);r.step();assert.equal(r.loads.length,4);assert.equal(r.o.anillo.material.uniforms.ha.value,0);\nconst hFirst=fixture(S['espacio.js']);hFirst.step();hFirst.step('luna_h.webp').ok(new T.Texture());assert.equal(hFirst.o.u.hh.value,0);hFirst.step('luna.webp').ok(new T.Texture());assert.equal(hFirst.o.u.hh.value,1);\nassert(!S['espacio.js'].includes(tickOld));assert(S['espacio.js'].includes(callNew));console.log('TEX QA '+JSON.stringify({oldLoads:old.loads.length,newLoadsAt60Frames:2,newAfterRetry:3,saturnRetries:r.loads.length,actualThree:T.REVISION,realShaderUnchanged:true}));\n})().catch(e=>{console.error(e.stack);process.exitCode=1});"
+    },
+    {
+      "command": "python test-egl.py <espacio.js> <tierra_dia.webp>",
+      "source": "import pathlib,re,ctypes as C,sys, numpy as np, hashlib\n\"\"\"Render EGL/GLES3 de las expresiones exactas de shader real.js sobre fixture de pared.\nUsa texturas originales del juego; no simula ciudad/PS4 ni pipeline Three completo.\"\"\"\nimport ctypes as C,os,re,sys,pathlib,json,hashlib\nimport numpy as np\nfrom PIL import Image\nos.environ.setdefault('EGL_PLATFORM','surfaceless')\nE=C.CDLL('libEGL.so.1');G=C.CDLL('libGLESv2.so.2')\nI=C.c_int;U=C.c_uint;F=C.c_float;P=C.c_void_p\ndef fun(lib,n,rest,*args):\n f=getattr(lib,n);f.restype=rest;f.argtypes=list(args);return f\ndef arr(v,typ=I):return (typ*len(v))(*v)\ndisplay=fun(E,'eglGetDisplay',P,P)(None);maj=I();mi=I()\nassert fun(E,'eglInitialize',U,P,C.POINTER(I),C.POINTER(I))(display,C.byref(maj),C.byref(mi))\nassert fun(E,'eglBindAPI',U,U)(0x30A0)\nconf=P();n=I();assert fun(E,'eglChooseConfig',U,P,C.POINTER(I),C.POINTER(P),I,C.POINTER(I))(display,arr([0x3033,1,0x3040,0x40,0x3024,8,0x3023,8,0x3022,8,0x3025,16,0x3038]),C.byref(conf),1,C.byref(n)) and n.value\nW,H=64,64\nsurf=fun(E,'eglCreatePbufferSurface',P,P,P,C.POINTER(I))(display,conf,arr([0x3057,W,0x3056,H,0x3038]));ctx=fun(E,'eglCreateContext',P,P,P,P,C.POINTER(I))(display,conf,None,arr([0x3098,3,0x3038]));assert surf and ctx\nassert fun(E,'eglMakeCurrent',U,P,P,P,P)(display,surf,surf,ctx)\ngetstr=fun(G,'glGetString',C.c_char_p,U);renderer=getstr(0x1F01).decode();version=getstr(0x1F02).decode();print(renderer,version)\n\ndef shader(src,kind):\n sh=fun(G,'glCreateShader',U,U)(kind);b=src.encode();ss=(C.c_char_p*1)(b)\n fun(G,'glShaderSource',None,U,I,C.POINTER(C.c_char_p),C.POINTER(I))(sh,1,ss,None);fun(G,'glCompileShader',None,U)(sh)\n out=I();fun(G,'glGetShaderiv',None,U,U,C.POINTER(I))(sh,0x8B81,C.byref(out))\n if not out.value:\n  log=C.create_string_buffer(16384);fun(G,'glGetShaderInfoLog',None,U,I,C.POINTER(I),P)(sh,len(log),None,log);raise RuntimeError(log.value.decode())\n return sh\n\nsrc=pathlib.Path(sys.argv[1]).read_text()\nnoise=re.search(r'const NOISE = `([\\s\\S]*?)`',src).group(1)\nfs=re.search(r'const FS = NOISE \\+ `([\\s\\S]*?)`',src).group(1)\nfrag='#version 300 es\\nprecision highp float; precision highp int;\\n#define varying in\\n#define texture2D texture\\n#define gl_FragColor frag\\nout vec4 frag;\\n'+noise+fs\nvs='''#version 300 es\nout vec3 o,w;out vec2 u;\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));u=p*.5;vec2 q=p-1.;o=normalize(vec3(q*.65,1.));w=o-vec3(0.,0.,3.);gl_Position=vec4(p*2.-1.,0.,1.);}\n'''\npr=fun(G,'glCreateProgram',U)()\nfor sh in [shader(vs,0x8B31),shader(frag,0x8B30)]:fun(G,'glAttachShader',None,U,U)(pr,sh)\nfun(G,'glLinkProgram',None,U)(pr);res=I();fun(G,'glGetProgramiv',None,U,U,C.POINTER(I))(pr,0x8B82,C.byref(res));assert res.value\nfun(G,'glUseProgram',None,U)(pr)\nloc=lambda n:fun(G,'glGetUniformLocation',I,U,C.c_char_p)(pr,n.encode())\nfor n,val in {'a':(.6,.6,.6),'b':(.35,.35,.35),'c':(.8,.8,.8),'sol':(.4,.3,.86),'ce':(0,0,-3)}.items():fun(G,'glUniform3f',None,I,F,F,F)(loc(n),*val)\nfor n,val in {'t':0.,'ro':1.,'an':.08,'hm':1.,'bri':1.}.items():fun(G,'glUniform1f',None,I,F)(loc(n),val)\nfun(G,'glUniform1i',None,I,I)(loc('k'),1)\nrot=np.eye(3,dtype='f4');fun(G,'glUniformMatrix3fv',None,I,I,U,P)(loc('rot'),1,0,rot.ctypes.data)\nbase=pathlib.Path(sys.argv[2])\nfor i,(name,data) in enumerate([('map',np.asarray(Image.open(base).convert('RGBA'),dtype='u1')),('mah',np.array([[[0,0,0,255]]],dtype='u1'))]):\n tex=U();fun(G,'glGenTextures',None,I,C.POINTER(U))(1,C.byref(tex));fun(G,'glActiveTexture',None,U)(0x84C0+i);fun(G,'glBindTexture',None,U,U)(0xDE1,tex)\n h,w,_=data.shape;fun(G,'glTexImage2D',None,U,I,I,I,I,I,U,U,P)(0xDE1,0,0x8058,w,h,0,0x1908,0x1401,data.ctypes.data)\n for a,b in [(0x2801,0x2601),(0x2800,0x2601),(0x2802,0x2901),(0x2803,0x812F)]:fun(G,'glTexParameteri',None,U,U,I)(0xDE1,a,b)\n fun(G,'glUniform1i',None,I,I)(loc(name),i)\nfor n in ['dia','noc','nub']:fun(G,'glUniform1i',None,I,I)(loc(n),0)\nfun(G,'glViewport',None,I,I,I,I)(0,0,W,H)\ndef draw(hh):\n fun(G,'glUniform1f',None,I,F)(loc('hh'),hh)\n fun(G,'glDrawArrays',None,U,I,I)(0x0004,0,3)\n pix=np.zeros((H,W,4),'u1');fun(G,'glReadPixels',None,I,I,I,I,U,U,P)(0,0,W,H,0x1908,0x1401,pix.ctypes.data)\n assert fun(G,'glGetError',U)()==0\n return pix\na,b=draw(0),draw(1);delta=np.abs(a[:,:,:3].astype(int)-b[:,:,:3].astype(int));assert np.any(delta>0)\nprint('EGL QA',json.dumps(dict(shader='exact FS',asset_sha256=hashlib.sha256(base.read_bytes()).hexdigest(),asset='tierra_dia.webp (fixture only, not lunar image)',changed_pixels=int(np.any(delta>0,axis=2).sum()),rgb_mae=float(delta.mean()),max_delta=int(delta.max()),without=hashlib.sha256(a.tobytes()).hexdigest(),err=0)))"
+    }
+  ]
+}
