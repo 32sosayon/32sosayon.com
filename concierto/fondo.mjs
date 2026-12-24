@@ -18,9 +18,9 @@ function accesos () {
 // sin 3D (equipo sin tarjeta gráfica): una foto nítida del mismo concierto, sin el cartel ni el fondo borroso
 function quieto () {
   const d = document.createElement('div'); d.id = 'c32-fondo'; d.setAttribute('aria-hidden', 'true')
-  d.style.background = `#12060f url("${url(innerWidth < innerHeight ? 'quieto-alto.jpg?4' : 'quieto-ancho.jpg?4')}") center 40%/cover no-repeat`
+  d.style.background = `#12060f url("${url(innerWidth < innerHeight ? 'quieto-alto.jpg?5' : 'quieto-ancho.jpg?5')}") center 40%/cover no-repeat`
   const i = new Image(); i.onload = () => { document.getElementById('c32-fondo')?.remove(); document.body.prepend(d); document.body.classList.add('c32-listo') }
-  i.src = url(innerWidth < innerHeight ? 'quieto-alto.jpg?4' : 'quieto-ancho.jpg?4')
+  i.src = url(innerWidth < innerHeight ? 'quieto-alto.jpg?5' : 'quieto-ancho.jpg?5')
 }
 
 function arranca () {
