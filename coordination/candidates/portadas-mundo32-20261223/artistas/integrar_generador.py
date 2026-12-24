@@ -21,8 +21,8 @@ r("def preparar_catalogo(a):\n", '''def miniaturas(datos):
         except (OSError,ValueError):print('Sin miniatura chica:',v)
     return datos
 def vestir(a,datos):
-    from pagina32 import pagina as nueva, boveda, afiche
-    c=json.loads(datos['canal.json']);datos['index.html']=nueva(a,c['videos'],c.get('shorts',[]),c.get('posts',[])).encode('utf-8');datos['boveda/index.html']=boveda(a,c['videos']).encode('utf-8');datos['afiche/index.html']=afiche(a).encode('utf-8')
+    from pagina32 import pagina as nueva, boveda, afiche, historia
+    c=json.loads(datos['canal.json']);datos['index.html']=nueva(a,c['videos'],c.get('shorts',[]),c.get('posts',[])).encode('utf-8');datos['boveda/index.html']=boveda(a,c['videos']).encode('utf-8');datos['afiche/index.html']=afiche(a).encode('utf-8');datos['historia/index.html']=historia(a,c['videos']).encode('utf-8')
     return miniaturas(datos)
 
 def preparar_catalogo(a):

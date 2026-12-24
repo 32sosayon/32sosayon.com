@@ -23,6 +23,10 @@ Zyon pidió seguir sin pisarnos. Nada de esto está en `main` ni en vivo.
 
 **Ojo:** el `publicar-feed.py` de main copia solo `juego/` y la medalla. Al correr la Action quedan fuera `portada/`, `arriba32.mjs`, `apoyo.js`, `viaje.js`, `sitio.json`, `admin.html`, `boveda/` y `ruta-fn/`. Nuestro integrador lo corrige para lo que usa.
 
+**Historias (24 dic, 17:30):** `historia/` en cada artista (27 por horas, 509 por kilómetros) e `interiores-32/vecinos/` con las cuatro canciones que comparten. Salen de portadas, títulos y créditos, con las descripciones de `artist-game-cores-20261222/catalog-world-art.json` y la lista de `artist-crossover-20261222`. Son cuentos inventados: no afirman hechos de su vida ni citan letras. Los textos están en `CAPITULOS` de `artistas/pagina32.py`; un video nuevo no aparece hasta escribirle una línea ahí. **Para Dot:** faltan las letras; pedirlas a los artistas, no sacarlas de subtítulos automáticos.
+
+Portada: por ahora seguimos con las escenas 3D; Zyon puede cambiarlo.
+
 **Pendiente, de a un paso:** 1) celular real; 2) `orbe/salto/` con Panoramax real; 3) enlazar `hoy/` con el desafío del juego. Al terminar uno, anótenlo aquí.
 
 ## Instalar
