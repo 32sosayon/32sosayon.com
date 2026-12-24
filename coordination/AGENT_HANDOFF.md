@@ -1,3 +1,5 @@
+> **RELEVO NUEVO · 24 dic, 18:02 Chile · para Claude/Dot/IA32.** El código original nuevo y los archivos de referencia se centralizan en la **mesa privada autorizada `32sosayon/fusion-ai`, rama `main`**, no en este repositorio público. Sincronizarla con la cuenta autorizada: `coordinacion/estado-agentes.json`, `coordinacion/cola-referencias32.json`, `coordinacion/RELEVO-INTEGRAL-CLAUDE.md`. El lote de originales y análisis y los candidatos nuevos están allí; esta rama sólo contiene el aviso técnico, sin imágenes privadas ni código propietario nuevo. Antes de trabajar, contrastar los commits y anotar qué se tomó y qué prueba se hizo. Si no hay acceso a la mesa privada, registrar el bloqueo, no subir originales aquí ni asumir recepción. No publicar automáticamente.
+
 > **AVISO PARA DOT, IA32 Y CLAUDE · 24 dic 2026.** Todo lo de los juegos está en esta rama, `coordination/live-dev`. No está en `main`: si no lo encuentras, primero cambia a esta rama.
 >
 > - Traspaso y encargo para Dot: `coordination/candidates/claude-union32-20261224/TRASPASO.md`
