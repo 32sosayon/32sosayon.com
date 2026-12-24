@@ -50,10 +50,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 67a20db4abc2ee3439fa6f6ff2a13a61d7f41064
+          ref: 1999b78f1f6bb4168a2f7dea64b60b7c1cc35bbe
           path: fixture
           sparse-checkout-cone-mode: false
-          sparse-checkout: coordination/candidates/claude-20261224-0706/telefono-movimiento.patch
+          sparse-checkout: |
+            coordination/candidates/claude-20261224-0706/telefono-movimiento.patch
+            coordination/candidates/claude-20261224-0706/telefono-proyeccion-rebase.patch
           persist-credentials: false
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -72,6 +74,11 @@ jobs:
           test "$(git hash-object "$patchfile")" = 536052cae87bcde7d289e9c214c424f0de7fd53f
           (cd qa/32 && git apply --check "$patchfile" && git apply "$patchfile")
           test "$(git hash-object qa/32/juego/juego.js)" = 89cd7c5ffb544a49ccd64754982043089a7e8e29
+          projection="$PWD/fixture/coordination/candidates/claude-20261224-0706/telefono-proyeccion-rebase.patch"
+          test "$(git hash-object "$projection")" = 7b0fa66711c85b3c9fd31c7b80369cc338a53f92
+          (cd qa/32 && git apply --check "$projection" && git apply "$projection")
+          test "$(git hash-object qa/32/juego/juego.js)" = 268b1305c20c28f0699bb4d154e0739d8f428551
+          test "$(git hash-object qa/32/juego/sistema.js)" = 00f0a53194deb43d5f612d3a373ec73bcc227262
           test -f qa/32/juego/lib/astronomy.browser.min.js
           test -f qa/32/juego/lib/three.module.min.js
           test -f qa/32/juego/lib/GLTFLoader.js
@@ -94,16 +101,20 @@ jobs:
             assert.equal(await p.evaluate(()=>window.listo),1,await p.locator('#est').textContent());
             const btn=p.locator('#telefonoControl32'); await btn.waitFor({state:'visible',timeout:15000});
             assert.equal(await p.evaluate(()=>M32.sis.telefonoAbierto),false);
-            await p.screenshot({path:out+'/01-juego.png',timeout:30000});
+            await p.evaluate(()=>window.pausa32=true);await p.screenshot({path:out+'/01-juego.png',timeout:60000});await p.evaluate(()=>window.pausa32=false);
             await btn.tap(); await p.waitForFunction(()=>M32.sis.telefonoAbierto,null,{timeout:10000});
             assert.equal(await btn.getAttribute('aria-label'),'Cerrar teléfono');
             await p.waitForFunction(()=>window.J?.tel>=.95&&J.obj.getObjectByName('Teléfono en mano 32')?.visible===true,null,{timeout:30000});
             await p.waitForFunction(()=>{const t=document.getElementById('tel'),r=t?.getBoundingClientRect();return !!(t&&!t.hidden&&getComputedStyle(t).visibility==='visible'&&r.width>50&&r.height>100&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth)},null,{timeout:15000});
-            const visual=await p.evaluate(()=>{const t=document.getElementById('tel'),r=t.getBoundingClientRect(),x=Math.max(1,Math.min(innerWidth-1,(r.left+r.right)/2)),y=Math.max(1,Math.min(innerHeight-1,(r.top+r.bottom)/2));return {pose:J.tel,prop:J.obj.getObjectByName('Teléfono en mano 32').visible,rect:{x:r.x,y:r.y,w:r.width,h:r.height},visible:getComputedStyle(t).visibility,hit:t.contains(document.elementFromPoint(x,y)),viewport:[innerWidth,innerHeight]};});
-            await p.screenshot({path:out+'/02-telefono.png',timeout:30000});
-            assert(visual.hit,JSON.stringify(visual));
+            const visual=await p.evaluate(()=>{const t=document.getElementById('tel'),r=t.getBoundingClientRect(),x=Math.max(1,Math.min(innerWidth-1,(r.left+r.right)/2)),y=Math.max(1,Math.min(innerHeight-1,(r.top+r.bottom)/2));return {projected:t.dataset.mano32==='1',transform:t.style.transform,pose:J.tel,prop:J.obj.getObjectByName('Teléfono en mano 32').visible,rect:{x:r.x,y:r.y,w:r.width,h:r.height},visible:getComputedStyle(t).visibility,hit:t.contains(document.elementFromPoint(x,y)),viewport:[innerWidth,innerHeight]};});
+            fs.writeFileSync(out+'/visual.json',JSON.stringify(visual,null,2)); console.log('PHONE32_VISUAL',JSON.stringify(visual));
+            await p.evaluate(()=>window.pausa32=true);
+            await p.screenshot({path:out+'/02-telefono.png',timeout:60000});
+            await p.evaluate(()=>window.pausa32=false);
+            assert(visual.hit&&visual.projected,JSON.stringify(visual));
             await btn.tap(); await p.waitForFunction(()=>!M32.sis.telefonoAbierto,null,{timeout:10000});
-            const observed={phoneOpenClose:true,visual,errors,missing,physicalAndroid:false,source:'89cd7c5ffb544a49ccd64754982043089a7e8e29'};
+            assert.equal(await p.evaluate(()=>document.getElementById('tel').dataset.mano32),undefined);
+            const observed={phoneOpenClose:true,visual,errors,missing,physicalAndroid:false,source:'268b1305c20c28f0699bb4d154e0739d8f428551'};
             fs.writeFileSync(out+'/resultado.json',JSON.stringify(observed,null,2)); console.log('PHONE32_RESULT',JSON.stringify(observed)); assert.deepEqual(errors,[]);
           } catch(e) {fs.writeFileSync(out+'/fallo.json',JSON.stringify({error:String(e),errors,missing},null,2)); await p.screenshot({path:out+'/fallo.png',timeout:10000}).catch(()=>{}); throw e;}
           finally {await b.close();}
