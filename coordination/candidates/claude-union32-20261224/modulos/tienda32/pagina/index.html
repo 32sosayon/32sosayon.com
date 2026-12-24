@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Apps y juegos 32</title>
+<meta name="claude:search" content="Página de artista con tienda de apps y juegos: elige entre 32SOSAYON, 27gunssosa y LaFnn509, mira lo recomendado, el ranking propio y las canciones, crea un juego o una app escribiendo qué quieres y úsalo en un teléfono dibujado en la pantalla. Escenarios nocturnos ilustrados, neón y letras grandes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{color-scheme:dark}html{background:#0b0710}body{margin:0;background:#0b0710;color:#fff;font:16px/1.5 system-ui,sans-serif}
+#ed{position:absolute;z-index:6;top:0;left:0;right:0;display:flex;gap:4px;padding:14px max(12px,calc(5vw - 10px));overflow-x:auto}#ed button{font:700 15px system-ui;min-height:44px;padding:8px 14px;border:0;border-radius:22px;background:#0000006b;color:#fff;cursor:pointer;white-space:nowrap}#ed button[aria-pressed=true]{background:#fff;color:#111}
+#bt{position:fixed;z-index:12;right:16px;bottom:16px;min-height:56px;padding:0 22px;border:0;border-radius:28px;background:#fff;color:#111;font:750 16px system-ui;cursor:pointer;box-shadow:0 8px 30px #000a}#velo{position:fixed;inset:0;z-index:15;background:#000000b0}#bt:focus-visible,#ed button:focus-visible{outline:3px solid #ffba78;outline-offset:2px}[hidden]{display:none!important}
+#tel[data-vista=ampliada]{height:min(720px,calc(100svh - 24px))!important;bottom:12px!important}@media(max-width:699px){#tel[data-vista]{right:calc(50vw - min(180px,50vw - 8px))!important;width:min(360px,calc(100vw - 16px))!important}}@media(min-width:1100px){#pag{margin-right:400px}#ed{right:400px}#velo,#bt{display:none!important}#tel[hidden]{transform:none!important;visibility:visible!important;pointer-events:auto!important}#tel{right:44px!important}}</style></head><body>
+<nav id="ed" aria-label="Artista"></nav><main id="pag"></main><button id="bt" type="button">Abrir teléfono</button><div id="velo" hidden></div>
+<script type="module">
+import { crearSistema } from './juego/sistema.js'
+import { crearIA } from './juego/ia32.mjs'
+import { montarPagina32 } from './juego/tienda32/pagina-tienda32.mjs'
+import TEMAS from './temas-datos.mjs'
+{
+  const ED = { 32: ['32SOSAYON', 'SOSAYON OS'], 27: ['27gunssosa', '27 OS'], 509: ['LaFnn509', '509 OS'] }, $ = i => document.getElementById(i), ancho = matchMedia('(min-width:1100px)'); let pag, sis, estilos = []
+  function abre(num) { pag?.deja(); $('tel')?.remove(); for (const s of estilos) s.remove(); const antes = new Set(document.head.children), so = ED[num][1]
+    const ia = crearIA({ mando: {}, base: () => [], ideas: () => ({ 32: ['Créame una carrera de Tu Juego', 'Hazme una caja de ritmos'], 27: ['Créame una carrera de KARRO', 'Hazme un letrero de AMANTES'], 509: ['Créame un juego de ritmo de Estrella', 'Hazme una trivia'] })[num], persona: () => '', reglas: '' })
+    // El mismo teléfono del juego, solo con las apps que funcionan sin la ciudad 3D.
+    const api = { tema: { so, casa: 'el barrio', css: TEMAS[num]?.css || '' }, solo: ['biblioteca', 'serp', 'ia32', 'nota', 'guia'], ia, tactil: () => matchMedia('(pointer:coarse)').matches, enReal: () => false, horaTxt: () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }), ajustes: { sonido: true }, guardar() { }, negocio: () => null, pausa(p) { $('velo').hidden = !p; $('bt').hidden = p; document.body.style.overflow = p && !ancho.matches ? 'hidden' : '' } }
+    sis = crearSistema(api); window.t32 = api.tienda32; window.sis32 = sis; estilos = [...document.head.children].filter(s => !antes.has(s)); pag = montarPagina32($('pag'), api.tienda32); document.body.style.background = api.tienda32.algoritmo.artista.fondo; if (ancho.matches) { sis.telefono(); document.querySelector('.vista32').click() }
+    $('ed').replaceChildren(...Object.keys(ED).sort((a, b) => ['32', '27', '509'].indexOf(a) - ['32', '27', '509'].indexOf(b)).map(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = ED[k][0]; b.setAttribute('aria-pressed', k === num); b.onclick = () => { try { history.replaceState(null, '', '#a' + k) } catch { } abre(k); scrollTo(0, 0) }; return b })) }
+  $('bt').onclick = () => { sis.telefono(); document.querySelector('.vista32').click() }; $('velo').onclick = () => sis.cerrar(); addEventListener('keydown', e => { if (e.key === 'Escape') sis.cerrar() })
+  const h = location.hash.slice(2); abre(ED[h] ? h : '32')
+}
+</script></body></html>

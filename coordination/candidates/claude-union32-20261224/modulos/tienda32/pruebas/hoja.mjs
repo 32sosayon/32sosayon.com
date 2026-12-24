@@ -1,0 +1,1 @@
+import{sirve,navega}from'./nav.mjs';const s=await sirve(new URL('..',import.meta.url).pathname),{b,g,err}=await navega({w:1520,h:900,movil:false});await g.goto(s.url+'/pruebas/hoja.html');await g.waitForFunction('window.ok',{timeout:30000}).catch(()=>{});await g.screenshot({path:'/tmp/hoja.png',fullPage:true});console.log(err);await b.close();s.cierra()

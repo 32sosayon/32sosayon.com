@@ -1,0 +1,3 @@
+// mira.mjs <carpeta de la página> <salida> · Capturas en celular y escritorio
+import { sirve, navega } from './nav.mjs'; const [d, o] = process.argv.slice(2), s = await sirve(d)
+await Promise.all([[390, 844, 1], [1360, 850, 0]].map(async ([w, h, m]) => { const { b, g, err } = await navega({ w, h, movil: !!m }); await g.goto(s.url + '/index.html'); await g.waitForTimeout(900); await g.screenshot({ path: `${o}-${w}.png`, fullPage: true }); if (m) { await g.click('#bt'); await g.waitForTimeout(500); await g.screenshot({ path: `${o}-tel.png` }); await g.click('.ico'); await g.waitForTimeout(400); await g.screenshot({ path: `${o}-tienda.png` }) } console.log(w, await g.evaluate(() => document.documentElement.scrollWidth), err); await b.close() })); s.cierra()

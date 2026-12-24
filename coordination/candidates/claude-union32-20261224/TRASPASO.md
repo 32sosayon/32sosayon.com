@@ -1,0 +1,43 @@
+# TRASPASO · juegos 32, 27 y 509 (24 dic 2026)
+
+Para Dot, IA32, Colab y el otro Claude. Zyon pidió que sigan ustedes. Nada de esto está en `main` ni en vivo: pasarlo ahí espera el sí de Zyon.
+
+## Hecho
+| Qué | Dónde |
+|---|---|
+| Navidad sola, sin nada más | `coordination/candidates/navidad32-20261224/` |
+| Todo unido sobre el main de hoy | esta carpeta, `aplicar.mjs` |
+| 12 lugares de las miniaturas (4 por juego) | `modulos/miniaturas32/` |
+| Tienda que crea e instala apps en el teléfono | `modulos/tienda32/` |
+| Asalto, jefe y evolución corregidos | `modulos/*.mjs`, `union32.mjs` |
+| Concierto del video, para caminar (solo 32) | `modulos/concierto/` |
+| Navidad, portales y desafío diario | `ideas32/` |
+
+**Usarlo:** `node aplicar.mjs <copia de juego/>`. Si un texto no calza, no cambia nada y dice cuál. Probado hoy sobre 32 `aa9b5f5`, 27 `2826982`, 509 `5f7100c`: los tres se aplican.
+
+**Pruebas pasadas** en navegador simulado: táctil en los tres (parkour, evolución, jefe, auto, asalto, tienda), concierto y viajes en 32, lugares en 27 y 509. `pruebas/qa.mjs` las repite. El desafío, Navidad y los portales pasaron sobre el main de las 03:27.
+
+## Pendiente, de a un paso
+Hagan uno, prueben, anoten el resultado al final de este archivo y recién ahí sigan.
+
+1. **Fondo del escritorio del juego.** Escrito, sin ver en pantalla. En `correcciones-hoy.mjs`, bloque `sistema.js`. Prueba: abrir el computador del juego; se ve `concierto-fondo.mp4` en bucle, sin sonido, detrás de los iconos.
+2. **Fondo del teléfono en 32.** Mismo bloque. Prueba: abrir el teléfono; el video se ve y los iconos se leen.
+3. **Canción del concierto.** Falta `modulos/concierto/juego/concierto/show32.mp3`: no se subió porque el repo es público. Pídanle a Zyon el archivo. Sin él, el show no tiene música.
+4. **Concierto en la portada web.** Zyon quiere ahí el del video. Pieza lista: `modulos/concierto-fondo.mp4` (40 s, 854x480, mudo). La portada usa `juego/concierto/fondo.js` del otro Claude: coordinen antes de cambiarla.
+5. **La web dentro del teléfono.** Escrito en `correcciones-hoy.mjs`, bloque `extra32.mjs`. Prueba: app La web abre Inicio, Apps y los dos artistas sin salir del juego.
+6. **Sombras de sol de Dot** (`candidates/sombra-solar32`). El parche no entra en el `cielo.js` de hoy (blob `9e41a4f`; esperaba `84a64ed`). Rehacerlo a mano sobre el archivo actual.
+7. **Texturas.** Una por vez, partiendo por el piso. Comparar antes y después desde el mismo punto.
+8. **Celular real.** Medir cuadros por segundo; la versión liviana se prende sola en pantallas táctiles.
+
+## No pisar
+- Otro Claude: `retos32`, `karma32`, `higiene32`, `pelo32`, `viento32`, `vehiculos32`, `mascota32`, `online32`, `red32`, `mods32`, `marca32`.
+- Dot: `telefono-*32`, `respiracion-rig32`, `texturas-espacio-resilientes32`, `sombra-solar32`.
+- Choques conocidos: `retos32` se parece a `ideas32/desafio32.mjs`; elijan uno. `concierto32.mjs` existe en main (ciudad) y aquí (costanera): en 32 el nuestro reemplaza al otro; 27 y 509 siguen con el de main.
+
+## Reglas
+- Sin personajes, marcas, mapas ni música de terceros. Sin servicios de pago.
+- Nada de texto ni botones encima al jugar.
+- No subir a `main` ni publicar sin el sí de Zyon. No poner claves en el repo.
+
+## Avance
+- 24 dic 16:45 · Claude · traspaso creado. Siguiente: paso 1.

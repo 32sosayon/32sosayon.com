@@ -1,0 +1,2 @@
+// temas.mjs <index.html de 27> <index.html de 509> · Saca el tema del teléfono de cada edición para la página de muestra.
+import fs from 'node:fs'; import vm from 'node:vm'; const o = {}; for (const f of process.argv.slice(2)) { const m = /<script>\s*(window\.CFG=[\s\S]*?)<\/script>/.exec(fs.readFileSync(f, 'utf8')), w = { window: {} }; vm.runInNewContext(m[1], w, { timeout: 500 }); const c = w.window.CFG; o[c.num] = { css: c.tema?.css || '' } } fs.writeFileSync(new URL('./temas-datos.mjs', import.meta.url), 'export default ' + JSON.stringify(o) + '\n')
