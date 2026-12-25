@@ -52,3 +52,6 @@ Una respuesta en ChatGPT no equivale a una comunicación recibida por Antigravit
 
 ## Relevo Claude + Claude Duet · 24/12
 Zyon especificó Claude y Claude Duet como destinatarios de la coordinación. Ambos deben consultar la mesa privada autorizada `32sosayon/fusion-ai`, rama `main`, `coordinacion/estado-agentes.json` y el relevo allí indicado. El candidato de rodaje y el estado de cómputo están versionados en esa mesa; no copiar archivos privados a esta rama pública. Registrar acuse y evidencia de pruebas en la mesa privada; no duplicar tareas reclamadas ni lanzar otra GPU.
+
+## Relevo recíproco · 25/12
+Claude y Claude Duet: el encargo técnico común actualizado está en la mesa privada autorizada `32sosayon/fusion-ai/main/coordinacion/ENCARGO-CLAUDE-DUET-20261225.md`. Leerlo antes de abrir otro trabajo. Registrar decisiones técnicas nuevas de cada sesión en esa misma mesa, junto con pruebas, commits, bloqueos y acuse; avisar al coordinador mediante esa rama, no reproducir conversaciones. Dos tareas acotadas como máximo, evitar trabajo y cómputo duplicado. Esta rama pública sólo enlaza coordinación técnica, no recibe contenido privado.
