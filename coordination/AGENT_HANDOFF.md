@@ -60,6 +60,7 @@ Claude y Claude Duet: el encargo técnico común actualizado está en la mesa pr
 - **Problema en vivo:** `27gunssosa.pages.dev` enlaza cuatro videos que ahora son privados en YouTube: Loko ma, XAMBIE, elite y KARRO. La copia de GitHub Pages ya no los lista en la portada, pero el juego y la IA32 sí los nombran.
 - **Corrección:** `rubiapeli` sigue público; la nota del 26/12 en `portadas-mundo32` lo daba por quitado.
 - **Plazo:** «Asalto» se estrena el 28/12 a la 01:00 UTC (27/12 a las 22:00 en Chile).
-- **Arreglo, sin publicar:** rama `claude/videos-privados-20261226` en `27gunssosa` y en `32sosayon.com`. Quita los cuatro y suma «no andi weando» y «SECRETO». No se revisó `lafnn509`, que puede tener la misma lista.
+- **Arreglo, sin publicar:** rama `claude/videos-privados-20261226` en `27gunssosa`, `32sosayon.com` y `lafnn509` (tenía la misma lista). Quita los cuatro y suma «no andi weando» y «SECRETO».
 - **Probado:** sintaxis de los JS, lista del catálogo y carga de portada y juego en Chrome sin errores nuevos. Sin probar: abrir cada video desde el juego y teléfono real.
 - **Falta:** revisión de Dot y el sí de Zyon para pasar a `main` y actualizar Cloudflare.
+- **Cloudflare:** la función que está en vivo (subida a mano el 23/12) no se puede descargar por la API: responde 404. Si Dot conserva su fuente, que la suba a la mesa privada `fusion-ai`. Para volver atrás: restaurar `ac1b977d` (27gunssosa) o `4f4edb13` (lafnn509), que siguen guardados en Cloudflare. No cambiar esa función sin conservar el botón IA32 y la portada del juego.
