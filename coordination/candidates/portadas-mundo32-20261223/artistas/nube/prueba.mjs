@@ -1,0 +1,14 @@
+import a from 'node:assert';import fs from 'fs';
+fs.writeFileSync('/tmp/w27.mjs',fs.readFileSync(new URL('./_worker.js',import.meta.url),'utf8').replace('__ARTISTA__','27gunssosa'));const w=(await import('/tmp/w27.mjs')).default;
+let visto,resp;globalThis.fetch=async(u,o)=>{visto=[u,o];if(resp instanceof Error)throw resp;return resp};
+const env={ASSETS:{fetch:async()=>new Response('copia')}},R=(p,o)=>new Request('https://27gunssosa.pages.dev'+p,o);
+resp=new Response('hoy',{headers:{'content-type':'text/html'}});let r=await w.fetch(R('/historia/?v=1',{headers:{cookie:'x=1',range:'bytes=0-9'}}),env);
+a.equal(await r.text(),'hoy');a.equal(visto[0],'https://32sosayon.github.io/27gunssosa/historia/');a.equal(visto[1].headers.get('cookie'),null);a.equal(visto[1].headers.get('range'),'bytes=0-9');
+resp=new Response(null,{status:301,headers:{location:'http://32sosayon.github.io/27gunssosa/juego/'}});r=await w.fetch(R('/juego'),env);a.equal(r.headers.get('location'),'https://27gunssosa.pages.dev/juego/');
+resp=new Response(null,{status:301,headers:{location:'https://otro.cl/'}});a.equal(await(await w.fetch(R('/x'),env)).text(),'copia');
+resp=new Response('no',{status:404});a.equal((await w.fetch(R('/nada'),env)).status,404);
+resp=new Response('',{status:503});a.equal(await(await w.fetch(R('/'),env)).text(),'copia');
+resp=new Error('red');a.equal(await(await w.fetch(R('/'),env)).text(),'copia');
+a.equal((await w.fetch(R('/',{method:'POST',body:'a'}),env)).status,405);
+resp=new Response(null,{status:304});a.equal((await w.fetch(R('/'),env)).status,304);
+console.log('8 de 8');
