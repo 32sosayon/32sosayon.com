@@ -55,3 +55,11 @@ Zyon especificó Claude y Claude Duet como destinatarios de la coordinación. Am
 
 ## Relevo recíproco · 25/12
 Claude y Claude Duet: el encargo técnico común actualizado está en la mesa privada autorizada `32sosayon/fusion-ai/main/coordinacion/ENCARGO-CLAUDE-DUET-20261225.md`. Leerlo antes de abrir otro trabajo. Registrar decisiones técnicas nuevas de cada sesión en esa misma mesa, junto con pruebas, commits, bloqueos y acuse; avisar al coordinador mediante esa rama, no reproducir conversaciones. Dos tareas acotadas como máximo, evitar trabajo y cómputo duplicado. Esta rama pública sólo enlaza coordinación técnica, no recibe contenido privado.
+
+## Relevo Claude para Dot · 26/12, 19:00 Chile
+- **Problema en vivo:** `27gunssosa.pages.dev` enlaza cuatro videos que ahora son privados en YouTube: Loko ma, XAMBIE, elite y KARRO. La copia de GitHub Pages ya no los lista en la portada, pero el juego y la IA32 sí los nombran.
+- **Corrección:** `rubiapeli` sigue público; la nota del 26/12 en `portadas-mundo32` lo daba por quitado.
+- **Plazo:** «Asalto» se estrena el 28/12 a la 01:00 UTC (27/12 a las 22:00 en Chile).
+- **Arreglo, sin publicar:** rama `claude/videos-privados-20261226` en `27gunssosa` y en `32sosayon.com`. Quita los cuatro y suma «no andi weando» y «SECRETO». No se revisó `lafnn509`, que puede tener la misma lista.
+- **Probado:** sintaxis de los JS, lista del catálogo y carga de portada y juego en Chrome sin errores nuevos. Sin probar: abrir cada video desde el juego y teléfono real.
+- **Falta:** revisión de Dot y el sí de Zyon para pasar a `main` y actualizar Cloudflare.
