@@ -67,3 +67,26 @@ test('Cancelar no salta',()=>{
   enviar('pointercancel',160,300,310);
   assert.equal(saltos(),0);
 });
+
+for(const vuela of [false,true])test('Segundo dedo izquierdo no activa '+(vuela?'vuelo':'salto'),()=>{
+  const {enviar,toque,saltos}=simular({vuela});
+  enviar('pointerdown',0,60,400,2);
+  enviar('pointermove',30,60,338,2);
+  enviar('pointerdown',50,110,400);
+  enviar('pointermove',150,110,300);
+  enviar('pointerup',180,110,300);
+  assert.equal(saltos(),0);
+  assert.equal(toque.v??0,0);
+  assert.equal(toque.y,-1);
+});
+test('El dedo de acción derecho conserva el salto con marcha y cámara',()=>{
+  const {enviar,toque,saltos}=simular();
+  enviar('pointerdown',0,60,400,2);
+  enviar('pointermove',30,60,338,2);
+  enviar('pointerdown',50,300,400);
+  enviar('pointermove',80,340,400);
+  enviar('pointerdown',100,220,400,3);
+  enviar('pointerup',220,220,300,3);
+  assert.equal(saltos(),1);
+  assert.equal(toque.y,-1);
+});
