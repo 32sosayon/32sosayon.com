@@ -1144,6 +1144,8 @@ function limpiaTouch32(){soltarPal32();par32=null;cancelarTap32();clearTimeout(t
   const ids=[...dd.keys()];dd.clear();palO=null;apuntaTactil=false;toque.x=toque.y=0;
   for(const id of ids)try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id)}catch{}
 }
+// La cámara y la acción al soltar comparten el mismo plazo de gesto.
+const plazoBarrido32=330;
 function mirarDedo32(e){
   const d=dd.get(e.pointerId)
   if(d?.reservado32)return
@@ -1151,7 +1153,7 @@ function mirarDedo32(e){
     const x=e.clientX-d.x,y=e.clientY-d.y
     if(Math.hypot(x,y)<9)return
     // Reservar sólo el barrido vertical rápido. En conducción, giro libre.
-    if(!J.enAuto&&!J.silla&&!J.sec&&(y<0||TR.vuela)&&Math.abs(x)<Math.abs(y)*.6&&e.timeStamp-d.t<210)return
+    if(!J.enAuto&&!J.silla&&!J.sec&&(y<0||TR.vuela)&&Math.abs(x)<Math.abs(y)*.6&&e.timeStamp-d.t<plazoBarrido32)return
     d.camara=true
   }
   mover(e.clientX-arr.x,e.clientY-arr.y,.006)
@@ -1185,7 +1187,7 @@ function terminaTouch32(e){
   if(d.rol==='mirar'){if(arr?.id===d.id)arr=null;apuntaTactil=false}
   const corto=e.type==='pointerup'&&Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y))<10&&e.timeStamp-d.t<260;
   if(parFin32(d,e,corto))return;
-  if(!d.camara&&d.rol!=='mover'&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto&&e.timeStamp-d.t<330){const dy=e.clientY-d.y;if(Math.abs(dy)>70&&Math.abs(e.clientX-d.x)<Math.abs(dy)*.6){if(TR.vuela){toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700)}else if(dy<0)saltar();return}}
+  if(!d.camara&&d.rol!=='mover'&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto&&e.timeStamp-d.t<plazoBarrido32){const dy=e.clientY-d.y;if(Math.abs(dy)>70&&Math.abs(e.clientX-d.x)<Math.abs(dy)*.6){if(TR.vuela){toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700)}else if(dy<0)saltar();return}}
   if(modo==='juego'&&!sis.abierto&&permiteTap32(d,corto,dd.size)){accionTap32(d,e)}
 }
 const sinHud32=document.createElement('style')
