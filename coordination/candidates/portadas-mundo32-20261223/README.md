@@ -62,3 +62,11 @@ Teléfono o tarjeta gráfica reales (fluidez), Safari, Firefox, lector de pantal
 
 El generador baja la miniatura más grande que YouTube tenga (hasta 1280x720) para las pantallas y una de 320x180 para listas y versión liviana. En las capturas hay recortes provisorios porque este entorno no llega a YouTube.
 Letras: New Rocker, Barlow Condensed y Unbounded, con licencia SIL Open Font (`f/OFL.txt`).
+
+## 26 de diciembre: videos al día
+`main` de los tres repos no cambió desde el 24. Cambiaron los canales, así que:
+- Muestras e historias usan la lista actual de cada canal. En 27gunssosa ya no están rubiapeli, Loko ma, XAMBIE, elite ni KARRO.
+- El generador quita los videos cuya miniatura responde 404. Una caída de red no quita nada.
+- Los `#hashtag` ya no salen en los títulos.
+
+Probado: generador sobre `main` de hoy con YouTube simulado (incluye un video borrado) y páginas a 390 y 1366 px, sin errores ni desborde. Sin probar: teléfono real y miniaturas reales de YouTube. No se tocó `main` ni nada en vivo.

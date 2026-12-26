@@ -20,9 +20,20 @@ r("def preparar_catalogo(a):\n", '''def miniaturas(datos):
         try:datos[f'miniaturas/{v}-c.jpg']=bajar(f'https://i.ytimg.com/vi/{v}/mqdefault.jpg',200_000)
         except (OSError,ValueError):print('Sin miniatura chica:',v)
     return datos
+def quitar_borrados(datos):
+    """Saca de la lista los videos que YouTube ya no tiene (su miniatura da 404). Una falla de red no quita nada."""
+    c=json.loads(datos['canal.json']);quedan=[]
+    for v in c['videos']:
+        try:bajar(f'https://i.ytimg.com/vi/{v[0]}/mqdefault.jpg',200_000)
+        except OSError as x:
+            if getattr(x,'code',0)==404:print('Ya no está en YouTube:',v[0]);continue
+        except ValueError:pass
+        quedan.append(v)
+    if quedan and len(quedan)<len(c['videos']):c['videos']=quedan;datos['canal.json']=json.dumps(c,ensure_ascii=False).encode('utf-8')
+    return datos
 def vestir(a,datos):
     from pagina32 import pagina as nueva, boveda, afiche, historia
-    c=json.loads(datos['canal.json']);datos['index.html']=nueva(a,c['videos'],c.get('shorts',[]),c.get('posts',[])).encode('utf-8');datos['boveda/index.html']=boveda(a,c['videos']).encode('utf-8');datos['afiche/index.html']=afiche(a).encode('utf-8');datos['historia/index.html']=historia(a,c['videos']).encode('utf-8')
+    datos=quitar_borrados(datos);c=json.loads(datos['canal.json']);datos['index.html']=nueva(a,c['videos'],c.get('shorts',[]),c.get('posts',[])).encode('utf-8');datos['boveda/index.html']=boveda(a,c['videos']).encode('utf-8');datos['afiche/index.html']=afiche(a).encode('utf-8');datos['historia/index.html']=historia(a,c['videos']).encode('utf-8')
     return miniaturas(datos)
 
 def preparar_catalogo(a):
