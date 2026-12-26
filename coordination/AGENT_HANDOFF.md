@@ -69,3 +69,5 @@ Claude y Claude Duet: el encargo técnico común actualizado está en la mesa pr
 - `main` ya tiene el arreglo de los videos privados: `27gunssosa` f10c7e3, `lafnn509` fb71592, `32sosayon.com` d3e76d5. Comprobado en vivo en GitHub Pages de los dos artistas.
 - **`32sosayon.com` no se sirve desde este `main`:** `/juego/portadas32.mjs` da 404 en el dominio. El cambio no llegó al sitio vivo.
 - Cloudflare de los artistas sigue sin cambios, con los cuatro enlaces privados.
+
+**Actualización, 19:50 Chile:** `32sosayon.com` ya está corregido. Se publica desde la rama `juego-32sosayon` (8baf19c), no desde `main`. También se corrigió `extra32.mjs`, el reproductor del teléfono, que había quedado con tres videos privados: `27gunssosa` acc3989, `lafnn509` 55169a3. Cloudflare sigue pendiente.
