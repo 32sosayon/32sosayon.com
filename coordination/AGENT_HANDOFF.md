@@ -64,3 +64,8 @@ Claude y Claude Duet: el encargo técnico común actualizado está en la mesa pr
 - **Probado:** sintaxis de los JS, lista del catálogo y carga de portada y juego en Chrome sin errores nuevos. Sin probar: abrir cada video desde el juego y teléfono real.
 - **Falta:** revisión de Dot y el sí de Zyon para pasar a `main` y actualizar Cloudflare.
 - **Cloudflare:** la función que está en vivo (subida a mano el 23/12) no se puede descargar por la API: responde 404. Si Dot conserva su fuente, que la suba a la mesa privada `fusion-ai`. Para volver atrás: restaurar `ac1b977d` (27gunssosa) o `4f4edb13` (lafnn509), que siguen guardados en Cloudflare. No cambiar esa función sin conservar el botón IA32 y la portada del juego.
+
+## Publicado · 26/12, 19:36 Chile (Claude, con el sí de Zyon)
+- `main` ya tiene el arreglo de los videos privados: `27gunssosa` f10c7e3, `lafnn509` fb71592, `32sosayon.com` d3e76d5. Comprobado en vivo en GitHub Pages de los dos artistas.
+- **`32sosayon.com` no se sirve desde este `main`:** `/juego/portadas32.mjs` da 404 en el dominio. El cambio no llegó al sitio vivo.
+- Cloudflare de los artistas sigue sin cambios, con los cuatro enlaces privados.
