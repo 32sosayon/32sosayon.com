@@ -70,3 +70,7 @@ Letras: New Rocker, Barlow Condensed y Unbounded, con licencia SIL Open Font (`f
 - Los `#hashtag` ya no salen en los títulos.
 
 Probado: generador sobre `main` de hoy con YouTube simulado (incluye un video borrado) y páginas a 390 y 1366 px, sin errores ni desborde. Sin probar: teléfono real y miniaturas reales de YouTube. No se tocó `main` ni nada en vivo.
+
+### Nada de lo que hay en vivo se pierde
+Comparado con los dos sitios vivos el 26-12: juego, videos, shorts, comunidad, SoundCloud, medalla 3D y descarga, compartir, canal, Amazon Music, bóveda y Ruta FN siguen. Faltaba el botón IA32 en ambos y ya está, con una línea que carga `juego/pagina32.mjs` sin cambiarlo. Va arriba a la derecha para no tapar controles (en LaFnn509 de escritorio, abajo).
+Para el dueño de `juego/`: la guía aún nombra videos que ya no están en 27gunssosa (KARRO, Loko ma, XAMBIE, elite, rubiapeli).

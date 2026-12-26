@@ -4,6 +4,6 @@
 Probado: `node prueba.mjs`, 8 de 8 con red simulada. Sin probar en Cloudflare.
 
 Antes de subirlo:
-- El sitio vivo ya tiene una función propia (subida a mano el 23-12) y su fuente no está en los repos. Pone "27 Madrugada" al inicio, el botón IA32 y el último video. Este archivo la **reemplaza**: el botón IA32 no está en la versión de GitHub.
+- El sitio vivo ya tiene una función propia (subida a mano el 23-12) y su fuente no está en los repos. Pone "27 Madrugada" al inicio, el botón IA32 y el último video. Este archivo la **reemplaza**. Las páginas nuevas ya conservan todo eso: el botón IA32 se carga desde `juego/pagina32.mjs`, que está en `main`. No subirlo sin las páginas nuevas, porque la versión actual de GitHub no trae el botón.
 - Orden: primero las páginas nuevas en `main`, esperar que GitHub publique, luego este archivo. Para volver atrás, restaurar en Cloudflare el despliegue del 23-12.
 - Publicar espera el sí de Zyon.

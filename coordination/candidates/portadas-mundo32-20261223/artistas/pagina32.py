@@ -54,9 +54,12 @@ def veintisiete(a, V, sho, pos):
 <section class="zona" id="musica" aria-labelledby="t-musica"><div class="fijo"><div class="boleta"><h2 id="t-musica">Tanque lleno de música</h2><p>Su catálogo de SoundCloud, en el reproductor original.</p><div class="acciones"><button class="boton" id="soundcloud" type="button" data-src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Fusers%2F1402377144&amp;visual=true&amp;show_artwork=true&amp;auto_play=true">Abrir reproductor</button><a class="enlace" href="https://soundcloud.com/27gunssosa" rel="noopener">Perfil en SoundCloud</a><a class="enlace" href="https://music.amazon.com/artists/B0H6MJ4659/lafnn509" rel="noopener">Run Run en Amazon Music</a></div><div id="sc"></div></div></div></section>
 <section class="zona" id="calle" aria-labelledby="t-calle"><div class="fijo"><div class="boleta"><h2 id="t-calle">Desde la calle</h2><ul class="cuenta">{calle}{cortos}</ul><div class="acciones"><a class="boton" href="{canal}" rel="noopener">Canal de YouTube</a>{MEDALLA}</div><p role="status" id="medalla-estado"></p><div id="visor"></div><div class="acciones chicas"><a class="enlace" href="https://lafnn509.pages.dev/">Seguir la ruta con LaFnn509</a><a class="enlace" href="https://32sosayon.com/">Volver al puerto 32</a><a class="enlace" id="modo" href="?liviana">Versión liviana</a></div></div></div></section></main>''' + VIVO + CINE
 
+# El botón IA32 que ya está en vivo. Su código viene con el juego (juego/pagina32.mjs) y no se cambia aquí.
+IA32 = '<script type="module" src="juego/pagina32.mjs" data-a="@"></script>'
 def pagina(a, rows, sho=(), pos=()):
     V = [(v, t, *partes(t, a['handle'])) for v, t in rows]
-    return {'lafnn509': lafnn, '27gunssosa': veintisiete}[a['handle']](a, V, sho, pos)
+    h = {'lafnn509': lafnn, '27gunssosa': veintisiete}[a['handle']](a, V, sho, pos)
+    return h.replace('</body></html>', IA32.replace('@', {'lafnn509': '509', '27gunssosa': '27'}[a['handle']]) + '</body></html>')
 
 TEMA = {'27gunssosa': dict(t='Bóveda 27', noche='#0a1715', fuente='Unbounded', d='Camina por la bencinera cerrada y enciende las pantallas de 27gunssosa.', sc=True, medalla='27'),
         'lafnn509': dict(t='Bóveda FN', noche='#12060f', fuente='Barlow', d='Camina bajo los arcos y enciende las canciones de LaFnn509.', sc=False, medalla='509')}
