@@ -1188,7 +1188,19 @@ function terminaTouch32(e){
   const corto=e.type==='pointerup'&&Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y))<10&&e.timeStamp-d.t<260;
   if(parFin32(d,e,corto))return;
   const admiteBarrido=d.rol==='mirar'||d.rol==='accion';
-  if(!d.camara&&admiteBarrido&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto&&e.timeStamp-d.t<plazoBarrido32){const dy=e.clientY-d.y;if(Math.abs(dy)>70&&Math.abs(e.clientX-d.x)<Math.abs(dy)*.6){if(TR.vuela){toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700)}else if(dy<0)saltar();return}}
+  if(!d.camara&&admiteBarrido&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto){
+    const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(e.timeStamp-d.t<plazoBarrido32&&Math.abs(dy)>70&&Math.abs(dx)<Math.abs(dy)*.6){
+      if(TR.vuela){
+        toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700);
+      }else if(dy<0)saltar();
+      return;
+    }
+    // Devolver a la cámara el desplazamiento reservado que no terminó en acción.
+    if(d.rol==='mirar'&&Math.hypot(dx,dy)>=10){
+      cancelarTap32();mover(dx,dy,.006);return;
+    }
+  }
   if(modo==='juego'&&!sis.abierto&&permiteTap32(d,corto,dd.size)){accionTap32(d,e)}
 }
 const sinHud32=document.createElement('style')
