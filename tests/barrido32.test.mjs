@@ -90,3 +90,22 @@ test('El dedo de acción derecho conserva el salto con marcha y cámara',()=>{
   assert.equal(saltos(),1);
   assert.equal(toque.y,-1);
 });
+
+for(const [dy,ms,vuela] of [[-45,180,false],[-70,210,false],[-92,345,false],[55,170,true]]){
+  test('Recupera giro reservado al soltar '+dy+' px en '+ms+' ms',()=>{
+    const {enviar,movimientos,saltos,toque}=simular({vuela});
+    enviar('pointerdown',0,300,400);
+    enviar('pointermove',110,301,400+dy);
+    enviar('pointerup',ms,301,400+dy);
+    assert.deepEqual(movimientos,[[1,dy]]);
+    assert.equal(saltos(),0);
+    assert.equal(toque.v??0,0);
+  });
+}
+for(const tipo of ['pointercancel','lostpointercapture'])test('Sin giro al recibir '+tipo,()=>{
+  const {enviar,movimientos}=simular();
+  enviar('pointerdown',0,300,400);
+  enviar('pointermove',110,300,355);
+  enviar(tipo,130,300,355);
+  assert.equal(movimientos.length,0);
+});
