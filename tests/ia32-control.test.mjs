@@ -71,7 +71,7 @@ function entorno({consentimiento=true,fallarPublicacion=false,fallarCreacion=fal
 }
 assert.ok(!codigo.includes('requestIdleCallback(preparar32'))
 assert.match(codigo,/document.addEventListener\('visibilitychange',\(\)=>\{if\(document.hidden\)\{control32.pausar\(true\)/)
-assert.match(codigo,/addEventListener\('pagehide',\(\)=>\{control32.detener\(\)/)
+assert.match(codigo,/addEventListener\('pagehide',evento=>\{\s*if\(evento\.persisted\)control32\.pausar\(true\)\s*else control32\.detener\(\)/)
 assert.match(codigo,/if\(typeof t!=='string'\)return false/)
 console.log('OK: arranque voluntario, pausa/reanudación con cola, cierre del Worker, respuestas tardías descartadas, historial, detención, rechazo de descarga, error y timeout.')
 // Ejecutar el script público entero con DOM mínimo para probar el cableado de los botones.
@@ -86,7 +86,7 @@ console.log('OK: arranque voluntario, pausa/reanudación con cola, cierre del Wo
  }
  const document={currentScript:{dataset:{artist:'32sosayon'}},body:new E(),hidden:false,querySelectorAll:()=>[],createElement:()=>new E(),addEventListener:(k,f)=>evDoc[k]=f}
  class W{constructor(){workers.push(this)}postMessage(m){this.msg=m}terminate(){this.terminated=true}}
- const args={document,window:{},navigator:{},location:{search:''},ResizeObserver:class{observe(){}},addEventListener:(k,f)=>evWindow[k]=f,Worker:W,confirm:()=>true,innerWidth:390,innerHeight:800}
+ const args={document,window:{},navigator:{},location:{search:'',href:'https://32sosayon.com/',origin:'https://32sosayon.com'},ResizeObserver:class{observe(){}},addEventListener:(k,f)=>evWindow[k]=f,Worker:W,confirm:()=>true,innerWidth:390,innerHeight:800}
  Function(...Object.keys(args),codigo)(...Object.values(args))
  const n=id=>nodos.get(id)
  assert.equal(workers.length,0);assert.ok(n('resumeIA32').disabled)
@@ -98,6 +98,6 @@ console.log('OK: arranque voluntario, pausa/reanudación con cola, cierre del Wo
  document.hidden=true;evDoc.visibilitychange();assert.ok(workers[1].terminated)
  assert.ok(!n('stopIA32').disabled);n('stopIA32').onclick();assert.ok(n('resumeIA32').disabled)
  assert.equal(workers.length,2)
- evWindow.pagehide()
+ evWindow.pagehide({persisted:false})
  console.log('OK: inicialización del widget, formulario, botones y ocultación de pestaña ejecutados con DOM simulado.')
 }
