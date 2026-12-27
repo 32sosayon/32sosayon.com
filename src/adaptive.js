@@ -19,6 +19,12 @@ export const PRESETS = {
     intensity: 0.85,
     quality: "0.7",
   },
+  psychedelic: {
+    label: "Hiper-Kaleido Psicodélico",
+    intensity: 1.0,
+    quality: "0.7",
+    psyMode: 1.0,
+  },
 };
 
 const STORAGE_KEY = "ascension_user_algo_v1";

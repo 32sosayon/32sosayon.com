@@ -37,10 +37,15 @@
         <div class="resonance-bar-wrap">
           <div id="resonance-bar" class="resonance-bar"></div>
         </div>
+        <div id="spectrum-mount"></div>
+        <div class="track-clock">
+          <span id="weapon-mode-val">ARMA: PLASMA [Q]</span>
+          <span id="track-clock-val">0:00 / 0:43</span>
+        </div>
         <div class="metrics-row">
           <span>ORBES: <strong id="orbs-val">0</strong></span>
           <span>PORTALES: <strong id="portals-val">0</strong></span>
-          <span>NIVEL: <strong id="breakthrough-val">1.0x</strong></span>
+          <span>COMBO: <strong id="breakthrough-val">1.0x</strong></span>
         </div>
       </div>
     </div>
@@ -60,11 +65,14 @@
         <span><kbd>WASD</kbd> Volar</span>
         <span><kbd>Ratón</kbd> 360°</span>
         <span><kbd>Clic / X</kbd> Disparar</span>
+        <span><kbd>Q</kbd> Arma</span>
+        <span><kbd>K</kbd> Hiper-Kaleido</span>
         <span><kbd>Espacio</kbd> Elevar</span>
         <span><kbd>Shift</kbd> Turbo</span>
         <span><kbd>F</kbd> Pulso</span>
         <span><kbd>G</kbd> Galaxia</span>
         <span><kbd>1-4</kbd> Fases</span>
+        <span><kbd>T</kbd> Perf</span>
         <span><kbd>M</kbd> Música</span>
         <span><kbd>H</kbd> HUD</span>
       </div>
@@ -76,6 +84,7 @@
             <option value="photoreal" selected>Fotorrealismo Máximo</option>
             <option value="cinematic">Cinematográfico</option>
             <option value="cosmic">De Pariseo 360°</option>
+            <option value="psychedelic">Hiper-Kaleido Psicodélico</option>
           </select>
         </label>
         <label>
@@ -92,7 +101,14 @@
             <option value="1.0">Nativo (1.0x)</option>
           </select>
         </label>
+        <button id="psy-btn" class="hud-btn" type="button">Kaleido: OFF</button>
         <button id="audio-btn" class="hud-btn" type="button">Pista: ON</button>
+        <a
+          id="apps-link"
+          class="hud-btn"
+          href="apps/"
+          style="text-decoration:none"
+        >Apps &amp; Juegos 32</a>
         <a
           id="yt-link"
           class="hud-btn"
@@ -159,6 +175,11 @@
         <button id="autopilot-btn" class="secondary-btn" type="button">
           Piloto Automático: OFF
         </button>
+        <a
+          class="secondary-btn"
+          href="apps/"
+          style="text-decoration:none;display:inline-flex;align-items:center;border-color:rgba(94,242,255,0.55);color:#5ef2ff"
+        >Apps &amp; Juegos 32</a>
         <a
           class="secondary-btn"
           href="https://www.youtube.com/@32sosayon"

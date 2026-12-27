@@ -37,6 +37,7 @@ uniform float uResonance;
 uniform float uGalaxySeed;
 uniform float uBass;
 uniform float uHigh;
+uniform float uPsyMode;
 
 uniform sampler3D uNoise3D;
 
@@ -849,6 +850,20 @@ void main() {
   float aspect = uResolution.x / max(1.0, uResolution.y);
   vec2 screen = vec2(ndc.x * aspect, ndc.y);
 
+  // Optional seamless ultra-psychedelic warp & mandala resonance (off by default: uPsyMode=0)
+  float psy = clamp(uPsyMode, 0.0, 1.0);
+  if (psy > 0.01) {
+    float rPsy = length(screen);
+    float aPsy = atan(screen.y, screen.x);
+    // Smooth periodic symmetry warp (zero atan -PI/+PI branch seam!)
+    float wave = sin(aPsy * 6.0 + uTime * (1.1 + 0.5 * uBass)) * cos(rPsy * 5.0 - uTime * 1.9);
+    float rWarped = rPsy * (1.0 + psy * (0.09 * wave + 0.06 * sin(rPsy * 11.0 - uTime * 3.8 - uBass * 2.5)));
+    float twist = psy * 0.14 * sin(rPsy * 4.5 - uTime * 1.4 + uBass * 1.2);
+    float ct = cos(twist);
+    float st = sin(twist);
+    screen = mat2(ct, -st, st, ct) * (screen * (rWarped / max(1e-4, rPsy)));
+  }
+
   float fovScale = tan(radians(uFov) * 0.5);
   vec3 rd = normalize(
     uCamForward +
@@ -918,6 +933,17 @@ void main() {
     float streak = pow(max(0.0, sin(ang * 42.0 + floor(uTime * 18.0) * 1.7)), 10.0);
     float edgeMask = smoothstep(0.38, 1.18, radial);
     col += mix(vec3(0.2, 0.95, 1.0), vec3(1.0, 0.25, 0.85), fract(ang)) * streak * edgeMask * uBoost * 0.55;
+  }
+
+  if (psy > 0.01) {
+    float pr = length(ndc * vec2(aspect, 1.0));
+    float pa = atan(ndc.y, ndc.x * aspect);
+    float mandala = pow(abs(sin(pa * 6.0 + pr * 7.0 - uTime * 2.1)), 10.0) * exp(-abs(pr - 0.58 - 0.14 * sin(uTime * 1.4)) * 3.2);
+    float rings = pow(max(0.0, sin(pr * 26.0 - uTime * 5.2 - uBass * 3.0)), 12.0) * smoothstep(0.05, 1.25, pr);
+    vec3 prism = sosayonSpectrum(pr * 1.15 - uTime * 0.38 + sin(pa * 3.0) * 0.28);
+    // Keep contrast rich instead of washing out the horizon
+    col = mix(col, col * (0.55 + prism * 1.35) + prism * 0.08, psy * 0.55);
+    col += prism * (mandala * 0.85 + rings * 0.42) * psy * (0.55 + uBass * 0.9);
   }
 
   float vig = 1.0 - 0.16 * dot(ndc, ndc);
