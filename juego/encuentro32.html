@@ -44,11 +44,14 @@ function next(){
 $('speed').oninput=()=>$('read').textContent=fmt($('speed').value/1000)
 $('play').onclick=()=>{
  if(done)return next()
- const r=encuentro32($('speed').value/1000,b),diff=r.minima-goal
- const ok=Math.abs(diff)<=.010000001
+ const r=encuentro32($('speed').value/1000,b)
+ // Puntuar en milésimas visibles, sin redondear la posición de las galaxias.
+ const minimaVisible=Number(r.minima.toFixed(3))
+ const diff=Math.round((minimaVisible-goal)*1000)
+ const ok=Math.abs(diff)<=10
  tries++;draw(r.minima);done=ok||tries===3
  if(ok){won++;$('score').textContent=won+' ACIERTOS · RONDA '+round}
- $('feedback').textContent=(ok?'¡Acertaste!':diff<0?'Demasiado cerca.':'Demasiado lejos.')+' Mínima '+fmt(r.minima)+' · Final '+fmt(r.final)+(done?'':' · Intentos restantes '+(3-tries))
+ $('feedback').textContent=(ok?'¡Acertaste!':diff<0?'Demasiado cerca.':'Demasiado lejos.')+' Mínima '+fmt(minimaVisible)+' · Final '+fmt(r.final)+(done?'':' · Intentos restantes '+(3-tries))
  if(done)$('play').textContent='Siguiente ronda'
 }
 $('speed').oninput();next()
