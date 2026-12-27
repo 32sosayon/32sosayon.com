@@ -1,0 +1,42 @@
+#overlay{display:block;overflow:auto;padding:0;background:#060711;backdrop-filter:none;isolation:isolate;overscroll-behavior:contain}
+#cosmos32{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2;background:radial-gradient(ellipse at 72% 41%,#46235f 0,#15102a 32%,#050611 72%)}
+#overlay:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#060813ed,transparent 65%),linear-gradient(0deg,#050611 1%,transparent 40%);pointer-events:none}
+.portal32{width:min(89%,1380px);margin:auto;min-height:100svh;display:flex;flex-direction:column;font:16px system-ui;color:#faf8ff;padding-top:env(safe-area-inset-top)}
+.portal32 a,.portal32 button,#back32{font:inherit;color:inherit;cursor:pointer;background:none;border:0;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.portal32 :focus-visible,#back32:focus-visible{outline:3px solid #ffcf81;outline-offset:4px}
+.portal32 header,.portal32 nav,.portal32 footer,.actions32{display:flex;align-items:center;gap:clamp(10px,2vw,28px);flex-wrap:wrap}
+.portal32 header{justify-content:space-between;padding:22px 0;border-bottom:1px solid #ffffff29}
+.portal32 header b{font-size:24px;font-weight:950;letter-spacing:-1.6px;color:#bbff60}
+.portal32 header span{color:white}
+.portal32 nav,.portal32 footer{font-size:14px}
+.portal32 nav button,.actions32 a,#back32,.portal32 details button{border:1px solid #ffffff59;padding:0 18px;background:#0a0c1e99;border-radius:40px}
+.hero32{padding:clamp(42px,8vh,112px) 0;flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.portal32 small{color:#c2ff7e;font:bold 11px ui-monospace,monospace;letter-spacing:2px}
+.hero32 h1{margin:24px 0;font:950 clamp(76px,9.4vw,156px)/.83 system-ui;letter-spacing:-.087em;text-transform:uppercase}
+.hero32 em{color:#befd66;font-style:italic}
+.hero32 p{font-size:clamp(16px,1.35vw,21px);line-height:1.45;color:#e4e4f7;max-width:38ch;text-wrap:pretty}
+.actions32{margin:26px 0 6px;gap:10px;font-weight:650}
+.actions32 #start-btn{background:#bdfd62;color:#111514;border-radius:40px;padding:0 24px;min-height:52px;font-weight:800}
+.actions32 #start-btn:disabled{opacity:.55;cursor:wait}
+.actions32 a{min-height:52px}
+.hero32 details{font-size:14px;max-width:min(100%,470px)}
+.hero32 summary{cursor:pointer;padding:14px 0;color:#c0bfd6}
+.hero32 details p{font-size:14px;margin:12px 0}
+.tiles32{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tiles32>*{position:relative;overflow:hidden;isolation:isolate;display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-end;text-align:left;gap:8px;min-height:clamp(150px,14vw,230px)!important;border-radius:20px;border:1px solid #ffffff30!important;padding:clamp(16px,2vw,32px);background:#171632}
+.tiles32 img,.tiles32>*:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.tiles32>*:before{content:"";background:linear-gradient(0deg,#050616fa,#0506168a 49%,transparent);z-index:-1}
+.tiles32 strong{font-size:clamp(19px,2vw,30px);letter-spacing:-.045em}
+.tiles32 .orbit32{background:radial-gradient(ellipse at 62% 33%,#fff 0,#fed7a2 2%,#fd815755 10%,transparent 32%),repeating-radial-gradient(ellipse at 62% 33%,#604b8c55 0 1px,transparent 2px 22px),linear-gradient(135deg,#261a52,#442356,#141e55)}
+.tiles32>*:hover{border-color:#beff71!important}
+.portal32 footer{padding:14px 0 max(18px,env(safe-area-inset-bottom));color:#bab9cc}
+#back32{position:fixed;top:50%;left:10px;z-index:12;color:white;background:#08091bce}
+#back32[hidden]{display:none}
+@media(max-width:720px){
+.portal32 header{padding:14px 0}.portal32 nav a{display:none}.portal32 header b{font-size:21px}
+.hero32{padding:clamp(120px,24vh,210px) 0 28px}.hero32 h1{font-size:clamp(58px,16vw,105px);margin:16px 0}
+#overlay:before{background:linear-gradient(180deg,#07081688,transparent 19%,#060711dd 52%,#060711)}
+.tiles32{grid-template-columns:1fr;gap:10px}.tiles32>*{min-height:135px!important}
+.actions32{font-size:14px}.actions32 #start-btn,.actions32 a{padding:0 14px;min-height:48px}
+.portal32 footer{gap:16px}.portal32 footer button{font-size:13px}
+}

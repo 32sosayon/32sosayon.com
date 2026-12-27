@@ -17,7 +17,17 @@ button{font:700 16px system-ui;min-height:48px;padding:10px 20px;border:0;border
 @keyframes via32{from{transform:perspective(65vh) rotateX(10deg) scale(1.05)}to{transform:scale(1.65) rotate(15deg)}}
 @media(prefers-reduced-motion:reduce){#pre32:before,#pre32:after{animation:none}}
 .listo #pre32{display:none}
-</style></head><body>
+</style><style>
+#ini{background:linear-gradient(0deg,#030612f0,#090b19b8 30%,transparent 82%);overscroll-behavior:contain}
+#ini h1{font:950 clamp(45px,8vw,104px)/.9 system-ui;letter-spacing:-.075em;text-transform:uppercase}
+#ini .f{max-width:1080px;pointer-events:auto}
+#ini button,#ini a.b{border-radius:30px;background:#bbfa65;color:#0c1412;border:1px solid transparent;font:700 15px system-ui}
+#ini button.s,#ini a.b.s{background:#111527db;color:#fff;border:1px solid #ffffff42}
+#ini button:disabled{opacity:.6}
+#ini .volver32{font:700 15px system-ui;text-decoration:none;color:#c5ff82;width:fit-content;padding:12px 0}
+#sala32::backdrop{background:#02040edb}
+@media(max-width:550px){#ini{gap:10px;padding:18px 14px max(20px,env(safe-area-inset-bottom))}#ini button,#ini a.b{font-size:14px;padding:9px 14px}#ini .f{gap:7px}}
+</style><script defer src="../sala32.js"></script></head><body>
 <div id="pre32" aria-hidden="true"></div>
 <script>
 (()=>{
@@ -45,13 +55,13 @@ button{font:700 16px system-ui;min-height:48px;padding:10px 20px;border:0;border
  })
 })()
 </script>
-<div id="ini"><h1>32SOSAYON</h1><p id="est" role="status">Cargando la noche…</p><script>(function(){var s=window.HTMLScriptElement;if(s&&typeof s.supports==='function'&&s.supports('importmap'))return;try{var c=document.createElement('canvas'),g=c.getContext('webgl2');if(g){var e=g.getExtension('WEBGL_lose_context');if(e)e.loseContext();location.replace('./clasico.html'+location.search+location.hash);return}}catch(e){}var d=document.getElementById('est');if(d)d.textContent='El juego usa un motor 3D. Este navegador no dispone de WebGL2 en esta sesión; prueba otro navegador compatible.';}());</script><label style="pointer-events:auto"><input type="checkbox" id="avisosEscena32"> Avisarme de conciertos dentro del juego</label><script>
+<div id="ini"><a href="../" class="volver32">← 32sosayon</a><h1>Bahía 32</h1><p id="est" role="status">Cargando la noche…</p><script>(function(){var s=window.HTMLScriptElement;if(s&&typeof s.supports==='function'&&s.supports('importmap'))return;try{var c=document.createElement('canvas'),g=c.getContext('webgl2');if(g){var e=g.getExtension('WEBGL_lose_context');if(e)e.loseContext();location.replace('./clasico.html'+location.search+location.hash);return}}catch(e){}var d=document.getElementById('est');if(d)d.textContent='El juego usa un motor 3D. Este navegador no dispone de WebGL2 en esta sesión; prueba otro navegador compatible.';}());</script><label style="pointer-events:auto"><input type="checkbox" id="avisosEscena32"> Avisarme de conciertos dentro del juego</label><script>
 (()=>{
  const box=document.getElementById('avisosEscena32')
  try{box.checked=localStorage.getItem('avisosEscena32:'+document.title)==='1'}catch{}
  box.onchange=()=>{try{localStorage.setItem('avisosEscena32:'+document.title,box.checked?'1':'0')}catch{}}
 })()
-</script><div class="f" id="lug"></div><div class="f"><button id="ropb" class="s" disabled>Ropero</button><button id="archivo32-abrir" type="button" class="s">Archivo vivo · IA32</button><button id="viajes32-abrir" type="button" class="s">Viajes · Planeta</button><button id="video32-abrir" type="button" class="s">Estudio · Videoclip</button></div><p id="cre">Moverse: WASD. Correr: Mayús. Mirar: ratón. Usar o subir al auto: E. Teléfono: T. Trucos: Tab. Ropero: R. Pausa: Esc.<br>Auto: Car Concept, de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplificado y repintado. Mapas de la Tierra: NASA. Cielo y planetas: <a href="./e/CREDITOS.md">ver créditos</a>.</p></div>
+</script><div class="f" id="lug"></div><div class="f"><button id="ropb" class="s" disabled>Ropero</button><button type="button" class="s" data-room32="orbita">Encuentro orbital</button><button type="button" class="s" data-room32="galeria">Fotos y video</button><button type="button" class="s" data-room32="chat">ChatGPT32</button><button id="archivo32-abrir" type="button" class="s">Archivo vivo · IA32</button><button id="viajes32-abrir" type="button" class="s">Viajes · Planeta</button><button id="video32-abrir" type="button" class="s">Estudio · Videoclip</button></div><p id="cre">Moverse: WASD. Correr: Mayús. Mirar: ratón. Usar o subir al auto: E. Teléfono: T. Trucos: Tab. Ropero: R. Pausa: Esc.<br>Auto: Car Concept, de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplificado y repintado. Mapas de la Tierra: NASA. Cielo y planetas: <a href="./e/CREDITOS.md">ver créditos</a>.</p></div>
 <aside id="nav" aria-label="Espacio" hidden><h2 id="nom"></h2><p id="dat"></p><p id="dis"></p><form id="gf" class="f"><label for="gq">Guía: ¿qué quieres ver?</label><input id="gq" autocomplete="off" placeholder="una supernova, un agujero negro, Saturno…"><button>Ir</button></form><div class="f" id="ast"></div><button id="vt" class="v">Volver a casa</button></aside>
 <div id="tit" hidden></div><div id="ay" role="status"></div><div id="tac" hidden><div id="pal"></div><button id="acc">E</button><button id="ropt" class="s">Ropa</button></div>
 <section id="rop" aria-label="Ropero" hidden><h2>Ropero</h2><div id="ropc"></div><div class="f"><button id="ropaz" class="s">Al azar</button><button id="ropde" class="s">Como al principio</button><button id="ropok">Listo</button></div></section>

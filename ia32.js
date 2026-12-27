@@ -1,4 +1,5 @@
 (()=>{
+const ventana32=document.currentScript.dataset.modo==='chat'
 const artist=document.currentScript.dataset.artist, own=artist==='32sosayon'
 const [tag,color,name]=own?['32','#65f4ff','Órbita']:artist==='27gunssosa'?['27','#ffc468','Chispa']:['509','#dd99ff','Eco']
 const clips=[...document.querySelectorAll('[data-clip]')]
@@ -21,6 +22,13 @@ input{min-width:0;flex:1;background:#171e31;cursor:text}
 #send,#play{background:var(--c);color:#091124;font-weight:bold}
 #close{float:right}small{display:block;color:#bac6db}
 #list button{display:block;width:100%;margin:5px 0;text-align:left}
+#hilo32{max-height:32dvh;overflow:auto;user-select:text}
+#hilo32 p{background:#1e2637;border-radius:15px;padding:10px 14px;margin:8px 0;width:fit-content;max-width:89%}
+#hilo32 .yo{background:#274643;margin-left:auto}
+#panel{width:min(405px,96vw);border-color:#71809270;background:#0e1220fa}
+#panel input{font-size:16px}
+#panel button{min-height:42px}
+${ventana32?'#panel{position:fixed;inset:0!important;margin:auto;width:min(100%,740px);height:100dvh;max-height:none;border:0;background:#090c17;border-radius:0;display:flex;flex-direction:column;gap:6px}#hilo32{max-height:none;flex:1;min-height:85px}#pet,#close,#panel>nav:not(#controlIA32),#panel>details,#list{display:none}#form{flex-wrap:nowrap}#msg{margin:0}#form input{border-radius:22px;background:#202636;padding:14px}#send{border-radius:24px;background:#bdfd62}#panel>button{flex-shrink:0}':''}
 </style>
 <button id="pet" aria-label="Abrir IA 32, ${name}" aria-expanded="false"><svg viewBox="0 0 80 94" aria-hidden="true">
 <ellipse cx="40" cy="48" rx="37" ry="14" fill="none" stroke="${color}" stroke-width="2" transform="rotate(-22 40 48)"/>
@@ -31,11 +39,19 @@ input{min-width:0;flex:1;background:#171e31;cursor:text}
 ${own?'<ellipse cx="40" cy="10" rx="21" ry="5" stroke="white" fill="none"/>':tag==='27'?'<path d="M13 23L9 4L28 14L40 1L53 14L71 4L67 23Z" fill="#ffc468"/>':'<path d="M8 44V33A32 32 0 0 1 72 33V44" stroke="#dd99ff" stroke-width="8" fill="none"/>'}
 <text x="40" y="76" text-anchor="middle" font-weight="900">${tag}</text></svg></button>
 <section id="panel" hidden><button id="close" aria-label="Cerrar">×</button><b>${name} · ${artist}</b>
-<p id="msg" role="status"></p><form id="form"><input id="q" aria-label="Mensaje" maxlength="350" placeholder="Hablemos de lo que quieras"><button id="send">Enviar</button></form>
+<div id="hilo32" role="log" aria-label="Conversación" aria-live="polite"></div><p id="msg" role="status"></p><form id="form"><input id="q" aria-label="Mensaje" maxlength="350" placeholder="Hablemos de lo que quieras"><button id="send">Enviar</button></form>
 <nav><button id="play">▶ Radio</button><button id="show">Show automático</button><button id="new">Estrenos</button><button id="voice">Voz apagada</button></nav>
 <div id="list"></div><nav><button id="install">Instalar</button>${own?'<button id="linux32" type="button">Linux32</button>':''}<button id="alerts">Avisos</button><button id="personalize32" type="button" aria-pressed="false">Personalizar: no</button><button id="model" type="button">Preparar Qwen</button></nav><small id="personalTip32" role="status"></small><nav id="controlIA32" aria-label="Control de IA local"><button id="pauseIA32" type="button" disabled>Pausar</button><button id="resumeIA32" type="button" disabled>Reanudar</button><button id="stopIA32" type="button" disabled>Detener</button></nav><small id="status" role="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small><small>Conversación en este navegador. Sin acceso al terminal privado. No ingreses claves ni datos sensibles.</small></section>`
 const panel=$('panel'),pet=$('pet'),status=$('status');const linux32Url=new URL('./linux32/',document.currentScript.src);if($('linux32'))$('linux32').onclick=()=>{location.href=linux32Url.href}
 let voice=false,drag,moved=false,promptEvent,timer
+function burbuja32(t,yo=false){
+ const hilo=$('hilo32'),p=document.createElement('p')
+ p.textContent=t;p.className=yo?'yo':'respuesta';p.setAttribute('aria-label',yo?'Tú':'IA32')
+ hilo.append(p);while(hilo.childElementCount>32)hilo.firstElementChild.remove()
+ hilo.scrollTop=hilo.scrollHeight
+ $('stopIA32').disabled=false
+ if($('stopIA32').textContent==='Detener')$('stopIA32').textContent='Detener y borrar'
+}
 function say(s){$('msg').textContent=s;if(voice&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='es-CL';speechSynthesis.speak(u)}}
 say(own?'¿Volamos por Bahía 32 con Sube el pulso?':'¿Qué te tinca escuchar de '+artist+'? Toca Radio para elegir.')
 function place(x,y){
@@ -44,7 +60,7 @@ function place(x,y){
  panel.style.left=Math.max(2,Math.min(innerWidth-panel.offsetWidth-6,a-125))+'px'
  panel.style.top=Math.max(3,Math.min(innerHeight-panel.offsetHeight-6,b-panel.offsetHeight))+'px'
 }
-function align(){const r=host.getBoundingClientRect();place(r.left,r.top)}
+function align(){if(ventana32)return;const r=host.getBoundingClientRect();place(r.left,r.top)}
 new ResizeObserver(align).observe(panel);addEventListener('resize',align)
 for(const evt of ['keydown','keyup','pointerdown','click','touchstart','wheel'])host.addEventListener(evt,e=>e.stopPropagation())
 // Solo el puntero que inició el arrastre puede mover la mascota o soltarla.
@@ -65,6 +81,7 @@ pet.onpointercancel=pet.onlostpointercapture=e=>{
  if(drag&&drag.id===e.pointerId){drag=null;moved=true}
 }
 function open(on){
+ if(on)host.hidden=false
  if(!on&&!panel.hidden){
   const estado=control32.estado()
   if(estado.ocupado)control32.pausar()
@@ -73,6 +90,7 @@ function open(on){
  }
  panel.hidden=!on
  pet.setAttribute('aria-expanded',String(on))
+ if(!on&&document.querySelector('#overlay:not(.hidden)'))host.hidden=true
  align()
 }
 pet.onclick=e=>{if(e.detail&&drag)return;if(!moved||!e.detail)open(panel.hidden);moved=false}
@@ -334,18 +352,19 @@ const control32=crearControlIA32({
   $('resumeIA32').disabled=!e.puedeReanudar
   // Liberar el trabajador por inactividad conserva la conversación en RAM.
   const stop=$('stopIA32')
-  stop.disabled=!e.puedeDetener&&!e.hayHistorial
-  const etiqueta=e.hayHistorial?(e.puedeDetener?'Detener y borrar':'Borrar historial'):'Detener'
+  stop.disabled=!e.puedeDetener&&!e.hayHistorial&&!$('hilo32').childElementCount
+  const etiqueta=e.hayHistorial||$('hilo32').childElementCount?(e.puedeDetener?'Detener y borrar':'Borrar historial'):'Detener'
   if(stop.textContent!==etiqueta)stop.textContent=etiqueta
  },
- responder:say,
+ responder:s=>{burbuja32(s);say(s);$('msg').textContent=''},
  recuperar:t=>{if(!$('q').value)$('q').value=t}
 })
 $('model').onclick=()=>control32.preparar()
 $('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
 $('resumeIA32').onclick=()=>control32.reanudar()
 $('stopIA32').onclick=()=>{
- if(control32.estado().hayHistorial)$('msg').textContent=''
+ $('msg').textContent=''
+ $('hilo32').replaceChildren();$('msg').textContent=''
  control32.detener(true)
  window.speechSynthesis?.cancel()
 }
@@ -360,12 +379,26 @@ function chat(t){
  if(typeof t!=='string')return false
  t=t.trim().slice(0,350);if(!t)return false
  open(true)
- if(/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return true}
- if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,''))){say('¡Buenas! Soy '+name+'. ¿Cómo va tu día? Podemos conversar o escuchar a '+artist+'.');return true}
- if(/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
+ if(!ventana32&&/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return true}
+ if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,''))){const saludo='¡Buenas! Soy '+name+'. ¿Qué quieres hacer hoy?';burbuja32(t,true);burbuja32(saludo);say(saludo);$('msg').textContent='';return true}
+ if(!ventana32&&/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
  // Comandos visuales del sitio, sin terminal ni acceso al control privado.
- if(own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
- return control32.enviar(t)
+ if(!ventana32&&own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
+ const ok=control32.enviar(t)
+ if(ok){$('msg').textContent='';burbuja32(t,true)}
+ return ok
+}
+const inicio32=document.querySelector('#overlay')
+if(inicio32&&document.getElementById('cosmos32')){
+ const mostrar32=()=>{host.hidden=panel.hidden&&!inicio32.classList.contains('hidden')}
+ new MutationObserver(mostrar32).observe(inicio32,{attributes:true,attributeFilter:['class']});mostrar32()
+}
+document.addEventListener('ia32-open',()=>{open(true);$('q').focus()})
+if(ventana32){
+ $('msg').textContent='¿En qué te ayudo?'
+ $('q').placeholder='Escribe a IA32'
+ panel.querySelector('b').textContent='ChatGPT32 · Qwen local'
+ host.style.inset='0';open(true)
 }
 document.addEventListener('ia32-talk',e=>chat(e.detail))
 $('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&chat(t))$('q').value=''}

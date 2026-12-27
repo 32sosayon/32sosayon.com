@@ -41,6 +41,8 @@ const world = new CosmicWorld();
 function installIA32(w) {
   const host=document.createElement('div')
   host.style.cssText='position:fixed;bottom:12%;right:10px;z-index:9999;pointer-events:auto'
+  host.hidden=true
+  new MutationObserver(()=>{host.hidden=!overlay.classList.contains('hidden')}).observe(overlay,{attributes:true,attributeFilter:['class']})
   document.body.append(host)
   const root=host.attachShadow({mode:'open'})
   root.innerHTML=`<style>details{font:14px system-ui;color:white;background:#071127ef;border:1px solid #55e9ff;border-radius:16px;padding:10px;max-width:85vw}summary{cursor:pointer}button,input{padding:9px;border:0;border-radius:9px;margin:3px;background:#183555;color:white}input{width:70%}output{display:block;max-width:260px}</style>
@@ -140,7 +142,7 @@ const audio = new CosmicAudio();
 const bridge = new GodotBridge("ws://127.0.0.1:8766");
 const adaptive = new AdaptivePhotorealController();
 
-let isPlaying = false;
+let isPlaying = false, raf32=0;
 let contextLost = false;
 let hudVisible = true;
 let renderScale = adaptive.scale;
@@ -413,8 +415,10 @@ function uploadWorldUniforms(timeSec, speed) {
 window.addEventListener("resize", resizeCanvas);
 
 window.addEventListener("keydown", (e) => {
-  input.keys[e.code] = true;
   if (!isPlaying) return;
+  if(e.code==='Escape'){volver32();return}
+  if(e.target.closest?.('input,button,select,textarea,dialog'))return
+  input.keys[e.code] = true;
 
   if (e.code === "KeyF") {
     world.triggerPulse();
@@ -607,7 +611,23 @@ autopilotBtn.addEventListener("click", () => {
   syncAutopilotButton();
 });
 
+const back32=document.getElementById('back32')
+function volver32(){
+ if(!isPlaying)return
+ isPlaying=false;cancelAnimationFrame(raf32)
+ if(document.pointerLockElement===canvas)document.exitPointerLock()
+ input.keys=Object.create(null);input.dragging=false;input.lookDeltaX=input.lookDeltaY=0
+ if(audio.enabled){audio.setEnabled(false);audioBtn.textContent='Pista: OFF';back32.dataset.sound='1'}
+ overlay.classList.remove('hidden');hud.classList.add('hidden');back32.hidden=true
+ startBtn.textContent='Reanudar vuelo';startBtn.focus()
+}
+back32.addEventListener('click',volver32)
 startBtn.addEventListener("click", () => {
+  if(isPlaying)return
+  if(back32.dataset.sound){audio.setEnabled(true);audioBtn.textContent='Pista: ON';delete back32.dataset.sound}
+  startBtn.blur();back32.hidden=false
+  lastTime=null
+  raf32=requestAnimationFrame(frame)
   try {
     audio.startTrack();
   } catch {
@@ -618,7 +638,7 @@ startBtn.addEventListener("click", () => {
   }
   isPlaying = true;
   overlay.classList.add("hidden");
-  hud.classList.remove("hidden");
+  hudVisible=true;hud.classList.remove("hidden");
   showToast("Sube el pulso (32sosayon) · WASD volar · Clic/X disparar · 1-4 fases · G galaxia");
   tryPointerLock();
 });
@@ -652,6 +672,7 @@ let currentFps = null;
 let hudTick = 0;
 
 function frame(now) {
+  if(!isPlaying)return;
   const dt = lastTime === null ? 0 : Math.max(0, (now - lastTime) * 0.001);
   lastTime = now;
   const timeSec = now * 0.001;
@@ -710,7 +731,7 @@ function frame(now) {
     breakthroughEl.textContent = `${world.breakthroughLevel.toFixed(1)}x`;
   }
 
-  requestAnimationFrame(frame);
+  raf32=requestAnimationFrame(frame);
 }
 
 try {
@@ -718,7 +739,7 @@ try {
   syncAdaptiveControls();
   loadColabProfile();
   resizeCanvas();
-  requestAnimationFrame(frame);
+  startBtn.disabled=false;
 } catch (err) {
   errorBox.textContent = err.message;
   errorBox.classList.remove("hidden");

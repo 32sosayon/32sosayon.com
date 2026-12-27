@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>32-SOSAYON · Sube el Pulso 360° (Mundo Real &amp; Espacio)</title>
+  <title>32sosayon · Bahía 32, música y juegos</title>
   <meta name="description" content="Experiencia interactiva WebGL2 360° de @32sosayon: Bahía 32 con rascacielos neón, océano Fresnel, nubes volumétricas, agujero negro y audio reactivo." />
   <link rel="canonical" href="https://32sosayon.com/" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -15,7 +15,7 @@
   <meta name="twitter:title" content="32-SOSAYON · Sube el Pulso 360°" />
   <meta name="twitter:description" content="Experiencia interactiva WebGL2 360° de @32sosayon." />
   <link rel="stylesheet" href="styles.css" />
-<link rel="manifest" href="./ia32.webmanifest"></head>
+<link rel="manifest" href="./ia32.webmanifest"><link rel="stylesheet" href="./portal32.css"></head>
 <body>
   <canvas id="gl-canvas"></canvas>
 
@@ -113,71 +113,28 @@
     </div>
   </div>
 
-  <!-- Start / Pause Overlay -->
-  <div id="overlay" class="overlay">
-    <div class="overlay-card">
-      <div class="eyebrow">32-SOSAYON · MUNDO ABIERTO 360° &amp; CONCIERTO EN TIEMPO REAL</div>
-      <h1>Sube el Pulso · 32sosayon</h1>
-      <p class="subtitle">
-        Inspirado en el canal <a href="https://www.youtube.com/@32sosayon" target="_blank" rel="noopener noreferrer" style="color:#5ef2ff;font-weight:700;text-decoration:none">youtube.com/@32sosayon</a>:
-        sobrevuela <strong>Bahía 32</strong> con rascacielos neón, reflejos en el océano y láseres reactivos al bajo de
-        <em>«Sube el pulso»</em>, atraviesa nubes volumétricas y dispara contra agujeros negros para saltar entre galaxias infinitas.
-      </p>
-
-      <div class="phase-grid">
-        <div class="phase-chip">
-          <strong>1. Bahía 32 · De Pariseo</strong>
-          <span>0 – 780 m · Rascacielos neón, océano Fresnel y láseres</span>
-        </div>
-        <div class="phase-chip">
-          <strong>2. Nubes Volumétricas 360°</strong>
-          <span>780 – 6,500 m · Tormenta neón y haces al ritmo del dembow</span>
-        </div>
-        <div class="phase-chip">
-          <strong>3. Espacio y Agujero Negro</strong>
-          <span>6,500 – 17,000 m · Lente gravitacional y explosión supernova</span>
-        </div>
-        <div class="phase-chip">
-          <strong>4. Titanes Cósmicos</strong>
-          <span>17,000 m+ · Entidades 3D SDF bailando con el sub-bass</span>
-        </div>
-      </div>
-
-      <div class="controls-legend">
-        <div><kbd>W A S D</kbd> Volar / Strafe libre</div>
-        <div><kbd>Ratón</kbd> Cámara 360° (libre o arrastre)</div>
-        <div><kbd>Clic / X</kbd> Disparar rayo de plasma</div>
-        <div><kbd>Espacio / C</kbd> Elevarse / Descender</div>
-        <div><kbd>Shift</kbd> Turbo hiperespacial</div>
-        <div><kbd>1-4 · G</kbd> Saltar fase / Cambiar galaxia</div>
-      </div>
-
-      <div class="overlay-actions">
-        <button id="start-btn" class="primary-btn" type="button">
-          Sube el Pulso · Entrar 360°
-        </button>
-        <button id="autopilot-btn" class="secondary-btn" type="button">
-          Piloto Automático: OFF
-        </button>
-        <a
-          class="secondary-btn"
-          href="https://www.youtube.com/@32sosayon"
-          target="_blank"
-          rel="noopener noreferrer"
-          style="text-decoration:none;display:inline-flex;align-items:center"
-        >Canal @32sosayon</a>
-        <a
-          class="secondary-btn"
-          href="https://colab.research.google.com/github/32sosayon/32sosayon.com/blob/main/colab/ascension_photorealism_colab.ipynb"
-          target="_blank"
-          rel="noopener noreferrer"
-          style="text-decoration:none;display:inline-flex;align-items:center"
-        >Colab GPU</a>
-      </div>
-      <p id="error-box" class="error-box hidden"></p>
-    </div>
-  </div>
-
+<div id="overlay" class="overlay">
+ <canvas id="cosmos32" aria-hidden="true"></canvas>
+ <main class="portal32">
+ <header><b>32<span>SOSAYON</span></b><nav><a href="https://www.youtube.com/@32sosayon" target="_blank" rel="noopener">YouTube ↗</a><button data-room32="chat">ChatGPT32</button></nav></header>
+ <section class="hero32">
+ <small>01 / 03 &nbsp; · &nbsp; BAHÍA 32</small>
+ <h1>Sube el<br><em>pulso.</em></h1>
+ <p>Vuela desde la costa hasta las estrellas al ritmo de 32sosayon.</p>
+ <div class="actions32"><button id="start-btn" disabled>Volar en 360° &nbsp; ↗</button><a href="./juego/">Entrar a la ciudad</a></div>
+ <details><summary>Controles y piloto automático</summary><button id="autopilot-btn">Piloto automático</button><p>WASD para volar, ratón para mirar, clic o X para disparar. Espacio sube, C baja, Shift acelera y F lanza un pulso. Cambia de fase con 1–4, de galaxia con G y de música con M. H oculta los controles. Esc vuelve al menú.</p></details>
+ <p id="error-box" class="error-box hidden" role="alert"></p>
+ </section>
+ <section class="tiles32" aria-label="Explorar">
+ <a href="./juego/"><img src="./media32/costa.webp" alt=""><small>02 / 03 · MUNDO ABIERTO</small><strong>La Costanera ↗</strong></a>
+ <a class="orbit32" href="./juego/encuentro32.html"><small>03 / 03 · MINIJUEGO</small><strong>Encuentro orbital ↗</strong></a>
+ <button data-room32="galeria"><img src="./media32/gs27.webp" alt=""><small>FOTOS Y VIDEO</small><strong>Entre bastidores ↗</strong></button>
+ </section>
+ <footer><a href="./juego/archivo-vivo32/">Archivo vivo</a><button data-chat32>Órbita · Radio e IA</button><button id="motion32">Pausar cielo</button></footer>
+ </main>
+</div>
+<button id="back32" hidden>← Menú</button>
+<script defer src="./sala32.js"></script><script defer src="./portal32.js"></script>
   <script type="module" src="src/main.js"></script>
 <script src="./ia32.js" data-artist="32sosayon"></script></body>
 </html>

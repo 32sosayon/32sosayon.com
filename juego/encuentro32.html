@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Universo32 · Encuentro</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#122745,#050916 70%);color:#f0f5ff;font:16px system-ui;min-height:100vh}main{max-width:750px;margin:auto;padding:24px}header,section{display:flex;justify-content:space-between;align-items:center;gap:12px}header{font:600 12px monospace;letter-spacing:2px;color:#85e8ff}h1{font-size:clamp(28px,6vw,42px);letter-spacing:-1.4px;margin:26px 0 5px}p{color:#bfcee4;line-height:1.5;margin:8px 0}canvas{width:100%;display:block;background:#080f20;border:1px solid #263851;border-radius:18px;margin:18px 0}input{width:100%;accent-color:#70e9f8;height:38px}button{font:600 16px system-ui;color:#04142a;background:#85e8ff;border:0;border-radius:14px;width:100%;padding:15px;cursor:pointer}b,output{font-variant-numeric:tabular-nums;color:#96f1ff}small{color:#9daec7;display:block;line-height:1.6;margin-top:20px}#feedback{min-height:3em;color:#ffc488}
-</style><main><header>UNIVERSO32 <span id="score"></span></header><h1>Encuentro orbital</h1>
+@media(max-width:420px){main{padding:13px}header,section{flex-wrap:wrap;font-size:13px}h1{font-size:25px;margin-top:12px}canvas{margin:10px 0}p{font-size:14px}}a{color:#bdfd62;text-decoration:none;font-size:14px}</style><main><a id="volver32" href="../">← 32sosayon</a><header>UNIVERSO32 <span id="score"></span></header><h1>Encuentro orbital</h1>
 <p>Ajusta la velocidad para que los centros de dos galaxias pasen a la distancia indicada. Tienes tres intentos.</p>
 <canvas width="1050" height="400" aria-label="Esquema de separación mínima. La línea dorada marca el objetivo."></canvas>
 <section><span>Objetivo <b id="target"></b></span><span>Desplazamiento <b id="offset"></b></span></section>
@@ -13,6 +13,7 @@
 <script type="module">
 import {encuentro32,desplazamientos32} from './encuentros32.mjs'
 const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d')
+if(window.self!==window.top)document.getElementById('volver32').hidden=true
 let round=0,won=0,b,goal,tries,done
 const fmt=n=>n.toFixed(3).replace('.',',')
 function draw(d){
