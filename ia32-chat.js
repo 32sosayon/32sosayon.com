@@ -6,8 +6,19 @@ self.onmessage=async({data:{t,artist,history}})=>{
  env.allowLocalModels=false
  env.useBrowserCache=true
  env.backends.onnx.wasm.numThreads=1
+ // Cada archivo progresa por separado. Renovar el plazo de IA32 en
+ // conexiones lentas solo si llegaron más datos dentro del mismo porcentaje.
+ const avances=new Map()
  model=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{device:'wasm',dtype:'q4',progress_callback:p=>{
- if(p.status==='progress')postMessage({status:p.file+' · '+Math.round(p.progress)+'%'})
+ if(p.status!=='progress'||!Number.isFinite(p.progress))return
+ const porcentaje=Math.round(p.progress), ahora=performance.now()
+ const anterior=avances.get(p.file)
+ if(anterior&&porcentaje===anterior.porcentaje){
+  const crece=p.loaded>anterior.bytes||p.progress>anterior.valor
+  if(!crece||ahora-anterior.hora<30000)return
+ }
+ avances.set(p.file,{porcentaje,hora:ahora,bytes:p.loaded,valor:p.progress})
+ postMessage({status:p.file+' · '+porcentaje+'%'})
  }})
  }
  if(!t)return postMessage({answer:''})
