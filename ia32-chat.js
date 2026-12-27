@@ -1,9 +1,16 @@
 let model,device
 async function elegir(){
+ // La detección puede quedar pendiente. Una respuesta tardía no cambia la sesión.
+ let reloj
  try{
-  const a=await self.navigator?.gpu?.requestAdapter()
+  const gpu=self.navigator?.gpu
+  if(!gpu?.requestAdapter)return 'wasm'
+  const a=await Promise.race([
+   gpu.requestAdapter(),
+   new Promise(resolve=>{reloj=setTimeout(()=>resolve(null),2500)})
+  ])
   if(a&&!a.isFallbackAdapter&&!a.info?.isFallbackAdapter)return 'webgpu'
- }catch{}
+ }catch{}finally{if(reloj!==undefined)clearTimeout(reloj)}
  return 'wasm'
 }
 async function cargar(device){
