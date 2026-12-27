@@ -1202,6 +1202,42 @@ addEventListener('pointermove',e=>{
   if(palO?.id===e.pointerId){toque.x=cl((e.clientX-palO.x)/62,-1,1);toque.y=cl((e.clientY-palO.y)/62,-1,1)}
   if(d.rol!=='mover'&&d.m>=10)cancelarTap32();if(d.rol==='mirar'&&d.camara){apuntaTactil=true;d.apunto=true}
 });
+// Optional private candidate: close camera in the actual car frame, no physics changes.
+// El auto de la 27 lleva el volante al centro: la vista va en el asiento central, delante del apoyacabezas.
+const OJO_CABINA32=Object.freeze([0,.98,.42]);
+const MIRA_CABINA32=Object.freeze([0,.80,1.92]);
+function vistaCabina32(T){
+ let pedida=false, activa=false, nearAnterior=null, fovAnterior=null;const ojo=new T.Vector3(),mir=new T.Vector3();
+ function toggle(estado){if(!estado?.conduce||estado?.bloqueada)return false;pedida=!pedida;return pedida}
+ function reset(cam){if(activa){cam.near=nearAnterior;cam.fov=fovAnterior;cam.updateProjectionMatrix();activa=false;}pedida=false;}
+ function paso(cam,estado){
+  if(!pedida||!estado?.conduce||estado?.bloqueada||!estado?.auto||!estado?.auto.isObject3D){reset(cam);return false;}
+  if(!activa){nearAnterior=cam.near;fovAnterior=cam.fov;activa=true;}
+  estado.auto.updateWorldMatrix(true,false);
+  ojo.set(...(estado.ojo||OJO_CABINA32));mir.set(...(estado.mira||MIRA_CABINA32));
+  estado.auto.localToWorld(ojo);estado.auto.localToWorld(mir);
+  if(![...ojo.toArray(),...mir.toArray()].every(Number.isFinite)||ojo.distanceToSquared(mir)<.01){reset(cam);return false;}
+  cam.position.copy(ojo);cam.lookAt(mir);cam.near=.035;cam.fov=cam.aspect<.8?74:54;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  return true;
+ }
+ return {toggle,paso,reset,get activa(){return activa},get pedida(){return pedida}}
+}
+
+const cabina32=vistaCabina32(T),conCabina32=new URLSearchParams(location.search).get('cabina32')!=='0';
+function estadoCabina32(){return {conduce:!!J.enAuto,auto:C.obj,bloqueada:modo!=='juego'||!!cine||!!J.sec||!!sis?.abierto||!!enEsp||!!sube||!!SUP||!!document.hidden}}
+function cambiarVista32(){
+ if(!conCabina32)return false;
+ const st=estadoCabina32();if(!st.conduce||st.bloqueada)return false;
+ cabina32.toggle(st);aviso(cabina32.pedida?'Cámara interior':'Cámara exterior',1.3);return true
+}
+function pulsacionCabina32(d,e){
+ return d.rol==='mirar'&&!d.noTap&&!d.camara&&!d.apunto&&d.m<9&&e.timeStamp-d.t>=550&&e.timeStamp-d.t<1500&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9
+}
+addEventListener('keydown',e=>{
+ if(e.code==='KeyV'&&!e.defaultPrevented&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target?.isContentEditable&&!/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target?.tagName))cambiarVista32()
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cabina32.reset(cam)});
+
 function terminaTouch32(e){
   const d=dd.get(e.pointerId);if(!d)return;
   if(e.type!=='pointerup')cancelarTap32();
@@ -1213,6 +1249,7 @@ function terminaTouch32(e){
   const admiteBarrido=d.rol==='mirar'||d.rol==='accion';
   if(!d.camara&&admiteBarrido&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto){
     const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(!dd.size&&pulsacionCabina32(d,e)&&cambiarVista32()){cancelarTap32();return}
     if(e.timeStamp-d.t<plazoBarrido32&&Math.abs(dy)>70&&Math.abs(dx)<Math.abs(dy)*.6){
       if(TR.vuela){
         toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700);
@@ -1433,7 +1470,8 @@ function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.Arrow
   apoyoVista32 = apoyoCamara32(apoyoVista32,dt,vel,aPie32 && !reducida32,J.alt>0)
   const quietaPortada=reducida32 || (modo==='intro' && pausaPortada) || modo==='ropero', s = (a, b) => Math.sin(t * a + b) * .6 + Math.sin(t * a * 2.3 + b * 3) * .4, am = quietaPortada ? 0 : .008 + Math.min(vel,22) * .0016 + trauma * .065, pb = Math.sin(J.fase * 2) * .018 * apoyoVista32
   cam.position.set(cp.x + s(.9, 1) * am, cp.y + s(1.1, 2) * am + pb, cp.z + s(.8, 5) * am); cam.lookAt(cm.x + s(.7, 3) * am * 1.6, cm.y + s(.95, 4) * am * 1.6, cm.z); rol = quietaPortada ? 0 : lerp(rol, s(.5, 6) * .008 + (J.enAuto ? -C.giro * vel * .006 : Math.sin(J.fase) * .014 * apoyoVista32), respuesta32(.1,dt)); cam.rotateZ(rol); cam.fov = lerp(cam.fov, modo === 'ropero' ? 38 : TR.fov && modo === 'juego' ? TR.fov : sube?.como === 'cohete' || sube?.como === 'posa' ? 52 : cine ? 40 : J.enAuto ? 60 + (reducida32 ? 0 : Math.min(vel * .7,22)) : 56 + (reducida32 ? 0 : Math.min(vel,16)), respuesta32(.06,dt)); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
-  if (coh && coh.estado !== 'nada') { const e = coh.paso(dt, REAL ? cielo.niebla : null, H * .9); if (e === 'toco' && !sube) aviso('Cohete listo. Acércate y sube con E.', 5) } eventos(dt, on); minimapa(dt); if (SUP) { mundos.paso(dt); mar.paso(dt, J.pos, coh.listo ? v3.copy(coh.g.position).setY(coh.g.position.y + 6) : null); solL.position.copy(J.obj.position).addScaledVector(mundos.sol, 40); solL.target.position.copy(J.obj.position); solL.target.updateMatrixWorld(); pasoTraje() } if (lluvia) lluvia.visible = REAL || !CFG.seco; if (REAL) { nube = Math.max(nube, real.paso(dt, foco)); const de = real.bajoTecho(cam.position); cielo.paso(dt, foco, cam, de); vida.paso(TR.hielo ? 0 : dt, foco, on, de); crimen.paso(dt, on && tiro); const u = cielo.u, d = u.uDi.value; S.fog.color.copy(cielo.niebla); S.fog.density = de ? .002 : cielo.den; amb.color.setRGB(u.uAm.value.x, u.uAm.value.y, u.uAm.value.z); amb.groundColor.copy(amb.color).multiplyScalar(.55); amb.intensity = de ? 2.2 : lerp(3.6, 3.2, d); solL.position.copy(J.obj.position).addScaledVector(u.uL.value, 40); solL.target.position.copy(J.obj.position); solL.color.setRGB(u.uSo.value.x, u.uSo.value.y, u.uSo.value.z); solL.intensity = de ? 0 : 2.6; for (const v of vivas) v.intensity *= de ? .32 + .5 * d : 1 - d; if (!de && u.uSo.value.x > .5) uS.value.copy(J.obj.position).addScaledVector(u.uL.value, 60); if (lluvia) lluvia.geometry.setDrawRange(0, (CFG.lluvia * 2 * cielo.est.ll | 0) & ~1); if ((tCal -= dt) < 0) { tCal = .5; rotulo() } } else if (!SUP) cosas?.paso(dt, foco); const cu_ = cam.position, te_ = REAL ? real.bajoTecho(cu_) : (CFG.techos || []).some(b => cu_.x > b[0] && cu_.x < b[2] && cu_.z > b[1] && cu_.z < b[3] && cu_.y < b[4]); if (lluvia) { lluvia.visible = !SUP && !(REAL && te_); mF.uniforms.ll.value = SUP || te_ || !AJ.gotas ? 0 : REAL ? cielo.est.ll : CFG.seco ? 0 : .8 } uSy.value = SUP ? alturaSuelo(J.pos.x, J.pos.z) + .02 : REAL && !J.enAuto ? J.pos.y > 1 ? alturaSuelo(J.pos.x, J.pos.z) : 0 : 0; if (radio && J.enAuto !== J.ra) { J.ra = J.enAuto; if (J.enAuto && AJ.sonido && !directo32) radio.prender(true); else if (!J.enAuto && radio.on) radio.prender(false) } const dic = REAL && vida.dicho(J.pos); const co = on && !J.enAuto && !J.sec && !J.silla && (OTRO || coh?.cerca(J.pos) ? cercaR(J.pos) : cosas?.cerca(J.pos)); if (modo === 'juego') $('ay').textContent = tt(sis?.abierto ? '' : SUP && mar.linea ? '— ' + mar.linea + (mar.cerca(J.pos) ? '  (E: ' + mar.texto() + ')' : '') : dic ? '— ' + dic : J.silla ? 'E: pararse' : co ? 'E: ' + co.texto() : !J.enAuto && Math.hypot(J.pos.x - FR.position.x, J.pos.z - FR.position.z) < 1.3 ? 'E: probar la fruta que brilla' : J.sec ? '' : J.enAuto ? (Math.abs(C.v) < 2 ? 'E: bajar del auto' : '') : puedeMar32() ? 'E: sumergirse' : J.pos.distanceTo(C.pos) < 3.4 ? 'E: subir al auto' : ''); else if (modo === 'cine') $('ay').textContent = '' }
+  if(cabina32.pedida||cabina32.activa)cabina32.paso(cam,estadoCabina32());
+  if (coh && coh.estado !== 'nada') { const e = coh.paso(dt, REAL ? cielo.niebla : null, H * .9); if (e === 'toco' && !sube) aviso('Cohete listo. Acércate y sube con E.', 5) } eventos(dt, on); minimapa(dt); if (SUP) { mundos.paso(dt); mar.paso(dt, J.pos, coh.listo ? v3.copy(coh.g.position).setY(coh.g.position.y + 6) : null); solL.position.copy(J.obj.position).addScaledVector(mundos.sol, 40); solL.target.position.copy(J.obj.position); solL.target.updateMatrixWorld(); pasoTraje() } if (lluvia) lluvia.visible = REAL || !CFG.seco; if (REAL) { nube = Math.max(nube, real.paso(dt, foco)); const de = real.bajoTecho(cam.position); cielo.paso(dt, foco, cam, de); vida.paso(TR.hielo ? 0 : dt, foco, on, de); crimen.paso(dt, on && tiro); const u = cielo.u, d = u.uDi.value; S.fog.color.copy(cielo.niebla); S.fog.density = de ? .002 : cielo.den; amb.color.setRGB(u.uAm.value.x, u.uAm.value.y, u.uAm.value.z); amb.groundColor.copy(amb.color).multiplyScalar(.55); amb.intensity = de ? 2.2 : lerp(3.6, 3.2, d); solL.position.copy(J.obj.position).addScaledVector(u.uL.value, 40); solL.target.position.copy(J.obj.position); solL.color.setRGB(u.uSo.value.x, u.uSo.value.y, u.uSo.value.z); solL.intensity = de ? 0 : 2.6; for (const v of vivas) v.intensity *= de ? .32 + .5 * d : 1 - d; if (!de && u.uSo.value.x > .5) uS.value.copy(J.obj.position).addScaledVector(u.uL.value, 60); if (lluvia) lluvia.geometry.setDrawRange(0, (CFG.lluvia * 2 * cielo.est.ll | 0) & ~1); if ((tCal -= dt) < 0) { tCal = .5; rotulo() } } else if (!SUP) cosas?.paso(dt, foco); const cu_ = cam.position, te_ = REAL ? real.bajoTecho(cu_) : (CFG.techos || []).some(b => cu_.x > b[0] && cu_.x < b[2] && cu_.z > b[1] && cu_.z < b[3] && cu_.y < b[4]); if (lluvia) { lluvia.visible = !SUP && !(REAL && te_); mF.uniforms.ll.value = SUP || te_ || !AJ.gotas ? 0 : REAL ? cielo.est.ll : CFG.seco ? 0 : .8 } uSy.value = SUP ? alturaSuelo(J.pos.x, J.pos.z) + .02 : REAL && !J.enAuto ? J.pos.y > 1 ? alturaSuelo(J.pos.x, J.pos.z) : 0 : 0; if (radio && J.enAuto !== J.ra) { J.ra = J.enAuto; if (J.enAuto && AJ.sonido && !directo32) radio.prender(true); else if (!J.enAuto && radio.on) radio.prender(false) } const dic = REAL && vida.dicho(J.pos); const co = on && !J.enAuto && !J.sec && !J.silla && (OTRO || coh?.cerca(J.pos) ? cercaR(J.pos) : cosas?.cerca(J.pos)); if (modo === 'juego') $('ay').textContent = tt(sis?.abierto ? '' : SUP && mar.linea ? '— ' + mar.linea + (mar.cerca(J.pos) ? '  (E: ' + mar.texto() + ')' : '') : dic ? '— ' + dic : J.silla ? 'E: pararse' : co ? 'E: ' + co.texto() : !J.enAuto && Math.hypot(J.pos.x - FR.position.x, J.pos.z - FR.position.z) < 1.3 ? 'E: probar la fruta que brilla' : J.sec ? '' : J.enAuto ? (Math.abs(C.v) < 2 ? (conCabina32?(tactil()?'Mantén pulsado a la derecha para cambiar de vista':'E: bajar del auto · V: cámara'):'E: bajar del auto') : '') : puedeMar32() ? 'E: sumergirse' : J.pos.distanceTo(C.pos) < 3.4 ? 'E: subir al auto' : ''); else if (modo === 'cine') $('ay').textContent = '' }
 // mundo real: se esconde el barrio propio y se levanta la ciudad pedida alrededor del personaje
 let tCal = 0, ocultos = [], casaB = null
 const LUGR = CFG.reales || [['Santiago, Plaza Baquedano', -33.4372, -70.6341], ['Valparaíso', -33.0403, -71.6273], ['Puente Alto', -33.6096, -70.5755], ['Nueva York', 40.7580, -73.9855], ['París', 48.8606, 2.3376], ['Tokio', 35.6595, 139.7005]]
