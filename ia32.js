@@ -194,6 +194,28 @@ $('copy32').onclick=async()=>{
 // Control local por trabajador. Pausar libera el Worker y conserva la pregunta en RAM.
 function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,recuperar,programar=setTimeout,cancelar=clearTimeout}){
  let estado='inactivo',detalle='Qwen local · carga bajo solicitud.',worker=null,tarea=null,cola='',pausa=null,temporizador=null,turnoTemporizador=0,autorizado=false,historial=[]
+ // Solo en memoria del controlador. Mantener tres turnos recientes
+ // y rescatar como máximo una pareja anterior por coincidencia léxica.
+ function claves32(texto){
+  const palabras=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]{3,}/g)||[]
+  return new Set(palabras.filter(p=>!/^(que|como|para|por|una|con|las|los|del|donde|cuando|esto|esa|ese|dime|sobre|puedes|quiero|necesito|recuerdas|era|cual|tengo|ahora|mas|hacer|otra|vez)$/.test(p)))
+ }
+ function contexto32(t){
+  const recientes=historial.slice(-6)
+  if(!t||historial.length<=6)return recientes
+  const consulta=claves32(t)
+  let mejor=-1,puntaje=0
+  for(let i=historial.length-8;i>=0;i-=2){
+   const temas=claves32(historial[i].content)
+   let n=0
+   for(const p of consulta)if(temas.has(p))n++
+   if(n<2)continue
+   const valor=n/Math.sqrt(consulta.size*temas.size)
+   if(valor>=.45&&valor>puntaje){mejor=i;puntaje=valor}
+  }
+  if(mejor<0)return recientes
+  return [historial[mejor],{role:'assistant',content:historial[mejor+1].content.slice(0,320)},...recientes]
+ }
  const ocupado=()=>!!tarea
  function estadoActual(){
   return {estado,detalle,ocupado:ocupado(),precarga:!!tarea&&!tarea.t,cola:!!cola,
@@ -228,7 +250,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   if(hecha.t){
    const respuesta=data.answer.trim()
    if(!respuesta){tarea=hecha;return error('Qwen devolvió una respuesta vacía. Puedes reintentar.')}
-   historial=[...historial,{role:'user',content:hecha.t},{role:'assistant',content:respuesta}].slice(-6)
+   historial=[...historial,{role:'user',content:hecha.t},{role:'assistant',content:respuesta}].slice(-32)
    try{responder(respuesta)}catch{}
   }
   const siguiente=cola;cola=''
@@ -257,7 +279,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   tarea={t}
   publicar(t?'generando':'preparando',t?'Preparando respuesta local…':'Preparando Qwen…')
   vigilar()
-  try{worker.postMessage({artist:artista,t,history:historial.slice()})}catch{error();return false}
+  try{worker.postMessage({artist:artista,t,history:contexto32(t)})}catch{error();return false}
   return true
  }
  function enviar(t){
@@ -283,7 +305,8 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   const x=pausa;pausa=null;cola=x.cola
   return ejecutar(x.t)
  }
- function detener(){
+ function detener(borrar=false){
+  if(borrar)historial=[]
   cerrarWorker();tarea=null;cola='';pausa=null
   publicar('detenido','Qwen detenido. Carga o envía una nueva pregunta para volver a iniciarlo.')
   return true
@@ -316,7 +339,7 @@ const control32=crearControlIA32({
 $('model').onclick=()=>control32.preparar()
 $('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
 $('resumeIA32').onclick=()=>control32.reanudar()
-$('stopIA32').onclick=()=>{control32.detener();window.speechSynthesis?.cancel()}
+$('stopIA32').onclick=()=>{control32.detener(true);window.speechSynthesis?.cancel()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){control32.pausar(true);window.speechSynthesis?.cancel()}})
 addEventListener('pagehide',evento=>{
  if(evento.persisted)control32.pausar(true)
