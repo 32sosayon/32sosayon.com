@@ -422,6 +422,11 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
     focoAntesTelefono = null
     tel.hidden = true
     if(act==='biblioteca')inicio()
+    // Ocultar el teléfono no detiene el documento del iframe ni su reproducción.
+    else if(act && cont.querySelector('iframe')){
+      act=null
+      cont.replaceChildren()
+    }
     if(h && (devolverFoco || pc))foco?.blur?.()
     pc?.remove(); pc = null; cerrarBib()
     if(h)api.pausa(false)
