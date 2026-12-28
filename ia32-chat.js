@@ -50,13 +50,21 @@ self.onmessage=async({data:{t,artist,history}})=>{
  }
  if(!t)return postMessage({answer:'',device})
  const messages=[{role:'system',content:'Eres IA 32 en la página de '+artist+'. Conversa en español sobre cualquier tema. Responde breve. No inventes noticias ni fechas.'},...history,{role:'user',content:t}]
+ const inicio=performance.now()
  const [out]=await model(messages,{max_new_tokens:100,do_sample:false})
- return postMessage({answer:out.generated_text.at(-1).content,device})
+ return postMessage({answer:out.generated_text.at(-1).content,device,inferenceMs:Math.round(performance.now()-inicio)})
  }catch(err){
   if(device!=='webgpu')throw err
   device='wasm'
-  try{await model?.dispose?.()}catch{}
+  const anterior=model
   model=null
+  // Un controlador bloqueado no debe impedir el segundo intento en CPU.
+  let limite
+  try{
+   if(anterior?.dispose)await Promise.race([
+    anterior.dispose(),new Promise(resolve=>{limite=setTimeout(resolve,3000)})
+   ])
+  }catch{}finally{if(limite!==undefined)clearTimeout(limite)}
   postMessage({status:'WebGPU no disponible. Reintentando en CPU…'})
  }
  }

@@ -278,7 +278,10 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
    try{responder(respuesta)}catch{}
   }
   const siguiente=cola;cola=''
-  publicar('listo','Qwen local listo')
+  const motor=data.device==='webgpu'?'WebGPU':data.device==='wasm'?'CPU (WASM)':''
+  const tiempo=hecha.t&&Number.isFinite(data.inferenceMs)&&data.inferenceMs>=0
+   ?' · generación '+(data.inferenceMs/1000).toFixed(2)+' s':''
+  publicar('listo',(hecha.t?'Respuesta local':'Qwen local listo')+(motor?' · '+motor:'')+tiempo)
   if(siguiente)ejecutar(siguiente)
   else liberarAlQuedarInactivo()
  }
