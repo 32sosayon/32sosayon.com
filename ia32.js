@@ -414,7 +414,7 @@ function chat(t){
  if(!ventana32&&/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
  // Comandos visuales del sitio, sin terminal ni acceso al control privado.
  if(!ventana32&&own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
- if(ventana32&&/^\/(buscar|calcular|pendientes|ayuda)(?:\s|$)/i.test(t)){
+ if(ventana32&&/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t)){
   const campo=$('tarea32')
   if(t.length>150||campo.value.trim()){say('Revisa el borrador de Tu Dot o acorta el comando a 150 caracteres.');return false}
   if($('tareas32').hidden||$('util32').hidden)$('dot32').click()
@@ -464,7 +464,7 @@ function ayudaLocal32(texto){
 }
 // Funciones locales adaptadas de integracion/claude-ia32-20261226, juego/ia32.mjs
 const llano = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:"“”()]+/g, ' ').replace(/\s+/g, ' ').trim()
-function cuenta(q) { let s = String(q).toLowerCase().replace(/(\d)[.](?=\d{3}\b)/g, '$1').replace(/,/g, '.').replace(/\bdividido por\b/g,'/').replace(/\bmultiplicado por\b|\bpor\b|×|(?<=\d)\s*x\s*(?=\d)/g, '*').replace(/\bdividido (por|en|entre)\b|÷/g, '/').replace(/\bm[aá]s\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\belevado a( la)?\b|\*\*/g, '^').replace(/^[^\d(-]+/, '').replace(/[?=\s]+$/g, '').replace(/\s+/g, ''); if (!/^[\d.+\-*/^()]+$/.test(s) || !/\d[+\-*/^]/.test(s) || s.length > 80) return null; let i = 0; const nu = () => { if (s[i] === '-') { i++; return -po() } if (s[i] === '(') { i++; const v = su(); if (s[i++] !== ')') throw 0; return v } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0] }, po = () => { const b = nu(); if (s[i] === '^') { i++; return b ** po() } return b }, mu = () => { let v = po(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * po() : v / po(); return v }, su = () => { let v = mu(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + mu() : v - mu(); return v }; try { const v = su(); return i === s.length && Number.isFinite(v) ? v : null } catch { return null } }
+function cuenta(q) { let s = String(q).toLowerCase().replace(/(\d)[.](?=\d{3}\b)/g, '$1').replace(/,/g, '.').replace(/\bdividido por\b/g,'/').replace(/\bmultiplicado por\b|\bpor\b|×/g, '*').replace(/(\d)\s*x\s*(?=\d)/g, '$1*').replace(/\bdividido (por|en|entre)\b|÷/g, '/').replace(/\bm[aá]s\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\belevado a( la)?\b|\*\*/g, '^').replace(/^[^\d(-]+/, '').replace(/[?=\s]+$/g, '').replace(/\s+/g, ''); if (!/^[\d.+\-*/^()]+$/.test(s) || !/\d[+\-*/^]/.test(s) || s.length > 80) return null; let i = 0; const nu = () => { if (s[i] === '-') { i++; return -po() } if (s[i] === '(') { i++; const v = su(); if (s[i++] !== ')') throw 0; return v } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0] }, po = () => { const b = nu(); if (s[i] === '^') { i++; return b ** po() } return b }, mu = () => { let v = po(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * po() : v / po(); return v }, su = () => { let v = mu(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + mu() : v - mu(); return v }; try { const v = su(); return i === s.length && Number.isFinite(v) ? v : null } catch { return null } }
 const VACIAS = new Set('que cual como cuando donde quien por para con una uno unos unas del las los les esta este esto eso esa ese son ser hay muy mas pero porque sobre entre tiene tengo eres soy cuentame dime sabes puedo puede hacer hola'.split(' '))
 function busca(texto, base) { const p = llano(texto).split(' ').filter(w => w.length > 2 && !VACIAS.has(w)); if (!p.length) return null; let m = null, mp = 0; for (const [n, x] of base) { const a = ' ' + llano(n) + ' ', b = ' ' + llano(x) + ' '; let s = 0; for (const w of p) { const r = w.length > 5 ? w.slice(0, -2) : w; if (a.includes(' ' + r)) s += 3; else if (b.includes(' ' + r)) s += 1 } s /= Math.sqrt(p.length); if (s > mp) { mp = s; m = [n, x] } } return mp >= 1.7 ? m : null }
 function consultaDot32(texto,lista){
@@ -935,6 +935,13 @@ if(ventana32){
  montarHerramientas32()
  Object.assign(host.style,{top:'0',right:'0',bottom:'0',left:'0'});open(true)
 }
-document.addEventListener('ia32-talk',e=>{if(!ventana32||($('util32').hidden&&!$('nuevo32').open))chat(e.detail)})
+document.addEventListener('ia32-talk',e=>{
+ if(ventana32){
+  // Solo los formularios de chat y Dot pueden cambiar el estado de una tarea.
+  if(!$('util32').hidden||$('nuevo32').open||typeof e.detail!=='string')return
+  if(/^\/(hecha|reabrir)(?:\s|$)/i.test(e.detail.trim()))return
+ }
+ chat(e.detail)
+})
 $('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&chat(t))$('q').value=''}
 })()
