@@ -1,6 +1,6 @@
 (()=>{
  const base=new URL('.',document.currentScript.src)
- const routes={galeria:['Entre bastidores','media32/index.html'],orbita:['Encuentro orbital','juego/encuentro32.html'],chat:['ChatGPT32 · IA local','chat32.html']}
+ const routes={galeria:['Entre bastidores','media32/index.html'],orbita:['Encuentro orbital','juego/encuentro32.html'],chat:['ChatGPT32 · IA local','chat32.html?v=dot150']}
  const d=document.createElement('dialog')
  d.id='sala32'
  d.style.cssText='margin:auto;padding:0;border:1px solid #ffffff35;border-radius:20px;background:#090c17;color:#fff;width:min(960px,96vw);height:min(880px,94dvh);overflow:hidden;pointer-events:auto'

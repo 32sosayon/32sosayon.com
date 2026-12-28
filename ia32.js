@@ -346,7 +346,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
 const control32=crearControlIA32({
  artista:artist,
  estaOculta:()=>document.hidden,
- crearWorker:()=>new Worker('./ia32-chat.js',{type:'module'}),
+ crearWorker:()=>new Worker('./ia32-chat.js?v=dot150',{type:'module'}),
  permitir:()=>{
   if(typeof Worker!=='function'){status.textContent='Este navegador no admite IA local mediante Worker.';return false}
   const red=navigator.connection,limitada=red?.saveData||/2g|3g/.test(red?.effectiveType||''),memoria=navigator.deviceMemory
@@ -414,6 +414,14 @@ function chat(t){
  if(!ventana32&&/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
  // Comandos visuales del sitio, sin terminal ni acceso al control privado.
  if(!ventana32&&own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
+ if(ventana32&&/^\/(buscar|calcular|pendientes|ayuda)(?:\s|$)/i.test(t)){
+  const campo=$('tarea32')
+  if(t.length>150||campo.value.trim()){say('Revisa el borrador de Tu Dot o acorta el comando a 150 caracteres.');return false}
+  if($('tareas32').hidden||$('util32').hidden)$('dot32').click()
+  campo.value=t
+  $('alta32').dispatchEvent(new Event('submit',{cancelable:true}))
+  return true
+ }
  const guia=ayudaLocal32(t)
  if(guia){burbuja32(t,true);burbuja32(guia);say(guia);$('msg').textContent='';return true}
  const ok=control32.enviar(t)
@@ -453,6 +461,27 @@ function ayudaLocal32(texto){
   'Toca Borrar historial o Detener y borrar. Confirma para eliminar la conversación de esta pestaña. El borrador escrito se conserva.',
   'Detener cierra el motor y conserva la conversación. Para continuar la pregunta más tarde, usa Pausar. Detener y borrar también elimina el historial.'
  ][a]
+}
+// Funciones locales adaptadas de integracion/claude-ia32-20261226, juego/ia32.mjs
+const llano = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:"“”()]+/g, ' ').replace(/\s+/g, ' ').trim()
+function cuenta(q) { let s = String(q).toLowerCase().replace(/(\d)[.](?=\d{3}\b)/g, '$1').replace(/,/g, '.').replace(/\bdividido por\b/g,'/').replace(/\bmultiplicado por\b|\bpor\b|×|(?<=\d)\s*x\s*(?=\d)/g, '*').replace(/\bdividido (por|en|entre)\b|÷/g, '/').replace(/\bm[aá]s\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\belevado a( la)?\b|\*\*/g, '^').replace(/^[^\d(-]+/, '').replace(/[?=\s]+$/g, '').replace(/\s+/g, ''); if (!/^[\d.+\-*/^()]+$/.test(s) || !/\d[+\-*/^]/.test(s) || s.length > 80) return null; let i = 0; const nu = () => { if (s[i] === '-') { i++; return -po() } if (s[i] === '(') { i++; const v = su(); if (s[i++] !== ')') throw 0; return v } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0] }, po = () => { const b = nu(); if (s[i] === '^') { i++; return b ** po() } return b }, mu = () => { let v = po(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * po() : v / po(); return v }, su = () => { let v = mu(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + mu() : v - mu(); return v }; try { const v = su(); return i === s.length && Number.isFinite(v) ? v : null } catch { return null } }
+const VACIAS = new Set('que cual como cuando donde quien por para con una uno unos unas del las los les esta este esto eso esa ese son ser hay muy mas pero porque sobre entre tiene tengo eres soy cuentame dime sabes puedo puede hacer hola'.split(' '))
+function busca(texto, base) { const p = llano(texto).split(' ').filter(w => w.length > 2 && !VACIAS.has(w)); if (!p.length) return null; let m = null, mp = 0; for (const [n, x] of base) { const a = ' ' + llano(n) + ' ', b = ' ' + llano(x) + ' '; let s = 0; for (const w of p) { const r = w.length > 5 ? w.slice(0, -2) : w; if (a.includes(' ' + r)) s += 3; else if (b.includes(' ' + r)) s += 1 } s /= Math.sqrt(p.length); if (s > mp) { mp = s; m = [n, x] } } return mp >= 1.7 ? m : null }
+function consultaDot32(texto,lista){
+ const m=/^\/(buscar|calcular)(?:\s+(.+))?$/i.exec(texto)
+ if(!m)return null
+ const q=(m[2]||'').trim()
+ if(m[1].toLowerCase()==='calcular'){
+  const v=/^[\d(.-]/.test(q)?cuenta(q):null
+  return v===null?'Prueba /calcular 12 dividido por 3':'Resultado · '+String(v).replace('.',',')
+ }
+ if(!q)return 'Prueba /buscar concierto'
+ const base=Array.from(lista.children,li=>[li.querySelector('label').textContent,li.dataset.id])
+ const encontrado=busca(q,base)
+ if(!encontrado)return 'Sin coincidencias. Prueba otra palabra.'
+ const [nombre,id]=encontrado
+ const hecha=Array.from(lista.children).find(li=>li.dataset.id===id).querySelector('input').checked
+ return id+'. '+nombre+(hecha?' · Completada':' · Pendiente')
 }
 function montarHerramientas32(){
  panel.querySelector('b').insertAdjacentHTML('afterend',`
@@ -683,7 +712,7 @@ function montarHerramientas32(){
   while(hilo.childElementCount>12)hilo.firstElementChild.remove()
   $('dialogo32').scrollTop=$('dialogo32').scrollHeight
  }
- decir('¿Qué quieres organizar? Escribe una tarea y la añadiré a la lista.')
+ decir('Escribe una tarea, busca con /buscar o calcula con /calcular. Usa /ayuda para ver los comandos.')
  // La numeración de los comandos se conserva al borrar o filtrar filas.
  let siguiente=1,soloPendientes=false
  const filtro=$('filtro32')
@@ -711,7 +740,9 @@ function montarHerramientas32(){
   decir(texto,true)
   if(texto.startsWith('/')){
    const orden=texto.toLowerCase(),m=/^\/(hecha|reabrir) +([1-9][0-9]*)$/.exec(orden)
-   if(orden==='/ayuda')decir('Escribe una tarea o usa /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
+   const respuesta=consultaDot32(texto,lista)
+   if(respuesta!==null)decir(respuesta)
+   else if(orden==='/ayuda')decir('Escribe una tarea o usa /buscar concierto, /calcular 12 por 3, /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
    else if(orden==='/pendientes'){
     const items=Array.from(lista.children,li=>li.querySelector('input').checked?'':li.dataset.id+'. '+li.querySelector('label').textContent).filter(Boolean)
     decir(items.length?items.slice(0,5).join('\n')+(items.length>5?'\nY otras '+(items.length-5)+'.':''):'No tienes pendientes.')
