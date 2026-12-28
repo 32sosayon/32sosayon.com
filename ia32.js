@@ -344,7 +344,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
 }
 
 function esComandoDot32(t){
- return ventana32&&/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t)
+ return ventana32&&/^\/(buscar|calcular|diagnostico|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t)
 }
 function actualizarEnvio32(e){
  // La pausa bloquea la inferencia. Dot resuelve estos comandos en esta pestaña.
@@ -476,7 +476,24 @@ const llano = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 function cuenta(q) { let s = String(q).toLowerCase().replace(/(\d)[.](?=\d{3}\b)/g, '$1').replace(/,/g, '.').replace(/\bdividido por\b/g,'/').replace(/\bmultiplicado por\b|\bpor\b|×/g, '*').replace(/(\d)\s*x\s*(?=\d)/g, '$1*').replace(/\bdividido (por|en|entre)\b|÷/g, '/').replace(/\bm[aá]s\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\belevado a( la)?\b|\*\*/g, '^').replace(/^[^\d(-]+/, '').replace(/[?=\s]+$/g, '').replace(/\s+/g, ''); if (!/^[\d.+\-*/^()]+$/.test(s) || !/\d[+\-*/^]/.test(s) || s.length > 80) return null; let i = 0; const nu = () => { if (s[i] === '-') { i++; return -po() } if (s[i] === '(') { i++; const v = su(); if (s[i++] !== ')') throw 0; return v } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0] }, po = () => { const b = nu(); if (s[i] === '^') { i++; return b ** po() } return b }, mu = () => { let v = po(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * po() : v / po(); return v }, su = () => { let v = mu(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + mu() : v - mu(); return v }; try { const v = su(); return i === s.length && Number.isFinite(v) ? v : null } catch { return null } }
 const VACIAS = new Set('que cual como cuando donde quien por para con una uno unos unas del las los les esta este esto eso esa ese son ser hay muy mas pero porque sobre entre tiene tengo eres soy cuentame dime sabes puedo puede hacer hola'.split(' '))
 function busca(texto, base) { const p = llano(texto).split(' ').filter(w => w.length > 2 && !VACIAS.has(w)); if (!p.length) return null; let m = null, mp = 0; for (const [n, x] of base) { const a = ' ' + llano(n) + ' ', b = ' ' + llano(x) + ' '; let s = 0; for (const w of p) { const r = w.length > 5 ? w.slice(0, -2) : w; if (a.includes(' ' + r)) s += 3; else if (b.includes(' ' + r)) s += 1 } s /= Math.sqrt(p.length); if (s > mp) { mp = s; m = [n, x] } } return mp >= 1.7 ? m : null }
+function diagnosticoDot32(){
+ const fila=(id,checked)=>({dataset:{id},querySelector:()=>({textContent:'Revisar cámara',checked})})
+ const muestra={children:[fila('1',true),fila('2',false)]}
+ const controles=[
+  ['cálculo',()=>cuenta('2+3*4')===14],
+  ['división por cero',()=>cuenta('1/0')===null],
+  ['prioridad de pendientes',()=>consultaDot32('/buscar camara',muestra)==='2. Revisar cámara · Pendiente']
+ ]
+ const fallos=[]
+ for(const [nombre,probar] of controles){
+  try{if(probar())continue}catch{}
+  fallos.push(nombre)
+ }
+ return 'Dot32 local · '+(controles.length-fallos.length)+' de '+controles.length+' pruebas correctas.'+
+  (fallos.length?' Revisar '+fallos.join(', ')+'.':'')
+}
 function consultaDot32(texto,lista){
+ if(texto.toLowerCase()==='/diagnostico')return diagnosticoDot32()
  const m=/^\/(buscar|calcular)(?:\s+(.+))?$/i.exec(texto)
  if(!m)return null
  const q=(m[2]||'').trim()
@@ -485,7 +502,12 @@ function consultaDot32(texto,lista){
   return v===null?'Prueba /calcular 12 dividido por 3':'Resultado · '+String(v).replace('.',',')
  }
  if(!q)return 'Prueba /buscar concierto'
- const base=Array.from(lista.children,li=>[li.querySelector('label').textContent,li.dataset.id])
+ const pendientes=[],terminadas=[]
+ for(const li of lista.children){
+  const grupo=li.querySelector('input').checked?terminadas:pendientes
+  grupo.push([li.querySelector('label').textContent,li.dataset.id])
+ }
+ const base=pendientes.concat(terminadas)
  const encontrado=busca(q,base)
  if(!encontrado)return 'Sin coincidencias. Prueba otra palabra.'
  const [nombre,id]=encontrado
@@ -721,7 +743,7 @@ function montarHerramientas32(){
   while(hilo.childElementCount>12)hilo.firstElementChild.remove()
   $('dialogo32').scrollTop=$('dialogo32').scrollHeight
  }
- decir('Escribe una tarea, busca con /buscar o calcula con /calcular. Usa /ayuda para ver los comandos.')
+ decir('Escribe una tarea, busca con /buscar o calcula con /calcular. Usa /diagnostico para comprobar Dot32 o /ayuda para ver los comandos.')
  // La numeración de los comandos se conserva al borrar o filtrar filas.
  let siguiente=1,soloPendientes=false
  const filtro=$('filtro32')
@@ -751,7 +773,7 @@ function montarHerramientas32(){
    const orden=texto.toLowerCase(),m=/^\/(hecha|reabrir) +([1-9][0-9]*)$/.exec(orden)
    const respuesta=consultaDot32(texto,lista)
    if(respuesta!==null)decir(respuesta)
-   else if(orden==='/ayuda')decir('Escribe una tarea o usa /buscar concierto, /calcular 12 por 3, /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
+   else if(orden==='/ayuda')decir('Escribe una tarea o usa /diagnostico, /buscar concierto, /calcular 12 por 3, /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
    else if(orden==='/pendientes'){
     const items=Array.from(lista.children,li=>li.querySelector('input').checked?'':li.dataset.id+'. '+li.querySelector('label').textContent).filter(Boolean)
     decir(items.length?items.slice(0,5).join('\n')+(items.length>5?'\nY otras '+(items.length-5)+'.':''):'No tienes pendientes.')

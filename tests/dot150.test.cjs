@@ -6,3 +6,12 @@ for(const [q,v] of [['/calcular 12 dividido por 3','Resultado · 4'],['/calcular
  test(q,()=>assert.equal(consulta(q,lista),v))
 }
 test('rechaza operaciones inválidas',()=>assert.match(consulta('/calcular 1/0',lista),/Prueba/))
+
+const fila=(id,checked)=>({dataset:{id},querySelector:()=>({textContent:'Mejorar cámara',checked})})
+test('en empate prioriza pendientes sin mover filas',()=>{
+ const children=Object.freeze([fila('4',true),fila('9',false),fila('10',false)])
+ assert.equal(consulta('/buscar camara',{children}),'9. Mejorar cámara · Pendiente')
+})
+test('autoprueba aislada sin leer tareas personales',()=>{
+ assert.match(consulta('/diagnostico',null),/3 de 3/)
+})
