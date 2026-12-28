@@ -411,6 +411,14 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
   if (!api.hogar) delete APPS.hogar32; if (!api.salud32) delete APPS.bienestar32; if (!api.cosmetica32) delete APPS.aspecto32
   SVG.encuentro32='<circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-35 12 12)"/>'
   SVG.galeria32=SVG.portadas32;SVG.chatlocal32=SVG.guia
+  if(api.rendimiento32){
+    SVG.rendimiento32='<path d="M3 19h18M5 15v-4m5 4V5m5 10V9m5 6V3"/>'
+    APPS.rendimiento32={n:'Motor 32',c:'#0e706a',interna:true,f(q){
+      const div=el('div',{st:'width:100%;min-width:0'})
+      q.append(div)
+      api.rendimiento32(div)
+    }}
+  }
   const icono = (k, f) => el('button', { className: 'ico', type: 'button', onclick: f }, Object.assign(el('i', { st: 'background:' + APPS[k].c }), { innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>` }), APPS[k].n)
   const tel = el('section', { id: 'tel', hidden: true, 'aria-label': 'Teléfono' }), hora = el('span'), cont = el('div', { st: 'flex:1;min-height:0;display:flex;flex-direction:column' }); tel.append(el('div', { className: 'pant' }, el('div', { className: 'isla' }), el('div', { className: 'bar' }, hora, el('span', { textContent: SO })), cont, el('button', { className: 'cas', type: 'button', 'aria-label': 'Inicio', onclick: () => act ? inicio() : A.cerrar() }))); D.body.append(tel); let act = null, pc = null
   const enfocarTelefono = control => { if (!tel.hidden) control?.focus({ preventScroll: true }) }
