@@ -220,6 +220,20 @@ const POSES = {
   baile5(b) { const m8 = Math.sin(b * Math.PI / 8), pa = b * TAU; r_(m8 * .42, -.03 - .015 * Math.abs(Math.sin(pa)), Math.cos(b * Math.PI / 4) * .10, m8 * 1.15); p_(TOR, .02); p_(PEC, -.06, m8 * -.18); p_(CAB, .02, -m8 * .45); for (const [g, b_, c, m_, m, r, p] of LADOS) { const l = Math.max(0, Math.sin(pa + (g > 0 ? 0 : Math.PI))); p_(m, -.12 - .26 * l, 0, g * .03); p_(r, .24 + .50 * l); p_(p, -.10 + .20 * l); if (g > 0) { p_(b_, .30, 0, .72); p_(c, -.62, 0, -1.55) } else { p_(b_, -.42 + Math.sin(b * Math.PI) * .20, 0, -2.42 + Math.cos(b * Math.PI) * .22); p_(c, -.42 + Math.cos(b * Math.PI) * .22, 0, Math.sin(b * Math.PI) * .30); p_(m_, Math.sin(b * Math.PI) * .5) } } p_(PAN, Math.sin(b * Math.PI) * .7, 0, 2.2 + Math.cos(b * Math.PI) * .6) },
   baile6(b) { const a = Math.abs(Math.sin(b * Math.PI)), d = 1 - a; r_(0, .17 * a - .06 * d); p_(TOR, .06 * d); p_(CAB, .16 * d - .06); for (const [g, b_, c, , m, r, p] of LADOS) { p_(m, -.36 * d - .10 * a, 0, g * .08); p_(r, .72 * d + .22 * a); p_(p, -.36 * d + .45 * a); if (g > 0) { p_(b_, -.30, 0, .35); p_(c, -1.35) } else { p_(b_, -.35 + .30 * d, 0, -2.75); p_(c, -.30 - .95 * d) } } }
 }
+// Eje delantero z=1.36, trasero z=-1.34. Velocidad en el centro trasero.
+export function ruedas32(h, dt, velocidad, giro) {
+  if (!Number.isFinite(dt) || dt < 0) return
+  const avance = (Number.isFinite(velocidad) ? velocidad : 0) * dt / .335
+  const tang = Number.isFinite(giro) ? Math.tan(Math.max(-1, Math.min(1, giro))) : 0
+  const delta = .80 * tang / 2.70
+  for (let i = 1; i <= 4; i++) {
+    const lateral = i < 3 ? tang : 0
+    const longitudinal = i % 2 ? 1 - delta : 1 + delta
+    const escala = lateral ? Math.sqrt(longitudinal ** 2 + lateral ** 2) : longitudinal
+    const rot = h[i].rotation
+    rot.set((rot.x + avance * escala) % TAU, lateral ? Math.atan2(lateral, longitudinal) : 0, 0)
+  }
+}
 export function taller(T) {
   let cuerpo = null, coche = null, mat = null, matA = null, matL = null, inv = null, invA = null, blob = null; const col = new T.Color(), gris = new T.Color(), sobra = [], sobraA = []
   const pal = l => l.map(([c, k = 1]) => { col.set(c); return [col.r * k, col.g * k, col.b * k] })
@@ -248,10 +262,10 @@ export function taller(T) {
   function auto(c) {
     if (!coche) { coche = hazAuto(T); matA = new T.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .25 }); matL = new T.MeshBasicMaterial({ vertexColors: true }); invA = [[0, 0, 0], [.80, .335, 1.36], [-.80, .335, 1.36], [.80, .335, -1.34], [-.80, .335, -1.34]] }
     let o = sobraA.pop(); if (!o) { const h = invA.map((q, i) => { const b = new T.Bone(); b.position.set(...q); b.rotation.order = 'YXZ'; return b }), m = new T.SkinnedMesh(copia(coche.c), matA); for (const b of h) m.add(b); m.bind(new T.Skeleton(h, invA.map(q => new T.Matrix4().makeTranslation(-q[0], -q[1], -q[2]))), new T.Matrix4()); m.boundingSphere = new T.Sphere(new T.Vector3(0, .7, 0), 2.9); m.raycast = () => {}
-      const lg = copia(coche.l), l = new T.Mesh(lg, matL); lg.deleteAttribute('skinIndex'); lg.deleteAttribute('skinWeight'); l.raycast = () => {}; tine(lg.attributes.color, coche.l, [[2.6, 2.5, 2.2], [1.8, .05, .06]]); o = new T.Group(); o.add(m, l); let r = 0
+      const lg = copia(coche.l), l = new T.Mesh(lg, matL); lg.deleteAttribute('skinIndex'); lg.deleteAttribute('skinWeight'); l.raycast = () => {}; tine(lg.attributes.color, coche.l, [[2.6, 2.5, 2.2], [1.8, .05, .06]]); o = new T.Group(); o.add(m, l)
       o.pinta = q => tine(m.geometry.attributes.color, coche.c, pal([[0xffffff], [q], [q], [q], [q], [0xb9bec6], [0x0c0e12], [q], [q, .6], [q, .7], [0x222222]]))
-      o.paso = (dt, e) => { r = (r + (e.v || 0) * dt / .335) % TAU; for (let i = 1; i < 5; i++) h[i].rotation.set(r, i < 3 ? e.giro || 0 : 0, 0) }
-      o.guarda = () => { o.removeFromParent(); if (sobraA.length < 10) sobraA.push(o) } }
+      o.paso = (dt, e) => ruedas32(h, dt, e.v, e.giro)
+      o.guarda = () => { o.removeFromParent(); for (let i=1;i<=4;i++) h[i].rotation.set(0,0,0); if (sobraA.length < 10) sobraA.push(o) } }
     o.pinta(c); o.paso(0, {}); return o }
   function sombra() { if (!blob) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(.45, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); blob = { g: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), t: new T.CanvasTexture(c) } } const m = new T.Mesh(blob.g, new T.MeshBasicMaterial({ map: blob.t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.renderOrder = 3; m.userData.sombra = 1; m.raycast = () => {}; return m }
   return { persona, auto, sombra }
