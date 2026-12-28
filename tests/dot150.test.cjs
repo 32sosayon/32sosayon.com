@@ -13,5 +13,14 @@ test('en empate prioriza pendientes sin mover filas',()=>{
  assert.equal(consulta('/buscar camara',{children}),'9. Mejorar cámara · Pendiente')
 })
 test('autoprueba aislada sin leer tareas personales',()=>{
- assert.match(consulta('/diagnostico',null),/3 de 3/)
+ const esperado='Dot32 local · 4 de 4 pruebas correctas.'
+ assert.equal(consulta('/diagnostico',null),esperado)
+ assert.equal(consulta('/diagnostico',null),esperado)
 })
+
+for(const q of ['2 3+4','2\u00a03+4','(1 2) por 2','1, 5 por 2','2 + 3 .4','2. 4+5']){
+ test('no une cifras separadas en '+q,()=>assert.match(consulta('/calcular '+q,lista),/^Prueba /))
+}
+for(const [q,v] of [['.5+1','1,5'],[',5 por 2','1'],['2 por .5','1'],['1.000 + 25','1025'],['(2 + 3) por 4','20']]){
+ test('mantiene el valor de '+q,()=>assert.equal(consulta('/calcular '+q,lista),'Resultado · '+v))
+}
