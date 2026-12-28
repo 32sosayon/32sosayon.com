@@ -344,7 +344,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
 }
 
 function esComandoDot32(t){
- return ventana32&&/^\/(buscar|calcular|diagnostico|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t)
+ return ventana32&&(esDiagnosticoDot32(t)||/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t))
 }
 function actualizarEnvio32(e){
  // La pausa bloquea la inferencia. Dot resuelve estos comandos en esta pestaña.
@@ -484,6 +484,10 @@ function cuenta(q) {
 }
 const VACIAS = new Set('que cual como cuando donde quien por para con una uno unos unas del las los les esta este esto eso esa ese son ser hay muy mas pero porque sobre entre tiene tengo eres soy cuentame dime sabes puedo puede hacer hola'.split(' '))
 function busca(texto, base) { const p = llano(texto).split(' ').filter(w => w.length > 2 && !VACIAS.has(w)); if (!p.length) return null; let m = null, mp = 0; for (const [n, x] of base) { const a = ' ' + llano(n) + ' ', b = ' ' + llano(x) + ' '; let s = 0; for (const w of p) { const r = w.length > 5 ? w.slice(0, -2) : w; if (a.includes(' ' + r)) s += 3; else if (b.includes(' ' + r)) s += 1 } s /= Math.sqrt(p.length); if (s > mp) { mp = s; m = [n, x] } } return mp >= 1.7 ? m : null }
+// El teclado móvil puede enviar la tilde combinada o separada.
+function esDiagnosticoDot32(texto){
+ return /^\/diagn[oó]stico(?:\s|$)/i.test(texto.normalize('NFC'))
+}
 function diagnosticoDot32(){
  const fila=(id,checked)=>({dataset:{id},querySelector:()=>({textContent:'Revisar cámara',checked})})
  const muestra={children:[fila('1',true),fila('2',false)]}
@@ -502,7 +506,7 @@ function diagnosticoDot32(){
   (fallos.length?' Revisar '+fallos.join(', ')+'.':'')
 }
 function consultaDot32(texto,lista){
- if(texto.toLowerCase()==='/diagnostico')return diagnosticoDot32()
+ if(esDiagnosticoDot32(texto))return /\s/.test(texto)?'Prueba /diagnostico sin argumentos.':diagnosticoDot32()
  const m=/^\/(buscar|calcular)(?:\s+(.+))?$/i.exec(texto)
  if(!m)return null
  const q=(m[2]||'').trim()
