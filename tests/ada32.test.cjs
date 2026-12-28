@@ -1,0 +1,22 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../ia32.js'),'utf8')
+const a=src.indexOf('function geometria('), b=src.indexOf('function diagnosticoDot32(',a)
+assert.ok(a>=0 && b>a)
+const malla=vm.runInNewContext(src.slice(a,b)+';geometria',{}, {timeout:1000})
+test('Ada32 · plano máximo sin triángulos perdidos',()=>{
+ const r=malla({alturas:Array.from({length:64},()=>Array(64).fill(0))})
+ assert.equal(r.caras.length,2*63*63)
+ assert.ok(r.xyz.every(p=>p.every(Number.isFinite)))
+})
+test('Ada32 · conserva el hueco y la orientación',()=>{
+ const r=malla({alturas:[[0,null],[0,0]]})
+ assert.equal(r.caras.length,1)
+ assert.equal(r.puntos.length,3)
+ const [u,v,w]=r.caras[0].map(i=>r.xyz[i])
+ assert.ok((v[2]-u[2])*(w[0]-u[0])-(v[0]-u[0])*(w[2]-u[2])>0)
+})
+test('Ada32 · no conecta alturas incompatibles',()=>{
+ assert.throws(()=>malla({alturas:[[0,3],[0,3]],salto:1}),/Sin triángulos/)
+})

@@ -1,0 +1,14 @@
+[Unit]
+Description=IA32 · monitor privado de Motor 32
+
+[Service]
+Type=simple
+WorkingDirectory=%h/32sosayon.com
+ExecStart=/usr/bin/env python3 -B tools/ia32.py watch
+UMask=0077
+Nice=10
+NoNewPrivileges=yes
+Restart=no
+
+[Install]
+WantedBy=default.target

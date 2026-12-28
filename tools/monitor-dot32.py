@@ -18,6 +18,8 @@ import time
 INTERVALO = 300
 PRUEBA = 'tests/dot150.test.cjs'
 MOTOR = 'tests/fluidez32.test.mjs'
+RATTLE = 'tests/rattle32.test.mjs'
+ADA = 'tests/ada32.test.cjs'
 SERVICIOS = {'chatgpt', 'dot', 'claude', 'qwen', 'deepseek', 'mistral', 'gemini', 'colab', 'kaggle', 'google_tasks'}
 MIB = 1024 ** 2
 
@@ -81,7 +83,7 @@ def cuotas(datos, ahora, marcas):
 
 def suite(node, archivos):
     # Seleccionar una sola prueba conocida a partir de la copia local.
-    pruebas = archivos.keys() & {PRUEBA, MOTOR}
+    pruebas = archivos.keys() & {PRUEBA, MOTOR, RATTLE, ADA}
     if len(pruebas) != 1:
         return {'estado': 'entrada_no_identificada'}
     prueba = pruebas.pop()
@@ -115,6 +117,10 @@ def comprobar(raiz, node, cache, vigentes, prueba=PRUEBA):
     try:
         if prueba == MOTOR:
             archivos = {n: (raiz / n).read_bytes() for n in (MOTOR, 'juego/juego.js', 'juego/fluidez32.mjs')}
+        elif prueba == RATTLE:
+            archivos = {n: (raiz / n).read_bytes() for n in (RATTLE, 'juego/rattle32.mjs')}
+        elif prueba == ADA:
+            archivos = {n: (raiz / n).read_bytes() for n in (ADA, 'ia32.js')}
         elif prueba == PRUEBA:
             # Las webs de artistas incluyen ambos scripts. Seguir el que carga la prueba.
             contenido = (raiz / PRUEBA).read_bytes()
@@ -130,13 +136,19 @@ def comprobar(raiz, node, cache, vigentes, prueba=PRUEBA):
         for nombre, contenido in archivos.items():
             firma.update(nombre.encode() + hashlib.sha256(contenido).digest())
         clave = firma.hexdigest()
-        previo = clave in vigentes or clave in cache
-        if clave not in vigentes:
-            vigentes[clave] = cache[clave] if clave in cache else suite(node, archivos)
-        # No asociar un resultado al árbol actual si cambió durante la ejecución.
+        respuesta = vigentes.get(clave, cache.get(clave))
+        previo = (isinstance(respuesta, dict) and respuesta.get('estado') in ('correcto', 'fallo')
+                  and type(respuesta.get('total')) is int and respuesta['total'] > 0
+                  and type(respuesta.get('aprobadas')) is int
+                  and 0 <= respuesta['aprobadas'] <= respuesta['total']
+                  and (respuesta['estado'] != 'correcto' or respuesta['aprobadas'] == respuesta['total']))
+        if not previo:
+            respuesta = suite(node, archivos)
         if any((raiz / n).read_bytes() != b for n, b in archivos.items()):
             return {'estado': 'revision_en_cambio'}
-        return dict(vigentes[clave], version=clave, reutilizado=previo)
+        if respuesta['estado'] in ('correcto', 'fallo'):
+            vigentes[clave] = respuesta
+        return dict(respuesta, version=clave, reutilizado=previo)
     except OSError:
         return {'estado': 'lectura_incompleta'}
 
