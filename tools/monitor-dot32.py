@@ -17,7 +17,8 @@ import time
 
 INTERVALO = 300
 PRUEBA = 'tests/dot150.test.cjs'
-SERVICIOS = {'chatgpt', 'dot', 'claude', 'qwen', 'deepseek', 'mistral', 'gemini', 'colab', 'kaggle'}
+MOTOR = 'tests/fluidez32.test.mjs'
+SERVICIOS = {'chatgpt', 'dot', 'claude', 'qwen', 'deepseek', 'mistral', 'gemini', 'colab', 'kaggle', 'google_tasks'}
 MIB = 1024 ** 2
 
 
@@ -79,6 +80,11 @@ def cuotas(datos, ahora, marcas):
 
 
 def suite(node, archivos):
+    # Seleccionar una sola prueba conocida a partir de la copia local.
+    pruebas = archivos.keys() & {PRUEBA, MOTOR}
+    if len(pruebas) != 1:
+        return {'estado': 'entrada_no_identificada'}
+    prueba = pruebas.pop()
     # Copia exacta de la revisión. No se heredan claves, configuración de npm ni NODE_OPTIONS.
     with tempfile.TemporaryDirectory(prefix='dot32-') as tmp:
         for nombre, contenido in archivos.items():
@@ -89,7 +95,7 @@ def suite(node, archivos):
                '--permission --allow-fs-read=. --test-isolation=none --test-reporter=tap'}
         t = time.monotonic()
         try:
-            res = subprocess.run([node, '--test', PRUEBA], cwd=tmp, env=env, stdin=subprocess.DEVNULL,
+            res = subprocess.run([node, '--test', prueba], cwd=tmp, env=env, stdin=subprocess.DEVNULL,
                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15)
         except (OSError, subprocess.TimeoutExpired):
             return {'estado': 'sin_ejecucion_verificada'}
@@ -103,16 +109,21 @@ def suite(node, archivos):
                 'duracion_ms': round((time.monotonic() - t) * 1000)}
 
 
-def comprobar(raiz, node, cache, vigentes):
+def comprobar(raiz, node, cache, vigentes, prueba=PRUEBA):
     if not node:
         return {'estado': 'falta_node'}
     try:
-        prueba = (raiz / PRUEBA).read_bytes()
-        # Las webs de artistas incluyen ambos scripts. Seguir el que carga la prueba.
-        nombres = [n for n in ('ia32.js', 'conversar32.js') if ('../' + n).encode() in prueba]
-        if len(nombres) != 1:
+        if prueba == MOTOR:
+            archivos = {n: (raiz / n).read_bytes() for n in (MOTOR, 'juego/juego.js', 'juego/fluidez32.mjs')}
+        elif prueba == PRUEBA:
+            # Las webs de artistas incluyen ambos scripts. Seguir el que carga la prueba.
+            contenido = (raiz / PRUEBA).read_bytes()
+            nombres = [n for n in ('ia32.js', 'conversar32.js') if ('../' + n).encode() in contenido]
+            if len(nombres) != 1:
+                return {'estado': 'entrada_no_identificada'}
+            archivos = {nombres[0]: (raiz / nombres[0]).read_bytes(), PRUEBA: contenido}
+        else:
             return {'estado': 'entrada_no_identificada'}
-        archivos = {nombres[0]: (raiz / nombres[0]).read_bytes(), PRUEBA: prueba}
         info = Path(node).stat()
         firma = hashlib.sha256(Path(__file__).read_bytes())
         firma.update(f'{info.st_ino}/{info.st_size}/{info.st_mtime_ns}'.encode())
