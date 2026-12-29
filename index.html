@@ -121,7 +121,9 @@
  <small>01 / 03 &nbsp; · &nbsp; BAHÍA 32</small>
  <h1>Sube el<br><em>pulso.</em></h1>
  <p>Vuela desde la costa hasta las estrellas al ritmo de 32sosayon.</p>
- <div class="actions32"><button id="start-btn" disabled>Volar en 360° &nbsp; ↗</button><a href="./juego/">Entrar a la ciudad</a></div>
+ <div class="actions32"><button id="start-btn" disabled>Volar en 360° &nbsp; ↗</button><a id="entrar32" href="./juego/">Entrar a la ciudad</a></div>
+ <div class="destino32"><label for="destino32">Punto de partida</label>
+ <select id="destino32"><option value="muelle">La Costanera</option><option value="escenario">El escenario</option><option value="pariseo">De Pariseo</option><option value="juego">Tu Juego</option></select><a href="./juego/?inicio32=muelle&amp;ruta32=luces">Ruta de luces · 4 aros ↗</a></div>
  <details><summary>Controles y piloto automático</summary><button id="autopilot-btn">Piloto automático</button><p>WASD para volar, ratón para mirar, clic o X para disparar. Espacio sube, C baja, Shift acelera y F lanza un pulso. Cambia de fase con 1–4, de galaxia con G y de música con M. H oculta los controles. Esc vuelve al menú.</p></details>
  <p id="error-box" class="error-box hidden" role="alert"></p>
  </section>
@@ -134,7 +136,7 @@
  </main>
 </div>
 <button id="back32" hidden>← Menú</button>
-<script defer src="./sala32.js?v=dot150"></script><script defer src="./portal32.js"></script>
+<script defer src="./sala32.js?v=dot150"></script><script defer src="./cielo32.js"></script><script defer src="./portal32.js"></script>
   <script type="module" src="src/main.js"></script>
 <script src="./ia32.js?v=dot150" data-artist="32sosayon"></script></body>
 </html>
