@@ -309,15 +309,20 @@ if(gra<1.){
  vec3 ce=texture2D(t,uv32).rgb;
  vec3 iz=texture2D(t,uv32-vec2(px.x,0.)).rgb, de=texture2D(t,uv32+vec2(px.x,0.)).rgb;
  vec3 ar=texture2D(t,uv32-vec2(0.,px.y)).rgb, ab=texture2D(t,uv32+vec2(0.,px.y)).rgb;
- vec3 ve=(iz+de+ar+ab)*.25;
- vec3 df=(ce-ve)*(.28+dls32);
- vec3 ajuste=clamp(df,-ce*.14,ce*.14);
- if(dls32>0.){
-   vec3 bajo=min(ce,min(min(iz,de),min(ar,ab)));
-   vec3 alto=max(ce,max(max(iz,de),max(ar,ab)));
-   ajuste=clamp(ajuste,bajo-ce,alto-ce);
- }
- col=max(col+ajuste,0.);
+ // DLLS532 · reconstrucción espacial direccional en luz lineal.
+ // Usar las cinco muestras existentes y reducir el realce en siluetas.
+ vec3 luma32=vec3(.2126,.7152,.0722);
+ vec3 lo32=min(ce,min(min(iz,de),min(ar,ab)));
+ vec3 hi32=max(ce,max(max(iz,de),max(ar,ab)));
+ float gx32=dot(abs(iz-de),luma32);
+ float gy32=dot(abs(ar-ab),luma32);
+ float peso32=(gy32+.005)/(gx32+gy32+.01);
+ vec3 media32=mix((ar+ab)*.5,(iz+de)*.5,peso32);
+ float rango32=dot(hi32-lo32,luma32)/(.02+dot(hi32,luma32));
+ float fuerza32=(.30+min(dls32,.15))*(1.-.78*smoothstep(.28,.86,rango32));
+ vec3 limite32=min(.12*max(ce,vec3(0.)),(hi32-lo32)*.20);
+ vec3 ajuste=clamp((ce-media32)*fuerza32,-limite32,limite32);
+ col=max(col+clamp(ajuste,lo32-ce,hi32-ce),0.);
  if(aoK>0.){float a=0.;for(int i=0;i<4;i++)a+=texture2D(tAO,q+.5+vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)*px*1.5).r;col*=mix(1.,a*.25,aoK);}}
 vec2 w=q+.5;vec3 g=texture2D(b0,w).rgb*.30+texture2D(b1,w).rgb*.26+texture2D(b2,w).rgb*.2+texture2D(b3,w).rgb*.14+texture2D(b4,w).rgb*.1;vec3 an=texture2D(b3,vec2(w.x*.55+.225,w.y)).rgb*.05;
 float gl=dot(g,vec3(.33));col+=g*.105+gl*vec3(.016,.014,.012)+an*tin*fl;col*=ex;float vi=1.-smoothstep(.15,.5,dot(v-.5,v-.5));col*=mix(mix(.97,.85,gra),1.,vi);col=aces(col);
@@ -1553,7 +1558,7 @@ if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null },
     const panel=document.createElement('div')
     panel.style.cssText='margin-top:12px;padding-top:12px;border-top:1px solid #ffffff30;display:grid;gap:8px'
     panel.innerHTML='<b></b><small>Rattle32 · verificando radio…</small><output aria-live="polite"></output><button type="button" disabled>Pausar radio</button>'
-    panel.querySelector('b').textContent=(mF.uniforms.dls32.value>0?'DLS32 espacial':'Sin reescalado interno')+' · '+W+'×'+H+' → '+R.domElement.width+'×'+R.domElement.height
+    panel.querySelector('b').textContent=(mF.uniforms.dls32.value>0?'DLLS532 · espacial':'DLLS532 · nativo')+' · '+W+'×'+H+' → '+R.domElement.width+'×'+R.domElement.height
     seccion.append(panel)
     import('./rattle32.mjs').then(({montarRadio32})=>{
       if(panel.isConnected)montarRadio32(panel,NUM==='27'?'27gunssosa':NUM==='509'?'lafnn509':'32sosayon',radio)
