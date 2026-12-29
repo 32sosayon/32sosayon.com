@@ -259,10 +259,10 @@ function locomocion32(){
   s.peso+=(smooth(.08,1.65,v)-s.peso)*a;s.run+=(smooth(2.35,5.1,v)-s.run)*a;
   if(s.peso<.0001)s.peso=0;if(s.run<.0001)s.run=0;if(s.vel<.0001)s.vel=0;
   const ciclo=1.42+(2.28-1.42)*smooth(2.35,5.1,v);
-  if(d>.00001)s.fase+=tau*d/ciclo;return s;
+  if(d>.00001)s.fase=(s.fase+tau*d/ciclo)%tau;return s;
  }};
 }return {avanceValido32,ciclo32:locomocion32()};})();
-function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) { const pie32=pasos32&&!sent&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18); if(pie32 && modo==="juego" && !TR.vuela) taller32.caminar(distancia32); const ciclo=ciclo32.paso(dt,distancia32,pie32); const v=ciclo.vel,k=ciclo.peso,run=ciclo.run; const am=(.27+.32*run)*k; J.fase=ciclo.fase; J.gi = lerp(J.gi || 0, cl(Math.atan2(Math.sin(J.dir - (J.d0 ?? J.dir)), Math.cos(J.dir - (J.d0 ?? J.dir))) / Math.max(.001, dt), -4, 4) * v, 1 - Math.exp(-6 * dt)); J.d0 = J.dir; J.ac = lerp(J.ac || 0, (v - (J.v0 ?? v)) / Math.max(.001, dt), 1 - Math.exp(-5 * dt)); J.v0 = v; const flota = (REAL || SUP) && !J.enAuto && !J.sec && (TR.vuela && J.alt > .6 || REAL && J.pos.y < -.5 && !(J.alt > .3)), air = flota ? 0 : cl((J.alt || 0) * 3, 0, 1); const f = J.fase, s = Math.sin(f), t = performance.now() / 1000, re = Math.sin(t * 1.5) * .012, w = Math.sin(t * .45) * (1 - k)
+function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) { const pie32=pasos32&&!sent&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18); if(pie32 && modo==="juego" && !TR.vuela) taller32.caminar(distancia32); const ciclo=ciclo32.paso(dt,distancia32,pie32); const v=ciclo.vel,k=ciclo.peso,run=ciclo.run; const am=(.27+.32*run)*k; J.fase=ciclo.fase; J.gi = lerp(J.gi || 0, cl(cl(Math.atan2(Math.sin(J.dir - (J.d0 ?? J.dir)), Math.cos(J.dir - (J.d0 ?? J.dir))) / Math.max(.001, dt), -4, 4) * v,-9,9), 1 - Math.exp(-6 * dt)); J.d0 = J.dir; J.ac = lerp(J.ac || 0, (v - (J.v0 ?? v)) / Math.max(.001, dt), 1 - Math.exp(-5 * dt)); J.v0 = v; const flota = (REAL || SUP) && !J.enAuto && !J.sec && (TR.vuela && J.alt > .6 || REAL && J.pos.y < -.5 && !(J.alt > .3)), air = flota ? 0 : cl((J.alt || 0) * 3, 0, 1); const f = J.fase, s = Math.sin(f), t = performance.now() / 1000, re = Math.sin(t * 1.5) * .012, w = Math.sin(t * .45) * (1 - k)
   for (const b of J.huesos32) b.quaternion.copy(b.userData.q); J.obj.updateMatrixWorld(true); const de = 1 - sent
   gira('Hips', 0, 1, 0, s * .09 * k * de); gira('Hips', 0, 0, 1, (-J.gi * .018 + Math.cos(f) * .035 * k * (1 - run)) * de); gira('Hips', 1, 0, 0, cl(J.ac * .012, -.10, .13) * de); gira('Hips', 0, 0, 1, w * .018 * de); gira('Spine1', 0, 1, 0, -s * .14 * k * de); gira('Spine', 1, 0, 0, (.02 + .05 * k + .16 * run) * de - .48 * sent); gira('Spine1', 1, 0, 0, re - .03 * de); gira('Neck', 1, 0, 0, .04 * de + .34 * sent)
   for (const [n, sg] of LD) { const q = sg > 0 ? s : -s, p = sg > 0 ? f : f + Math.PI, dob = Math.max(0, Math.sin(p + 2.1)); gira(n + 'UpLeg', 1, 0, 0, (-q * am + (sg > 0 ? -.75 : .15) * air) * de + .02); gira(n + 'Leg', 1, 0, 0, ((dob * (.95 + .7 * run) + .06) * k * (1 - air) + .04 + .95 * air * (sg > 0 ? 1 : .6)) * de); gira(n + 'Foot', 1, 0, 0, (q * (.10+.12*run) - dob * (.11+.14*run)) * k * de)
@@ -1401,7 +1401,7 @@ function dedo(e){
   if(dd.has(e.pointerId))return;
   if(dd.size>=3){par32=null;return}
   const iz=e.clientX<innerWidth*.45;
-  const r=rolTouch32({iz,mueve:!!palO,mira:!!arr,n:dd.size});
+  const r=rolTouch32({iz,mueve:!!palO||dedoPal32!==null,mira:!!arr,n:dd.size});
   const d=marcarTouch32({id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,m:0,iz,...r},dd.values());
   dd.set(e.pointerId,d);parInicio32(d);
   try{cv.setPointerCapture(e.pointerId)}catch{}
@@ -1413,7 +1413,7 @@ addEventListener('pointermove',e=>{
   if(modo!=='juego'||sis?.abierto){limpiaTouch32();return}
   d.m=Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y));
   if(d.reservado32)return;
-  if(palO?.id===e.pointerId){toque.x=cl((e.clientX-palO.x)/62,-1,1);toque.y=cl((e.clientY-palO.y)/62,-1,1)}
+  if(palO?.id===e.pointerId){vectorPal32(e.clientX-palO.x,e.clientY-palO.y,62,toque)}
   if(d.rol!=='mover'&&d.m>=10)cancelarTap32();if(d.rol==='mirar'&&d.camara){apuntaTactil=true;d.apunto=true}
 });
 // Optional private candidate: close camera in the actual car frame, no physics changes.
@@ -1559,10 +1559,19 @@ if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null },
   concierto:conciertoTelefono32,hogar:NUM==='32'?hogar32:null,salud32:NUM==='32'?salud32:null,cosmetica32:NUM==='32'?cosmetica32:null,seguroSalud32, TR, TR0, motor: () => motor, cohete: { llamar: llamarCohete, estado: () => coh?.estado, mundo: () => SUP, mundos: () => Object.keys(esp.cuerpos).filter(n => mundos?.puede(n)), ir: irMundo }, mar: () => mar32.abrir() || aviso('Acércate a la orilla, o nada en el agua, para bajar al mar.', 5), hora: v => cielo?.ponerHora(v), horaV: () => cielo?.hora,vidaActual32:()=>REAL?crimen?.sal:null,repintarRopa32:()=>{if(rp.raiz)vestir();actualizaPolvo32()},portadas:()=>fichas32(NUM,LUG),marcador:marcador32,visita:visitasPortada32,trucos: TRU, truco, crimen: () => REAL ? crimen : null, tema: CFG.tema, enReal: () => REAL, cielo: () => REAL ? cielo : null, radio, ajustes: AJ, otro: CFG.otro, tactil: () => tactil(), propios: Object.entries(LUG).filter(q => q[1].n).map(([k, l]) => [k, l.n]), get lugares() { return LUGR }, donde: () => [real.calle(J.pos), real.nombre].filter(Boolean).join(', '), coord: () => real.coord(J.pos), pos: () => J.pos, buscar: buscarLugar, ir: async (a, b, n, e) => { try { return await entrarReal(a, b, n, e) } catch (x) { e('No se pudo abrir ese lugar: ' + x.message); return null } }, plano, globo, propio: k => ir(k), ropa: abrirRopero, auto: () => { if (J.enAuto) return; const d = J.dir, p = V3(J.pos.x + Math.sin(d) * 4.5, 0, J.pos.z + Math.cos(d) * 4.5); choca(p, 1.4); if (REAL && real.bajoTecho(p)) return aviso('Sal a la calle para pedir tu auto.'); C.pos.copy(p); C.dir = d + Math.PI / 2; C.v = 0; aviso('Tu auto está al frente.') }, horaTxt: () => REAL ? cielo.local() : new Date().toTimeString().slice(0, 5), pausa: v => { for (const k in K) K[k] = 0; limpiaTouch32() }, guardar: () => { try { localStorage.setItem('ajustes32', JSON.stringify(AJ)) } catch { } if (cielo) { cielo.sonido = AJ.sonido; AJ.sonido && cielo.suena() } if (!AJ.sonido) radio.prender(false); talla() } }) }
 const pal = $('pal')
 let dedoPal32 = null
+const marcaPal32=document.createElement('span')
+marcaPal32.setAttribute('aria-hidden','true')
+marcaPal32.style.cssText='position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:#d3f7ff;box-shadow:0 0 12px #42caffaa;opacity:0'
+pal.appendChild(marcaPal32)
+function indicarPal32(x,y){
+ marcaPal32.style.opacity=dedoPal32===null?'0':'.92'
+ marcaPal32.style.transform='translate('+(-50+x*125)+'%,'+(-50+y*125)+'%)'
+}
 function soltarPal32(e) {
   if (dedoPal32 === null || (e && e.pointerId !== dedoPal32)) return
   const id = dedoPal32
   dedoPal32 = null
+  indicarPal32(0,0)
   toque.x = toque.y = 0
   if (pal.hasPointerCapture?.(id)) pal.releasePointerCapture(id)
 }
@@ -1573,14 +1582,17 @@ function moverPal32(e) {
   if (!(radio > 0)) return soltarPal32()
   const x = e.clientX - r.left - r.width / 2
   const y = e.clientY - r.top - r.height / 2
-  const distancia = Math.hypot(x,y)
-  const fuerza = Math.min(1, Math.max(0, (distancia / radio - .08) / .92))
-  const escala = distancia ? fuerza / distancia : 0
-  toque.x = x * escala
-  toque.y = y * escala
+  vectorPal32(x,y,radio,toque)
+  indicarPal32(toque.x,toque.y)
+}
+function vectorPal32(x,y,radio,salida){
+ const d=Math.hypot(x,y)
+ const k=radio>0&&Number.isFinite(d)&&d>radio*.08?Math.min(1,(d/radio-.08)/.92)/d:0
+ salida.x=k?x*k:0
+ salida.y=k?y*k:0
 }
 pal.onpointerdown = e => {
-  if (dedoPal32 !== null || e.button !== 0) return
+  if (dedoPal32 !== null || palO || e.button !== 0) return
   try { pal.setPointerCapture(e.pointerId) } catch { return }
   dedoPal32 = e.pointerId
   moverPal32(e)
@@ -1757,7 +1769,7 @@ function adaptar32(ms){
   if(nuevo!==q||antes!==fluidez32.extraDLS()){q=nuevo;talla()}
 }
 function simular32(dt){
-  const n=dt>.050001?2:1
+  const n=Math.min(3,Math.max(1,Math.ceil(dt*30-1e-6)))
   for(let i=0;i<n;i++){
     if(enEsp||mar32.activa||cargaMapa32||!cargado)break
     paso(dt*TR.lento/n)
