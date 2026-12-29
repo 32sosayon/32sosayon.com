@@ -1,0 +1,1 @@
+[{"id":"motor32-vivo-01","archivo":"../monitor32.mjs","buscar":"function panel()","pide":"Revisa el cierre de conexiones SSE y la reconexión local. Propón una sola prueba determinista sin red externa ni dependencias. No ejecutes cambios."}]
