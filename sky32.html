@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>32SOSAYON</title>
+<meta name="description" content="Baja y haz chocar dos galaxias. Juego, universo a escala real, música e inteligencia artificial de 32SOSAYON.">
+<meta name="theme-color" content="#05060a"><link rel="icon" href="/orbita32/favicon.svg"><link rel="canonical" href="https://32sosayon.com/">
+<style>
+@font-face{font-family:Anybody;src:url(/orbita32/anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+@font-face{font-family:Instrument;src:url(/orbita32/sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--luz:#f4efe6;--tenue:#c3bfb6;--oro:#ffb765;--fondo:#05060a;--m:clamp(20px,5vw,72px)}
+*{box-sizing:border-box}html{background:var(--fondo)}body{margin:0;color:var(--luz);font:400 clamp(17px,1.25vw,20px)/1.5 Instrument,system-ui,sans-serif;overflow-x:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#c:active{cursor:grabbing}
+main{position:relative;pointer-events:none}section{min-height:170vh;min-height:170svh;position:relative}
+.q{position:sticky;top:0;height:100vh;height:100svh;padding:var(--m);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px}
+.q>*{pointer-events:auto}.der{align-items:flex-end;text-align:right}.cen{justify-content:center}
+h1,h2{font-family:Anybody,Impact,sans-serif;margin:0;line-height:.88;text-wrap:balance;font-weight:850}
+h1{font-size:11vw;letter-spacing:-.02em;font-stretch:calc(var(--an,100)*1%);white-space:nowrap;pointer-events:none!important}
+h2{font-size:clamp(40px,7vw,116px);font-stretch:75%;letter-spacing:-.015em}
+p{margin:0;max-width:34ch;color:var(--luz);text-shadow:0 0 18px #05060a,0 0 6px #05060a}
+a,button{color:inherit}.b{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border:0;border-radius:4px;background:var(--luz);color:#14110b;font:650 1em/1 Instrument,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s}
+.b:hover{background:var(--oro)}.b.s{background:#0b0d14d9;color:var(--luz);box-shadow:inset 0 0 0 1.5px #f4efe68c}.b.s:hover{background:#262a38}
+:focus-visible{outline:3px solid var(--oro);outline-offset:3px}.f{display:flex;gap:12px;flex-wrap:wrap}.der .f{justify-content:flex-end}
+.foto{display:block;overflow:hidden;border-radius:6px;box-shadow:0 20px 70px #000b}.foto img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.foto:hover img{transform:scale(1.04)}
+#j .foto{position:absolute;right:var(--m);top:12vh;width:min(38vw,520px);aspect-ratio:1/1.05}#u .foto{position:absolute;left:0;top:6vh;width:min(56vw,900px);aspect-ratio:16/10;border-radius:0;box-shadow:none;mix-blend-mode:lighten;-webkit-mask:radial-gradient(closest-side,#000 62%,#0000);mask:radial-gradient(closest-side,#000 62%,#0000)}.q>:not(.foto){position:relative;z-index:1}#u .q{padding-right:calc(var(--m) + 60px)}
+.art{justify-content:end;display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:18px;width:100%}.art a{position:relative;aspect-ratio:1;text-decoration:none}.art span{position:absolute;left:14px;bottom:10px;font:800 clamp(20px,2.3vw,32px)/1 Anybody,sans-serif;font-stretch:70%;text-shadow:0 0 14px #000,0 1px 3px #000}
+#r{position:fixed;right:var(--m);top:calc(var(--m)*.6);font-variant-numeric:tabular-nums;font-size:15px;color:var(--tenue);text-align:right;text-shadow:0 0 10px #05060a;pointer-events:none}
+footer{position:relative;padding:28px var(--m) 40px;background:var(--fondo);color:var(--tenue);font-size:15px}footer p{max-width:75ch;color:inherit}
+#x{display:none}.sin #x{display:block;position:fixed;inset:0;width:100%;height:100%;object-fit:cover}.sin #c,.sin #r,.sin #otra{display:none}
+@media(max-width:700px){body>div[style*="2147483600"]{top:auto!important;left:auto!important;right:12px!important;bottom:12px!important}h1{font-size:23vw;white-space:normal;line-height:.8;font-stretch:calc(var(--an,100)*.56%)}h2{font-size:15vw}section{min-height:150svh}#j .foto{width:auto;left:var(--m);top:9vh;height:40vh;aspect-ratio:auto}#u .foto{width:auto;aspect-ratio:auto}.der{align-items:flex-start;text-align:left}.der .f{justify-content:flex-start}#m .q{justify-content:flex-end}#u .q{padding-right:var(--m)}#u .foto{left:0;right:0;top:6vh;height:38vh}.q{padding-bottom:110px}.art{justify-content:start}}
+@media(prefers-reduced-motion:reduce){.foto img{transition:none}}
+#dock32{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;background:#090b13e8;z-index:20;border:1px solid #ffffff35;border-radius:32px;white-space:nowrap;max-width:98vw;overflow:auto}
+#dock32>* ,#exit32{background:none;color:#fff;font:600 clamp(12px,1.7vw,15px) Instrument,system-ui;border:0;text-decoration:none;cursor:pointer;padding:12px clamp(8px,1.5vw,18px);border-radius:24px}
+#dock32 button,#exit32{background:#ffbf78;color:#17120d}#dock32 a:hover{background:#343342}
+#arcade32{border:1px solid #776758;border-radius:20px;background:#100d20;padding:0;width:min(1100px,98vw);height:min(760px,95dvh);overflow:hidden;max-width:99vw;max-height:97dvh}
+#arcade32::backdrop{background:#06050bea}#arcade32 iframe{width:100%;height:100%;border:0}#exit32{position:absolute;top:10px;right:12px;z-index:2}
+body:has(#arcade32[open]){overflow:hidden}#r{top:74px}
+@media(max-width:600px){.q{padding-bottom:78px}#dock32>*{padding:11px 8px}}
+</style>
+</head>
+<body>
+<img id="x" src="/orbita32/quieta.webp" alt=""><canvas id="c" aria-label="Dos galaxias que chocan. Arrastra para girarlas."></canvas><div id="r" aria-hidden="true"></div>
+<main>
+<section id="i"><div class="q"><h1 aria-label="32SOSAYON"><span>32</span><wbr><span>SOSAYON</span></h1><p>Dos galaxias van a chocar. Baja para que pase el tiempo.</p><div class="f"><a class="b" href="https://32sosayon.com/jugar/32sosayon/">Jugar</a><a class="b s" href="https://www.youtube.com/@32sosayon">Ver los videos</a></div></div></section>
+<section id="j"><div class="q"><a class="foto" href="https://32sosayon.com/jugar/32sosayon/"><img src="/orbita32/juego.webp" alt="El personaje del juego en una bencinera de noche, con chaqueta morada" loading="lazy"></a><h2>La noche es tuya</h2><p>Camina, maneja y vístete en un mundo abierto que corre en tu navegador.</p><a class="b" href="https://32sosayon.com/jugar/32sosayon/">Entrar al juego</a></div></section>
+<section id="u"><div class="q der"><a class="foto" href="/orbita32/universo/index.html#Saturno"><img src="/orbita32/saturno.webp" alt="Saturno y sus anillos dentro de Universo32" loading="lazy"></a><h2>Ve a cualquier parte</h2><p>El universo a escala real: 109.400 estrellas medidas y los planetas donde están hoy.</p><div class="f"><a class="b" href="/orbita32/universo/index.html#Saturno">Viajar a Saturno</a><a class="b s" href="/orbita32/creador/index.html">Crear un universo</a></div></div></section>
+<section id="e"><div class="q"><h2>Ahora vas en una estrella</h2><p>Este sería tu cielo mientras la otra galaxia te pasa por encima. Arrastra para mirar.</p><button class="b" id="otra">Cambiar de estrella</button></div></section>
+<section id="m"><div class="q der cen"><h2>De dos, una</h2><p>Comparten las noches y la música. Cada uno tiene su página y su juego.</p><div class="art"><a class="foto" href="https://27gunssosa.pages.dev/"><img src="/orbita32/a27.webp" alt="" loading="lazy"><span>27gunssosa</span></a><a class="foto" href="https://lafnn509.pages.dev/"><img src="/orbita32/a509.webp" alt="" loading="lazy"><span>LaFnn509</span></a></div></div></section>
+<section id="z"><div class="q"><h2>Pregúntale a Órbita</h2><p>La inteligencia artificial de esta página conversa contigo dentro de tu navegador.</p><div class="f"><button class="b" id="ia">Conversar</button><button class="b s" id="arriba">Volver a chocarlas</button></div></div></section>
+</main>
+<footer><p id="pie">El choque es una simulación de gravedad real, no un video ni una predicción.</p></footer>
+<script type="module">// Portada de 32SOSAYON: el choque ya calculado se dibuja en vivo; bajar la página mueve el tiempo y la cámara.
+const $ = q => document.querySelector(q), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, lerp = (a, b, k) => a + (b - a) * k, sua = x => x * x * (3 - 2 * x), cl = (x, a, b) => Math.max(a, Math.min(b, x))
+// Por sección: tiempo (cuadro), distancia, giro, altura y cuánto se corre el centro para dejar sitio al texto, y a qué galaxia se mira (0 una, 1 la otra).
+const RUTA = [[2.2, 40, 1.15, .5, .2, .2, .1], [8, 40, 1.9, .8, -.24, .22, .5], [14.5, 66, 2.6, 1.15, .2, .1, .5], [26, 0, 0, 0, 0, 0, .5], [38, 34, 3.4, .5, -.22, .12, .5], [60, 27, 4.4, .75, .2, .16, .5]]
+$('#arriba').onclick = () => scrollTo({ top: 0, behavior: quieto ? 'auto' : 'smooth' })
+$('#ia').onclick = () => { const h = [...document.body.children].find(x => x.shadowRoot?.getElementById('pet')); h?.shadowRoot.getElementById('pet').click() }
+const VP = `#version 300 es
+precision highp float;layout(location=0)in vec3 a;layout(location=1)in vec3 b;layout(location=2)in vec3 c;layout(location=3)in vec3 d;layout(location=4)in vec4 k;
+uniform float m,z,h,x;uniform vec3 o,X,Y,Z;uniform vec2 f,s;out vec3 q;out float g;
+void main(){float t=m;vec3 p=.5*((2.*b)+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t)*z-o;p=vec3(dot(p,X),dot(p,Y),dot(p,Z));
+gl_Position=vec4(p.xy*f+s*p.z,p.z-.1,p.z);bool n=k.a>.99;g=n?1.:0.;float e=n?h*1.9/p.z:h*k.a*.36/p.z;float r=max(e,1.6);
+gl_PointSize=min(r,n?h*.35:h*.05);float l=n?.03:min(1.,(e*e)/(r*r)+.16)*.95;q=k.rgb*l*x*smoothstep(.25,2.5,p.z);if(p.z<.2)gl_Position=vec4(2,2,2,1);}`
+const FP = `#version 300 es
+precision mediump float;in vec3 q;in float g;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=g>.5?pow(1.-r*r,2.):exp(-r*r*4.);o=vec4(q*a,1);}`
+const VQ = `#version 300 es
+out vec2 u;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);u=p*.5+.5;gl_Position=vec4(p,0,1);}`
+const FB = `#version 300 es
+precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;uniform vec2 d;void main(){vec3 s=texture(t,u).rgb*.227;float w[4]=float[](.1946,.1216,.0541,.0162);for(int i=0;i<4;i++){vec2 e=d*float(i+1)*1.5;s+=(texture(t,u+e).rgb+texture(t,u-e).rgb)*w[i];}o=vec4(s,1);}`
+const FC = `#version 300 es
+precision highp float;in vec2 u;out vec4 o;uniform sampler2D t,b;uniform float e;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec3 c=(texture(t,u).rgb+texture(b,u).rgb*.9)*e;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);vec2 v=u-.5;c=mix(vec3(.018,.021,.035),vec3(1),clamp(c,0.,1.))-dot(v,v)*.02+(h(gl_FragCoord.xy)-.5)/200.;o=vec4(c,1);}`
+async function inicia() {
+  const c = $('#c'), g = c.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!g) throw Error('sin 3D')
+  const pide = async (u, k) => { const r = await fetch('/orbita32/'+u); if (!r.ok) throw Error(u); return r[k]() }, [D, B, K] = await Promise.all([pide('choque.json', 'json'), pide('choque.bin', 'arrayBuffer'), pide('estrellas.bin', 'arrayBuffer')])
+  const N = D.n, F = D.cuadros, Q = new Int16Array(B); if (Q.length !== N * F * 3 || K.byteLength !== N * 4) throw Error('datos incompletos')
+  $('#pie').textContent = `El choque de esta página es gravedad calculada entre ${D.cuerpos.toLocaleString('es-CL')} cuerpos, no un video. Son galaxias inspiradas en la Vía Láctea y Andrómeda; no es una predicción y no incluye gas. La materia oscura está en el cálculo, pero no se dibuja.`
+  const hdr = !!(g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float'))
+  const prog = (v, f) => { const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]]) { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(x)); g.attachShader(p, x) } g.linkProgram(p); const u = {}; return { p, u: n => u[n] ??= g.getUniformLocation(p, n) } }
+  const PE = prog(VP, FP), PB = prog(VQ, FB), PC = prog(VQ, FC), va = g.createVertexArray(), vacio = g.createVertexArray(), bp = g.createBuffer()
+  g.bindVertexArray(va); const bk = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, bk); g.bufferData(g.ARRAY_BUFFER, K, g.STATIC_DRAW); g.enableVertexAttribArray(4); g.vertexAttribPointer(4, 4, g.UNSIGNED_BYTE, true, 0, 0)
+  g.bindBuffer(g.ARRAY_BUFFER, bp); g.bufferData(g.ARRAY_BUFFER, Q, g.STATIC_DRAW); for (let i = 0; i < 4; i++) g.enableVertexAttribArray(i)
+  // Cielo lejano: una esfera de estrellas que usa el mismo dibujo.
+  const cielo = 1400, vc = g.createVertexArray(), pc = new Float32Array(cielo * 3), cc = new Uint8Array(cielo * 4); let sem = 32; const az = () => (sem = (sem * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < cielo; i++) { const z = az() * 2 - 1, a = az() * 6.2832, r = Math.sqrt(1 - z * z); pc.set([r * Math.cos(a), r * Math.sin(a), z], i * 3); const w = az(), l = 40 + 190 * az() ** 4; cc.set([l * (.8 + .2 * w), l * .87, l * (1 - .25 * w), 60], i * 4) }
+  g.bindVertexArray(vc); const b1 = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b1); g.bufferData(g.ARRAY_BUFFER, pc, g.STATIC_DRAW); for (let i = 0; i < 4; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 3, g.FLOAT, false, 0, 0) } const b2 = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b2); g.bufferData(g.ARRAY_BUFFER, cc, g.STATIC_DRAW); g.enableVertexAttribArray(4); g.vertexAttribPointer(4, 4, g.UNSIGNED_BYTE, true, 0, 0)
+  let W = 0, H = 0, T = []; const lienzo = (w, h) => { const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, hdr ? g.RGBA16F : g.RGBA8, w, h); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f, w, h } }
+  let nit = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2100000/Math.max(1,innerWidth*innerHeight))); const medida = () => { const w = Math.round(c.clientWidth * nit), h = Math.round(c.clientHeight * nit); if (w === W && h === H || !w || !h) return; W = c.width = w; H = c.height = h; T.forEach(x => { g.deleteTexture(x.t); g.deleteFramebuffer(x.f) }); const q = [Math.max(1, w >> 2), Math.max(1, h >> 2)]; T = [lienzo(w, h), lienzo(...q), lienzo(...q)] }
+  const pos = (i, t) => { const k = cl(Math.floor(t), 0, F - 2), m = t - k, j = (k * N + i) * 3, l = j + N * 3; return [0, 1, 2].map(x => lerp(Q[j + x], Q[l + x], m) / 32767 * D.escala) }
+  const cen = (t, q) => { const k = cl(Math.floor(t), 0, F - 2), m = t - k; return [0, 1, 2].map(x => lerp(D.centros[k][q][x], D.centros[k + 1][q][x], m)) }, dist = t => { const a = cen(t, 0), b = cen(t, 1); return Math.hypot(...a.map((x, i) => x - b[i])) }
+  // Estrellas para subirse: del disco, ni en el centro ni perdidas.
+  const sube = []; for (let i = 0; i < N && sube.length < 60; i += 37) { const p = pos(i, 25), q = +D.gal[i], r = Math.hypot(...cen(25, q).map((x, k) => x - p[k])); if (r > 7 && r < 16) sube.push(i) } let mia = sube[3] ?? 0; $('#otra').onclick = () => { mia = sube[(sube.indexOf(mia) + 1) % sube.length]; gx = gy = 0 }
+  let gx = 0, gy = 0, ox = 0, oy = 0, ag = null, sv = 0, primero = true, reloj = 0, lento = 0
+  c.onpointerdown = e => { ag = e; if (e.pointerType === 'mouse') c.setPointerCapture(e.pointerId) }; c.onpointerup = c.onpointercancel = () => { ag = null }; c.onpointermove = e => { if (!ag) return; gx += (e.clientX - ag.clientX) * .005; gy = cl(gy + (e.clientY - ag.clientY) * .004, -1.1, 1.1); ag = e }
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { ox = e.clientX / innerWidth - .5; oy = e.clientY / innerHeight - .5 } })
+  const sec = [...document.querySelectorAll('main>section')], donde = () => { const y = scrollY; for (let i = 0; i < sec.length; i++) { const a = sec[i].offsetTop, b = sec[i + 1]?.offsetTop ?? a + sec[i].offsetHeight; if (y < b || i === sec.length - 1) return Math.min(sec.length - 1, i + cl((y - a) / (b - a), 0, 1)) } return 0 }
+  const h1 = $('h1'), r = $('#r'); let anc = 0, vis = true, tx = ''
+  function dibuja(ms) {
+    if (!vis) return; if(document.querySelector('#arcade32').open || ms-reloj<30){requestAnimationFrame(dibuja);return} const dt = Math.min(.1, (ms - reloj) / 1000 || .016); reloj = ms; if (dt > .045) lento++; else lento = Math.max(0, lento - 1); if (lento > 25 && nit > .7) { nit *= .75; lento = 0 }
+    medida(); const meta = donde(); sv = primero || quieto ? meta : lerp(sv, meta, 1 - Math.exp(-dt * 5)); primero = false
+    const i = Math.min(RUTA.length - 2, Math.floor(sv)), u = sv - i, k = sua(cl(u * 1.6 - .5, 0, 1)), A = RUTA[i], Z0 = RUTA[i + 1]
+    let t = lerp(A[0], Z0[0], sua(cl(u * 1.25 - .1, 0, 1))) + (quieto ? 0 : Math.sin(ms / 9000) * .35); t = cl(t, 0, F - 1.001)
+    const dentro = i === 3 ? 1 - k : i === 2 ? k : 0, va1 = i === 2 ? A : Z0, m1 = i === 2 || i === 3 ? va1 : null, par = m1 || A.map((x, j) => lerp(x, Z0[j], k))
+    const ca = cen(t, 0), cb = cen(t, 1), med = ca.map((x, j) => lerp(x, cb[j], par[6])), alto = innerHeight > innerWidth, D0 = par[1] * (alto ? 1.45 : 1)
+    const an = par[2] + gx + (quieto ? 0 : ox * .16 + ms / 60000), el = cl(par[3] + gy + (quieto ? 0 : oy * .12), -1.45, 1.45)
+    const fu = [Math.cos(el) * Math.cos(an), Math.cos(el) * Math.sin(an), Math.sin(el)].map((x, j) => med[j] + x * D0), ps = pos(mia, t), otro = +D.gal[mia] ? ca : cb, e = sua(dentro)
+    // Desde la estrella se mira a la otra galaxia; el arrastre gira la cabeza.
+    let v = otro.map((x, j) => x - ps[j]); const lv = Math.hypot(...v) || 1; v = v.map(x => x / lv); const g1 = Math.atan2(v[1], v[0]) - gx, g2 = cl(Math.asin(v[2]) + gy, -1.45, 1.45), md = [Math.cos(g2) * Math.cos(g1), Math.cos(g2) * Math.sin(g1), Math.sin(g2)]
+    const o = fu.map((x, j) => lerp(x, ps[j], e)); let Z = med.map((x, j) => lerp((x - fu[j]) / D0, md[j], e)); const lz = Math.hypot(...Z) || 1; Z = Z.map(x => x / lz)
+    let X = [Z[1], -Z[0], 0]; const lx = Math.hypot(...X) || 1; X = X.map(x => x / lx); const Y = [X[1] * Z[2] - X[2] * Z[1], X[2] * Z[0] - X[0] * Z[2], X[0] * Z[1] - X[1] * Z[0]]
+    const foc = lerp(1.7, 1, e), q = [foc * H / W, foc], corr = [alto ? 0 : par[4] * (1 - e) * 1.6, (alto ? .22 : par[5]) * (1 - e) * 1.6], cu = Math.floor(t)
+    const [L, P1, P2] = T; g.bindFramebuffer(g.FRAMEBUFFER, L.f); g.viewport(0, 0, W, H); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.useProgram(PE.p)
+    for (const [n, x] of [['X', X], ['Y', Y], ['Z', Z]]) g.uniform3fv(PE.u(n), x); g.uniform2fv(PE.u('f'), q); g.uniform1f(PE.u('h'), H)
+    g.bindVertexArray(vc); g.uniform1f(PE.u('m'), 0); g.uniform1f(PE.u('z'), 900); g.uniform3f(PE.u('o'), 0, 0, 0); g.uniform2f(PE.u('s'), 0, 0); g.uniform1f(PE.u('x'), 1.6); g.drawArrays(g.POINTS, 0, cielo)
+    g.bindVertexArray(va); g.bindBuffer(g.ARRAY_BUFFER, bp); for (let j = 0; j < 4; j++) g.vertexAttribPointer(j, 3, g.SHORT, true, 0, cl(cu - 1 + j, 0, F - 1) * N * 6)
+    g.uniform1f(PE.u('m'), t - cu); g.uniform1f(PE.u('z'), D.escala); g.uniform3fv(PE.u('o'), o); g.uniform2fv(PE.u('s'), corr); g.uniform1f(PE.u('x'), lerp(2.1, .8, e)); g.drawArrays(g.POINTS, 0, N)
+    g.disable(g.BLEND); g.bindVertexArray(vacio); g.useProgram(PB.p); g.activeTexture(g.TEXTURE0); g.uniform1i(PB.u('t'), 0); let de = L; for (let j = 0; j < 4; j++) { const a = j % 2 ? P2 : P1; g.bindFramebuffer(g.FRAMEBUFFER, a.f); g.viewport(0, 0, a.w, a.h); g.bindTexture(g.TEXTURE_2D, de.t); g.uniform2f(PB.u('d'), j % 2 ? 0 : (1 + j) / a.w, j % 2 ? j / a.h : 0); g.drawArrays(g.TRIANGLES, 0, 3); de = a }
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); g.useProgram(PC.p); g.bindTexture(g.TEXTURE_2D, L.t); g.uniform1i(PC.u('t'), 0); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, P2.t); g.uniform1i(PC.u('b'), 1); g.activeTexture(g.TEXTURE0); g.uniform1f(PC.u('e'), hdr ? .85 : 1.1); g.drawArrays(g.TRIANGLES, 0, 3)
+    // El nombre se aprieta cuando las galaxias se acercan.
+    const a2 = Math.round(cl(56 + dist(t) * 1.35, 56, 148)); if (a2 !== anc) h1.style.setProperty('--an', anc = a2); const s = `${Math.round(t * D.myr).toLocaleString('es-CL')} millones de años`; if (s !== tx) r.textContent = tx = s
+    window.lista32 = true; requestAnimationFrame(dibuja)
+  }
+  document.addEventListener('visibilitychange', () => { const a = vis; vis = !document.hidden; if (vis && !a) requestAnimationFrame(dibuja) }); c.addEventListener('webglcontextlost', e => { e.preventDefault(); vis = false; document.body.classList.add('sin') }); requestAnimationFrame(dibuja)
+}
+inicia().catch(e => { console.warn('Portada sin 3D:', e.message); document.body.classList.add('sin') })
+</script><script src="/orbita32/ia32.js" data-artist="32sosayon"></script>
+<nav id="dock32" aria-label="Accesos rápidos"><button id="play32">Ruta Solar</button><a href="#j">Ciudad</a><a href="#u">Saturno</a><a href="/voz32.html">Voz IA</a><a href="/top32.html">Top32</a></nav>
+<dialog id="arcade32" aria-label="Ruta Solar"><button id="exit32">Volver a Órbita ×</button></dialog>
+<template id="ruta32"><iframe title="Ruta Solar" srcdoc=+html.escape(game,quote=True)+></iframe></template>
+<script>
+const arcade=document.querySelector('#arcade32')
+document.querySelector('#play32').onclick=()=>{arcade.showModal();arcade.append(document.querySelector('#ruta32').content.cloneNode(true))}
+document.querySelector('#exit32').onclick=()=>arcade.close()
+arcade.onclose=()=>arcade.querySelector('iframe')?.remove()
+</script></body></html>
