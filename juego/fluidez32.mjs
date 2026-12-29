@@ -11,14 +11,14 @@ export function crearFluidez32(){
   function paso(ms,q,fija,cargando,pausa,calidad=0,jugando=true){
     const modo=fija?2:calidad
     if(modo!==perfil){
-      perfil=modo;activo=cuadros=tardios=ciclos=0;extra=.125;ultimo='';limpiar()
+      perfil=modo;cursor=n=0;activo=cuadros=tardios=ciclos=0;extra=.125;ultimo='';limpiar()
     }
-    if(pausa||cargando||!(ms>0&&ms<=500)){limpiar();return q}
+    if(!jugando||pausa||cargando||!(ms>0&&ms<=500)){limpiar();return q}
     tiempos[cursor]=ms
     cursor=(cursor+1)%tiempos.length
     if(n<tiempos.length)n++
     if(fija){limpiar();return q}
-    if(jugando){activo+=ms;cuadros++;if(ms>36)tardios++}
+    activo+=ms;cuadros++;if(ms>36)tardios++
     if(activo>=300000){
       const mediaCiclo=activo/cuadros,fraccion=tardios/cuadros
       activo-=300000;cuadros=tardios=0;ciclos++
@@ -43,6 +43,11 @@ export function crearFluidez32(){
       lento=media>36?lento+ms:0
       rapido=media<18?rapido+ms:0
     }
+    // A 10–20 FPS recortar antes, sin responder a un único tirón.
+    if(media>=50&&ms>=50&&ms<=150&&lento>=500&&q>.6){
+      limpiar();espera=600;extra=0;ultimo='Carga alta'
+      return Math.max(.6,Math.round((q-.15)*100)/100)
+    }
     if(lento<850&&rapido<3000)return q
     const nuevo=Math.min(1,Math.max(.4,Math.round((q+(lento>=850?-.1:.05))*100)/100))
     rapido=lento=0
@@ -61,6 +66,7 @@ export function probarFluidez32(){
   const serie=(n,t)=>Array(n).fill(t)
   return [
     ['Carga alta',[...serie(16,16),...serie(6,180)],1,.9,false],
+    ['15 FPS',serie(8,1000/15),1,.85,false],
     ['Tirón',[...serie(12,16),210,...serie(12,16)],1,1,false],
     ['Recuperación',serie(188,16),.8,.85,false],
     ['Calidad fija',serie(22,180),1,1,true]
@@ -172,3 +178,4 @@ export function mostrarFluidez32(host,partida=null){
   pintar(0)
   return check
 }
+
