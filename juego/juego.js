@@ -878,10 +878,14 @@ function dibujarVista32(){
  if(!primera32())return dibuja()
  const visible=J.obj.visible
  try{
-   const paso=apoyoVista32
-   cam.position.copy(J.pos);cam.position.y+=1.64+.016*paso*Math.sin(2*J.fase)
+   const paso=movRed32.matches?0:apoyoVista32
+   const balance32=paso*Math.sin(J.fase)
+   cam.position.copy(J.pos)
+   cam.position.x+=.012*balance32*Math.cos(mira.y)
+   cam.position.z-=.012*balance32*Math.sin(mira.y)
+   cam.position.y+=1.64+.014*paso*Math.sin(2*J.fase)
    if(REAL&&real.bajoTecho(J.pos))cam.position.y=Math.min(cam.position.y,real.techo(J.pos)-.14)
-   cam.rotation.set(-mira.p,mira.y,0,'YXZ')
+   cam.rotation.set(-mira.p,mira.y,-.003*balance32,'YXZ')
    cam.fov=TR.fov||(cam.aspect<1?79:68)
    cam.updateProjectionMatrix();cam.updateMatrixWorld()
    J.obj.visible=false;dibuja()
