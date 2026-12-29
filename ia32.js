@@ -779,6 +779,7 @@ function consultaDot32(texto,lista){
  return id+'. '+nombre+(hecha?' · Completada':' · Pendiente')
 }
 function montarHerramientas32(){
+ const ideaUrl32=new URL('./idea32-worker.js?v=1',document.currentScript.src)
  const bancoUrl32=new URL('./juego/fluidez32.mjs',document.currentScript.src).href
  panel.querySelector('b').insertAdjacentHTML('afterend',`
  <style>
@@ -976,6 +977,11 @@ function montarHerramientas32(){
  </div>
  <div id="editor32" hidden>
  <div class="insignia32">ADA  /  GEOMETRÍA LOCAL</div>
+ <div id="ideas32"><label>Idea32 · Isla, valle o anfiteatro
+ <input id="idea32" maxlength="140" value="Concierto en un cráter" style="box-sizing:border-box;width:100%;padding:10px"></label>
+ <div class="botones32"><button id="explorar32" type="button">Explorar 32 variantes</button><button type="button" id="cancelarIdea32" hidden>Cancelar</button></div>
+ <small role="status" id="informeIdea32">Palabras clave eligen el relieve. Cada frase cambia la semilla. Se priorizan pendientes suaves cerca del centro.</small>
+ <div class="botones32" id="variantes32"></div></div>
  <div id="visor32" hidden><canvas id="malla32" width="720" height="368" aria-label="Vista de la malla de alturas"></canvas>
  <label>Giro <input id="giro32" type="range" min="0" max="360" value="32" aria-label="Girar malla"></label>
  <small id="datos32" role="status"></small><a id="obj32" download="Ada32.obj">Guardar OBJ ↓</a></div>
@@ -1006,6 +1012,7 @@ function montarHerramientas32(){
  const vista=$('util32'),nuevo=$('nuevo32')
  const opciones=[['dot32','tareas32','Tu Dot · Local','tarea32'],['sky32','skyPanel32','SkyDev · Local','accion32'],['ada32','editor32','Ada · 3D y JSON','json32']]
  function cambiar(id){
+  if(id!=='ada32')cancelarIdea()
   if(id&&vista.hidden){
    // El chat deja de estar visible aunque la pestaña siga activa.
    const estado=control32.estado()
@@ -1276,12 +1283,58 @@ function montarHerramientas32(){
   }))
   mostrar({alturas},'Ejemplo')
  }
- $('demo32').onclick=ejemplo
+ let turnoIdea=null
+ const informe=$('informeIdea32'),variantes=$('variantes32')
+ function cancelarIdea(){
+  if(!turnoIdea)return
+  clearTimeout(turnoIdea.timer);turnoIdea.worker.terminate();turnoIdea=null
+  $('cancelarIdea32').hidden=true;$('explorar32').disabled=false
+  informe.textContent='Cálculo cancelado.'
+ }
+ function explorar(idea,cpu=false){
+  cancelarIdea()
+  variantes.replaceChildren()
+  let worker
+  try{worker=new Worker(ideaUrl32)}catch{informe.textContent='Este navegador bloqueó el proceso local.';return}
+  const turno=turnoIdea={worker}
+  $('cancelarIdea32').hidden=false;$('explorar32').disabled=true
+  informe.textContent=cpu?'Calculando en CPU…':'Probando WebGL2…'
+  function fallo(){
+   if(turnoIdea!==turno)return
+   cancelarIdea()
+   if(!cpu)return explorar(idea,true)
+   informe.textContent='No se pudo calcular. Revisa el archivo de Idea32 y vuelve a intentar.'
+  }
+  turno.timer=setTimeout(fallo,cpu?5000:8000)
+  worker.onerror=worker.onmessageerror=fallo
+  worker.onmessage=({data})=>{
+   if(turnoIdea!==turno)return
+   cancelarIdea()
+   informe.textContent=data.tema+' · '+data.motor+' · '+data.ms+' ms de cálculo · 3 de 32 por superficie suave. El porcentaje indica la fracción de celdas suaves utilizables.'
+   data.mejores.forEach(({numero,porcentaje,alturas},i)=>{
+    const b=document.createElement('button')
+    b.type='button';b.textContent='#'+numero+' · '+porcentaje+' %'
+    b.onclick=()=>{
+     mostrar({alturas},data.tema+' #'+numero)
+     for(const boton of variantes.children)boton.setAttribute('aria-pressed',String(boton===b))
+    }
+    variantes.append(b)
+   })
+   variantes.firstElementChild.click()
+  }
+  worker.postMessage({idea,cpu})
+ }
+ $('explorar32').onclick=()=>explorar($('idea32').value.trim()||'isla')
+ $('cancelarIdea32').onclick=cancelarIdea
+ $('idea32').oninput=()=>{cancelarIdea();variantes.replaceChildren();informe.textContent='Explora la nueva idea para actualizar las propuestas.'}
+ $('idea32').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('explorar32').click()}}
+ $('demo32').onclick=()=>{cancelarIdea();ejemplo()}
  $('generar32').onclick=()=>{
+  cancelarIdea()
   try{mostrar(JSON.parse(json.value),'Tu malla')}catch{descartar();$('revisar32').click()}
  }
  giro.oninput=dibujar
- json.oninput=()=>{descartar();resultado.textContent=''}
+ json.oninput=()=>{cancelarIdea();descartar();resultado.textContent=''}
  $('limpiar32').onclick=()=>{json.value='';json.oninput();json.focus()}
  $('revisar32').onclick=()=>{
   try{
