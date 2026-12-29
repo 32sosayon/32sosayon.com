@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es-CL">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Estudio 32sosayon · Cotiza tu proyecto</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#faf8ff;background:radial-gradient(ellipse at 15% 5%,#20254c,transparent 44%),#090b14;font:16px/1.45 system-ui,sans-serif;color-scheme:dark}
+main{max-width:1080px;padding:24px clamp(16px,4vw,50px) 54px;margin:auto}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #ffffff22;padding-bottom:18px}header strong{letter-spacing:-1.3px;font-size:22px}em{font-style:normal;color:#beff72}
+h1{font-size:clamp(38px,6vw,68px);line-height:1;letter-spacing:-.06em;margin:36px 0 12px}
+p,small{color:#c3c7db}p{margin:0 0 20px}h2{margin:0 0 8px;font-size:24px;letter-spacing:-.04em}
+a{color:#c6ff91;text-underline-offset:4px}
+.grid{display:grid;grid-template-columns:1fr 1.12fr;gap:24px;margin-top:30px;align-items:start}
+form{background:#151a28;border:1px solid #363d51;border-radius:22px;padding:clamp(16px,3vw,28px)}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:16px}
+button,input,textarea,select{font:inherit;color:inherit;padding:12px 14px;background:#0d101d;border:1px solid #485066;min-height:46px;border-radius:12px;max-width:100%}
+button{cursor:pointer;font-weight:650}textarea,input,select{width:100%;margin-top:6px;font-size:16px;font-weight:400}textarea{resize:vertical;min-height:105px}
+button:disabled{opacity:.55;cursor:wait}button:hover{border-color:#beff72}
+:focus-visible{outline:3px solid #91ecff;outline-offset:3px}
+#opciones{display:grid;gap:9px}#opciones button{display:flex;align-items:center;text-align:left;gap:14px;width:100%;background:#111524bb;padding:14px}
+#opciones small{display:block;font-size:13px;font-weight:400;margin-top:3px}
+#opciones span:first-child{color:#a6b0cf;font:15px monospace}
+#opciones button[aria-pressed=true]{border-color:#bafa7b;background:#203328}#opciones button[aria-pressed=true] span:first-child{color:#beff72}
+#enviar,#pago{display:block;text-align:center;font-weight:750;background:#beff72;color:#0e1913;padding:13px;border-radius:12px;text-decoration:none;width:100%;border:0}
+#aportes{margin:24px 0}#aportes small{display:block;margin-top:7px}#enviar[hidden],[hidden]{display:none!important}
+#consentir{width:18px;min-height:18px;vertical-align:middle;margin:0 8px 0 0}#estado{color:#bcf4e9;display:block;overflow-wrap:anywhere;margin:12px 0}
+#borrador{min-height:140px}#servicio{font-size:13px;color:#beff72;letter-spacing:1px;text-transform:uppercase}
+@media(max-width:700px){.grid{grid-template-columns:1fr;gap:15px}#opciones{grid-template-columns:1fr 1fr}#opciones button{padding:12px;font-size:14px}#opciones span:first-child,#opciones small{display:none}main{padding-top:15px}h1{margin-top:24px}}
+</style>
+<main>
+<header><strong><em>32</em>SOSAYON</strong><a id="volver" href="./">Volver a Bahía 32</a></header>
+<h1>¿Qué quieres <em>crear?</em></h1>
+<p>Elige un servicio y cuéntanos tu idea. La cotización es gratuita. Acordamos el precio y la entrega antes de empezar.</p>
+<div class="grid"><section><div id="opciones" role="group" aria-label="Servicios"></div>
+<div id="aportes" hidden><a id="pago" target="_blank" rel="noopener noreferrer">Aportar al proyecto en Mercado Pago ↗</a>
+<small>Aporte voluntario. No activa una suscripción ni compra un servicio.</small></div></section>
+<form id="formulario">
+<div id="servicio"></div><h2>Tu proyecto</h2><p id="detalle"></p>
+<label>¿Qué necesitas?<textarea id="idea" required minlength="10" maxlength="600" placeholder="Describe el resultado que buscas, sin contraseñas ni datos sensibles."></textarea></label>
+<label>Plazo deseado<select id="plazo"><option value="flexible">Por acordar</option><option value="semana">Esta semana</option><option value="mes">Este mes</option><option value="trimestre">Próximos tres meses</option></select></label>
+<div id="buzon" hidden>
+<label>Correo para recibir la cotización<input id="correo" type="email" maxlength="160" autocomplete="email" disabled></label>
+<label><input id="consentir" type="checkbox" disabled>Acepto que 32sosayon guarde mi solicitud y correo para responder a este proyecto.</label>
+<button id="enviar" type="submit" disabled>Solicitar cotización</button></div>
+<output id="estado" role="status">Preparando el formulario…</output>
+<div class="row"><button id="copiar" type="button">Copiar solicitud</button><button id="compartir" type="button">Compartir…</button></div>
+<textarea id="borrador" aria-label="Solicitud para copiar" readonly hidden></textarea>
+<small>Al compartir eliges el destinatario. No incluimos conversaciones ni archivos del chat.</small>
+</form></div></main>
+<script src="./servicios32.js"></script></html>
