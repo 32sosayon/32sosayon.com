@@ -1,0 +1,159 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080e19"><title>Top32 · Horizonte 0,74</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e19;color:#edf4fc;font:15px/1.5 system-ui,sans-serif}main{width:min(1180px,94%);margin:auto;padding:18px 0 42px}nav,header,.line,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{border-bottom:1px solid #203147;padding:4px 0 16px}b{color:#81f6d1}small,.eyebrow{font:12px/1.55 ui-monospace,monospace;letter-spacing:1px;color:#a8bfd8}h1{font:600 clamp(30px,4vw,54px)/1.05 system-ui;letter-spacing:-.05em;margin:8px 0}h2{font-size:18px;margin:0 0 12px}header{padding:25px 0 20px}p{color:#b8c8dd;margin:6px 0 16px}section,details{background:#0d1828;border:1px solid #26374c;border-radius:20px;padding:20px}.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}.grid>*{min-width:0}.scene{position:relative;overflow:hidden;padding:0;background:#08111f}canvas{display:block;width:100%;height:clamp(315px,34vw,420px);touch-action:pan-y}.hero{position:absolute;top:20px;left:22px;pointer-events:none}.big{font-size:clamp(37px,5vw,66px);line-height:1.16;font-weight:600;letter-spacing:-.05em;text-shadow:0 2px 15px #000}.tag{border:1px solid #355168;padding:5px 12px;border-radius:25px;color:#99ebd3}.lower{padding:18px 22px;background:linear-gradient(#0d1b2e,#0d1828)}progress{accent-color:#62edca;width:100%;height:12px;margin:10px 0}button,select{cursor:pointer;border:1px solid #39516c;color:#e3f2ff;background:#17273e;padding:11px 13px;border-radius:12px;font:600 14px system-ui}button:hover,select:hover{border-color:#83f9d8}button:disabled{opacity:.5;cursor:default}.primary{background:#89f6d6;color:#052621;border-color:#89f6d6}label{display:block;margin:16px 0;font-size:14px}input{width:100%;accent-color:#8cead2;cursor:pointer}output{color:#9fffe1;font-variant-numeric:tabular-nums}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 18px}.metrics strong{display:block;font-size:clamp(16px,2.2vw,26px);white-space:nowrap}.metrics small{letter-spacing:0}.hint{border-left:2px solid #faca80;padding-left:12px;color:#fbd18e;font-size:14px}details,section.board{margin-top:16px}summary{cursor:pointer;font-weight:600}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #26374c;padding:9px 4px}th{color:#acc4e1;font-weight:500}.scroll{overflow:auto}a{color:#96f0e0}#log{min-height:22px;margin:10px 0 0;color:#a7c2e6;font-size:13px}#badge{font-size:14px}button:focus-visible,input:focus-visible{outline:3px solid #ffcc80}#formula{line-height:1.7}#formula p{margin-top:14px}@media(max-width:780px){.grid{grid-template-columns:1fr}.lower,section,details{padding:15px}.hero{left:16px;top:14px}.metrics small{font-size:11px}.tools{justify-content:flex-start}nav small{font-size:10px}td,th{font-size:13px}.scene{padding:0}}
+</style>
+<main><nav><strong>32SOSAYON　<span style="color:#7394b7">/</span>　<b>TOP32</b></strong><small>ADA32　·　SIMULACIÓN LOCAL</small></nav>
+<header><div><small>ESCALA DE KARDASHEV　 /　 01</small><h1>Horizonte 0,74</h1></div><span id="badge" class="tag">Año 0 · En pausa</span></header>
+<div class="grid"><section class="scene"><canvas id="sky" aria-label="Planeta con estaciones orbitales. Arrastra lateralmente para girar la vista."></canvas><div class="hero"><small>POTENCIA ÚTIL SIMULADA</small><div class="big" id="power"></div><b id="k"></b></div>
+<div class="lower"><div class="line"><span id="gap"></span><small>META 25,119 TW</small></div><progress id="bar" max="1"></progress>
+<div class="metrics"><div><small>ESTACIONES</small><strong id="nodes"></strong></div><div><small>FUSIÓN NETA</small><strong id="fusion"></strong></div><div><small>RESERVA</small><strong id="reserve"></strong></div></div>
+<div class="tools"><button id="play" class="primary">Iniciar</button><button id="step">+1 año</button><select id="speed" aria-label="Velocidad"><option value="1">1 año/s</option><option value="5">5 años/s</option><option value="20">20 años/s</option></select><button id="reset">Reiniciar</button></div><div role="status" id="log">Ajusta el plan y pulsa Iniciar. Cada punto luminoso es una estación.</div></div></section>
+<section><h2>Plan de expansión</h2><p>Alcanza K 0,74 durante tres años seguidos. Invierte energía en estaciones sin descuidar el suministro. Cambiar el plan reinicia el reloj.</p><div id="controls"></div>
+<div class="hint" id="advice"></div><p id="project"></p><div class="tools"><button id="opt">Optimizar inversión</button><button id="save">Guardar en Top32</button><button id="export">Exportar JSON</button></div></section></div>
+<section class="board"><div class="line"><h2>Top32 · planes comparados</h2><small>PROYECCIÓN A 100 AÑOS</small></div>
+<p>Se ordenan por el año en que consolidan la meta y después por potencia final. Todos parten de la misma situación inicial.</p>
+<div class="scroll"><table><thead><tr><th>Plan</th><th>Meta</th><th>TW finales</th><th>Estaciones</th><th>Acción</th></tr></thead><tbody id="scores"></tbody></table></div></section>
+<details id="formula"><summary>Cómo calcula Ada32 · supuestos y límites</summary>
+<p>Usamos la interpolación continua K = (log₁₀ P − 6) / 10, con P en vatios. De 0,73 a 0,74 se pasa de 19,953 a 25,119 TW. El aumento es 10⁰·¹ − 1 ≈ 25,89 %. La partida utiliza la potencia media útil tras descontar la construcción como aproximación. No representa una medición actual de la humanidad.</p>
+<p>La red inicial crece al porcentaje elegido. Cada estación ficticia entrega hasta 400 GW térmicos con 80 % de disponibilidad. La potencia eléctrica media es 0,4 TW × 0,8 × máximo(0, eficiencia − consumo auxiliar). Los porcentajes usan como base la potencia térmica. No se deduce electricidad del factor Q del plasma.</p>
+<p>La inversión anual se transforma en reserva contable a razón de 8.760 horas por año. Cada estación nueva cuesta 3.000 TWh y cada estación existente solo puede construir una por año. Las nuevas producen desde el año siguiente. La flota se limita a 32. El modelo omite escasez de materiales, degradación, almacenamiento físico y demanda variable. Las estaciones son objetos simulados, sin copias de programas ni procesos externos.</p>
+<p>El escenario se guarda en este navegador. Reiniciar conserva la clasificación. El tiempo se detiene al ocultar la pestaña. Referencias de contexto <a href="https://iopscience.iop.org/article/10.3847/1538-3881/ab792b" target="_blank" rel="noopener">escala de Kardashev</a> y <a href="https://www.iter.org/fusion-glossary?field_alphabets_value=Q" target="_blank" rel="noopener">glosario de ITER</a>.</p></details></main>
+<script>
+'use strict'
+const BASE=10**1.3,TARGET=10**1.4,initial=()=>({year:0,base:BASE,p:BASE,n:1,bank:0,streak:0,win:0,net:0})
+function tick(s,c){
+ if(s.year>=100)return s
+ const base=s.base*(1+c.g/100),net=s.n*.4*.8*Math.max(0,(c.e-c.a)/100)
+ const gross=base+net,slots=Math.min(s.n,32-s.n)
+ const spend=Math.min(gross*c.i/100,Math.max(0,slots*3000-s.bank)/8760)
+ const available=s.bank+spend*8760
+ const built=Math.min(slots,Math.floor((available+1e-8)/3000))
+ const p=gross-spend,streak=p>=TARGET?s.streak+1:0
+ return {year:s.year+1,base,p,net,n:s.n+built,bank:Math.max(0,available-built*3000),streak,win:s.win||(streak>=3?s.year+1:0)}
+}
+function forecast(c){let s=initial();while(s.year<100)s=tick(s,c);return s}
+const params=[['g','Crecimiento anual de la red',0,3,.1,1],['e','Conversión de calor a electricidad',20,55,1,40],['a','Consumo auxiliar',0,55,1,12],['i','Inversión en estaciones',0,5,.1,1.5]]
+const $=s=>document.getElementById(s),fmt=(x,n=2)=>x.toLocaleString('es-CL',{minimumFractionDigits:n,maximumFractionDigits:n})
+let cfg=Object.fromEntries(params.map(t=>[t[0],t[5]])),state=initial(),plans=[],playing=false,elapsed=0,last=0,az=0,drag=null
+const key='sosayon.top32.v1',valid=c=>c&&params.every(([id,,lo,hi])=>Number.isFinite(c[id])&&c[id]>=lo&&c[id]<=hi)
+try{const d=JSON.parse(localStorage.getItem(key));if(d&&valid(d.cfg)){cfg=d.cfg;plans=Array.isArray(d.plans)?d.plans.filter(valid).slice(0,32):[];if(Number.isInteger(d.year)&&d.year>=0&&d.year<=100)while(state.year<d.year)state=tick(state,cfg)}}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify({cfg,plans,year:state.year}))}catch{$('log').textContent='Guardado local no disponible. Usa Exportar JSON.'}}
+function render(){
+ const s=state
+ $('power').textContent=fmt(s.p,3)+' TW';$('k').textContent='K '+fmt((Math.log10(s.p)+6)/10,5)
+ $('badge').textContent='Año '+s.year+' · '+(s.win?'Meta consolidada':playing?'En marcha':'En pausa')
+ $('nodes').textContent=s.n+' / 32';$('fusion').textContent=fmt(s.net)+' TW';$('reserve').textContent=fmt(s.bank,0)+' TWh'
+ $('gap').textContent=s.p>=TARGET?'Meta · '+Math.min(3,s.streak)+'/3 años':'Faltan '+fmt(TARGET-s.p,3)+' TW'
+ $('bar').value=Math.max(0,Math.min(1,(s.p-BASE)/(TARGET-BASE)))
+ $('play').textContent=playing?'Pausar':s.year===100?'Otra partida':'Iniciar'
+ $('step').disabled=s.year===100||playing
+ for(const [id] of params){$(id).value=cfg[id];$('v'+id).textContent=fmt(cfg[id],1)+' %'}
+ $('advice').textContent=cfg.a>=cfg.e?'La planta no exporta electricidad. Baja el consumo auxiliar o mejora la conversión.':cfg.i===0?'La flota no crece sin inversión.':'Cada estación aporta '+fmt(.32*(cfg.e-cfg.a)*10,1)+' GW eléctricos medios. La inversión reduce temporalmente el suministro.'
+ const end=forecast(cfg);$('project').textContent=end.win?'Meta prevista para el año '+end.win+'.':'Este plan no consolida la meta en 100 años.'
+}
+function reset(){playing=false;elapsed=0;state=initial();render();persist();$('log').textContent='Escenario reiniciado con el plan seleccionado.'}
+for(const [id,label,min,max,step] of params){
+ const l=document.createElement('label');l.innerHTML='<span class="line">'+label+'<output id="v'+id+'"></output></span><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'">';$('controls').append(l)
+ $(id).oninput=e=>{cfg[id]=Number(e.target.value);reset()}
+}
+function advance(){
+ let prev=state;state=tick(state,cfg)
+ if(state.year===100)playing=false
+ if(!prev.win&&state.win){playing=false;$('log').textContent='Meta consolidada en el año '+state.year+'. Guarda tu plan o sigue hasta el año 100.'}
+ else if(state.year===100)$('log').textContent='Fin de la proyección. Compara o modifica tu estrategia.'
+ else if(state.n>prev.n)$('log').textContent='Año '+state.year+' · '+(state.n-prev.n)+' estaciones nuevas. Producirán el próximo año.'
+ render();persist()
+}
+$('play').onclick=()=>{if(state.year===100)reset();playing=!playing;elapsed=0;render()}
+$('step').onclick=advance;$('reset').onclick=reset
+const rank=arr=>arr.map(c=>({c,s:forecast(c)})).sort((a,b)=>(a.s.win||101)-(b.s.win||101)||b.s.p-a.s.p)
+function board(){
+ $('scores').replaceChildren()
+ for(const [idx,{c,s}] of rank(plans).entries()){
+  const tr=document.createElement('tr')
+  for(const v of ['#'+(idx+1)+' · '+fmt(c.g,1)+' % red · '+fmt(c.i,1)+' % inversión · '+c.e+'/'+c.a+' % conversión/aux.',s.win?'Año '+s.win:'—',fmt(s.p),s.n]){const td=document.createElement('td');td.textContent=v;tr.append(td)}
+  const b=document.createElement('button'),td=document.createElement('td');b.textContent='Usar';b.onclick=()=>{cfg={...c};reset();window.scrollTo(0,0)};td.append(b);tr.append(td);$('scores').append(tr)
+ }
+}
+if(!plans.length)plans=[{g:1,e:40,a:12,i:0},{g:1,e:40,a:12,i:1.5},{g:.5,e:45,a:8,i:2}]
+$('save').onclick=()=>{const dup=plans.some(p=>params.every(([id])=>p[id]===cfg[id]));if(!dup)plans=rank([...plans,{...cfg}]).slice(0,32).map(r=>r.c);board();persist();$('log').textContent=dup?'El plan ya está en la tabla.':'Clasificación actualizada.'}
+$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({formato:'top32.v1',plan:cfg,estado:state,clasificacion:rank(plans)},null,2)],{type:'application/json'}));a.download='Top32-resultados.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('opt').onclick=()=>{
+ const best=rank(Array.from({length:51},(_,j)=>({...cfg,i:j/10})))[0]
+ cfg=best.c;reset()
+ $('log').textContent='Ada32 · 51 inversiones comparadas. '+fmt(cfg.i,1)+' % elegido. '+(best.s.win?'Meta en el año '+best.s.win+'.':'Ninguna alcanza la meta. Se eligió la mayor potencia final.')
+}
+const sky=$('sky'),ctx=sky.getContext('2d'),world=document.createElement('canvas'),R=220,D=2*R
+world.width=world.height=D
+const wc=world.getContext('2d'),pixels=wc.createImageData(D,D)
+let seed=32
+function rnd(){seed=1664525*seed+1013904223>>>0;return seed/4294967296}
+const noise=Float32Array.from({length:65536},rnd)
+function field(x,y){
+ const i=Math.floor(x),j=Math.floor(y),v=(a,b)=>noise[(a&255)+256*(b&255)]
+ let a=x-i,b=y-j;a*=a*(3-2*a);b*=b*(3-2*b)
+ return (v(i,j)*(1-a)+v(i+1,j)*a)*(1-b)+(v(i,j+1)*(1-a)+v(i+1,j+1)*a)*b
+}
+for(let j=0;j<D;j++)for(let i=0;i<D;i++){
+ const x=(i+.5)/R-1,y=(j+.5)/R-1,z=Math.sqrt(1-x*x-y*y)
+ if(!(z>0))continue
+ const u=12+Math.atan2(x,z)*3,v=10+Math.asin(y)*3
+ let h=0,cloud=0
+ for(let f=1;f<=64;f*=2){
+ h+=(field(u*f,v*f)-.5)/f**.68
+ cloud+=(field((u*.7+Math.sin(v*2)*.25)*f,2*v*f)-.5)/f**.52
+ }
+ const rim=(1-z)**3,light=Math.max(0,-.74*x-.64*y+.13*z),land=h>.04
+ const tint=land?[56+90*h,135+55*h,126]:[9,65,128]
+ const fog=Math.min(1,Math.max(0,cloud-.12)*1.8),city=land&&light<.1&&h<.19&&rnd()>.92?rnd():0
+ for(let k=0;k<3;k++)pixels.data[(j*D+i)*4+k]=[3,10,24][k]+(tint[k]*(1-fog)+228*fog)*(.05+light)+rim*[67,191,255][k]+city*[255,170,65][k]
+ pixels.data[(j*D+i)*4+3]=255
+}
+wc.putImageData(pixels,0,0)
+const stars=Array.from({length:460},()=>[rnd(),rnd(),rnd()]),tau=Math.PI*2
+function draw(){
+ const w=sky.clientWidth,h=sky.clientHeight,d=Math.min(2,window.devicePixelRatio||1)
+ if(sky.width!==Math.round(w*d)||sky.height!==Math.round(h*d)){sky.width=Math.round(w*d);sky.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0)
+ const r=Math.min(w*.218,h*.292),cx=w*.59,cy=h*.614
+ let bg=ctx.createRadialGradient(cx,cy,0,cx,cy,w*.7)
+ bg.addColorStop(0,'#195572');bg.addColorStop(.55,'#0b1b34');bg.addColorStop(1,'#040916')
+ ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
+ for(const [x,y,t] of stars){ctx.fillStyle='rgba(208,238,255,'+t*.8+')';ctx.fillRect(x*w,y*h,1.5*t,1.5*t)}
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(-.29)
+ for(let front=0;front<2;front++){
+ if(front){ctx.shadowColor='#56beff';ctx.shadowBlur=23*d;ctx.drawImage(world,-r,-r,r*2,r*2);ctx.shadowBlur=0}
+ for(let ring=0;ring<3;ring++){
+ const a=r*(1.23+ring*.38),b=a*.32
+ ctx.strokeStyle='rgba(142,222,255,.42)';ctx.beginPath();ctx.ellipse(0,0,a,b,0,front?0:Math.PI,front?Math.PI:tau);ctx.stroke()
+ for(let k=ring;k<state.n;k+=3){
+ const t=az/(1+ring*.45)+ring*2+Math.floor(k/3)*tau/Math.ceil((state.n-ring)/3)
+ if((Math.sin(t)>=0)!==Boolean(front))continue
+ const X=a*Math.cos(t),Y=b*Math.sin(t)
+ ctx.fillStyle=ring===1?'#ffcb79':'#93ffe2';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10*d
+ ctx.beginPath();ctx.arc(X,Y,3.4,0,tau);ctx.fill();ctx.shadowBlur=0
+ ctx.fillStyle='white';ctx.fillRect(X-1,Y-1,2,2)
+ }
+ }
+ }
+ ctx.restore()
+}
+sky.onpointerdown=e=>{drag=e.clientX;sky.setPointerCapture(e.pointerId)}
+sky.onpointermove=e=>{if(drag!==null){az+=(e.clientX-drag)*.015;drag=e.clientX;draw()}}
+sky.onlostpointercapture=()=>drag=null
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+let drawn=-1
+function frame(now){
+ const dt=last?Math.min(.25,(now-last)/1000):0;last=now
+ if(playing){
+ elapsed+=dt*Number($('speed').value)
+ while(elapsed>=1&&playing){elapsed--;advance()}
+ if(!reduce.matches&&drag===null)az+=dt*.42
+ }
+ if(drawn!==state.n||playing&&!reduce.matches){draw();drawn=state.n}
+ requestAnimationFrame(frame)
+}
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&playing){playing=false;render();$('log').textContent='Pausa automática. Pulsa Iniciar para continuar.'}})
+window.addEventListener('resize',draw)
+render();board();requestAnimationFrame(frame)
+</script></html>
