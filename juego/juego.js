@@ -1,3 +1,4 @@
+import {crearReflejo32} from './reflejo32.mjs'
 import {misiones32,medir32,prepararPanel32,variante32} from './expedicion32.mjs'
 import {crearFluidez32,mostrarFluidez32} from './fluidez32.mjs'
 import {rolTouch32,marcarTouch32,permiteTap32} from './touch32.mjs';
@@ -354,6 +355,7 @@ function talla(){
   W=Math.floor(w*escala);H=Math.floor(h*escala)
   rt.setSize(W,H)
   br.forEach((b,i)=>b.setSize(Math.max(2,W>>(i+1)),Math.max(2,H>>(i+1))))
+  reflejo32.invalidar()
   espejo.setSize(Math.max(1,W>>1),Math.max(1,H>>1))
   rAO.setSize(Math.max(2,W>>1),Math.max(2,H>>1))
   cam.aspect=w/h;cam.updateProjectionMatrix();mF.uniforms.as.value=w/h
@@ -373,8 +375,15 @@ function ocultarSombraE32(o) {
     o.visible = false
   }
 }
+const reflejo32=crearReflejo32()
+R.domElement.addEventListener('webglcontextrestored',reflejo32.invalidar)
 function espejar() {
-  if (SUP || U.uE.value === 0) return
+  if (SUP || U.uE.value === 0) {reflejo32.invalidar();return}
+  const ahorro=AJ.calidad!==2 && q<=.75 && modo==='juego' && !cargaMapa32 &&
+    !cine && !J.enAuto && !J.sec && !sube && !sis?.abierto && !bajando && location.hash!=='#foto'
+  const ahora=performance.now()
+  if(reflejo32.reutilizar(ahora,cam,REAL,ahorro))return
+  reflejo32.invalidar()
   const f = frenteE32.set(0,0,-1).applyQuaternion(cam.quaternion)
   const u = arribaE32.set(0,1,0).applyQuaternion(cam.quaternion)
   const p = cam.position
@@ -401,6 +410,7 @@ function espejar() {
     R.setRenderTarget(espejo)
     R.clear()
     R.render(S,camE)
+    if(ahorro)reflejo32.confirmar(ahora,cam,REAL)
     completo = true
   } finally {
     R.clippingPlanes = planosPrevios
@@ -1670,7 +1680,35 @@ function acortarCamara32(p,x,y,z,r){
     }
   }
 }
-function choca(p, r, camara) { if (!camara && TR.fant && p === J.pos) return; if (SUP) { mundos.choca(p, r, camara); if (!camara) coh.choca(p, r); return } if (!camara) coh?.choca(p, r); if (REAL) return real.choca(p, r, camara); p.x = cl(p.x, -60, 60); for (const [a, b, c, d, bajo] of cosas ? caja.concat(cosas.cajas) : caja) { if (camara && bajo) continue; const x = cl(p.x, a, c), z = cl(p.z, b, d), dx = p.x - x, dz = p.z - z, l = Math.hypot(dx, dz); if (l < r) { if (l > 1e-4) { p.x = x + dx / l * r; p.z = z + dz / l * r } else { const s = [p.x - a, c - p.x, p.z - b, d - p.z], i = s.indexOf(Math.min(...s)); if (i < 2) p.x = i ? c + r : a - r; else p.z = i > 2 ? d + r : b - r } } } }
+function resolverCajas32(p,r,camara,lista){
+  for(let j=0;j<lista.length;j++){
+    const caja32=lista[j]
+    if(camara&&caja32[4])continue
+    const a=caja32[0],b=caja32[1],c=caja32[2],d=caja32[3]
+    // Rechazar por eje antes de calcular la distancia. Se conserva el orden de contacto.
+    if(p.x<a-r||p.x>c+r||p.z<b-r||p.z>d+r)continue
+    const x=cl(p.x,a,c),z=cl(p.z,b,d),dx=p.x-x,dz=p.z-z,l=Math.hypot(dx,dz)
+    if(l>=r)continue
+    if(l>1e-4){
+      p.x=x+dx/l*r;p.z=z+dz/l*r
+    }else{
+      const iz=p.x-a,de=c-p.x,at=p.z-b,fr=d-p.z
+      const min=Math.min(iz,de,at,fr)
+      if(min===iz)p.x=a-r
+      else if(min===de)p.x=c+r
+      else p.z=min===at?b-r:d+r
+    }
+  }
+}
+function choca(p,r,camara){
+  if(!camara&&TR.fant&&p===J.pos)return
+  if(SUP){mundos.choca(p,r,camara);if(!camara)coh.choca(p,r);return}
+  if(!camara)coh?.choca(p,r)
+  if(REAL)return real.choca(p,r,camara)
+  p.x=cl(p.x,-60,60)
+  resolverCajas32(p,r,camara,caja)
+  if(cosas)resolverCajas32(p,r,camara,cosas.cajas)
+}
 const alturaSuelo = (x, z) => SUP ? mundos.altura(x, z) : REAL ? real.altura(x, z) : CFG.alturas ? CFG.alturas.reduce((h, b) => x > b[0] && x < b[2] && z > b[1] && z < b[3] ? b[4] : h, 0) : CFG.lugares ? 0 : z > 5.1 || (z < -5 && Math.abs(x) > 24) ? .14 : z < -5 ? .012 : 0
 const ang = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t, cp = V3(4, 1.6, -4), cm = V3(0, 1.4, -12), v1 = V3(), v2 = V3(); let rol = 0
 function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - toque.y, l = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + toque.x, on = modo === 'juego' && !sis?.abierto, OTRO = REAL || !!SUP
@@ -1768,7 +1806,7 @@ function colocar(r, lat, lon) {
 function salirReal() { REAL = false; real.mostrar(false); cielo.mostrar(false); vida.g.visible = false; crimen.activar(false); solL.intensity = 0; amb.color.copy(casaB.amb[0]); amb.groundColor.copy(casaB.amb[1]); amb.intensity = casaB.amb[2]; S.fog.color.copy(casaB.fog); lluvia?.geometry.setDrawRange(0, CFG.seco ? 0 : Infinity); for (const o of ocultos) o.visible = true; S.fog.density = casaB.niebla; cam.far = casaB.far; BAJA[0] = casaB.baja[0]; BAJA[1] = casaB.baja[1]; FR.position.x = FR.userData.x; FR.position.y = 0; calB.hidden = true; C.pos.set(...(CFG.cpos || [3.1, 0, -9.2])); C.dir = CFG.cdir ?? 2.75; C.v = 0; OV.visible = false }
 let ant=null,fluidez32=crearFluidez32()
 function reiniciarReloj32(){
-  ant=null;fluidez32.reiniciar()
+  ant=null;fluidez32.reiniciar();reflejo32.invalidar()
 }
 document.addEventListener('visibilitychange',reiniciarReloj32)
 addEventListener('pageshow',reiniciarReloj32)
@@ -1796,6 +1834,7 @@ function bucle(t){
  if(pendienteTam32)talla()
  adaptar32(r)
  const dt=r>0&&r<=200?Math.min(.1,r/1000):1/60
+ if(instancia32||mar32.activa||enEsp)reflejo32.invalidar()
  if(instancia32){
    try{instancia32.paso(dt)}catch(err){dejarSaga32();console.error(err);aviso('Regresaste al juego.')}
    return
