@@ -2,6 +2,12 @@
  const canvas=document.querySelector('#cosmos32'),ctx=canvas?.getContext('2d')
  const overlay=document.querySelector('#overlay'),motion=document.querySelector('#motion32')
  document.querySelector('[data-chat32]')?.addEventListener('click',()=>document.dispatchEvent(new Event('ia32-open')))
+ const destino=document.getElementById('destino32'),entrar=document.getElementById('entrar32')
+ if(destino&&entrar){
+   const enlazar=()=>{entrar.href='./juego/?inicio32='+encodeURIComponent(destino.value)}
+   destino.addEventListener('change',enlazar)
+   addEventListener('pageshow',enlazar);enlazar()
+ }
  if(!ctx)return
  // Perfil de luminosidad calculado en Colab, Tesla T4. No requiere inferencia en el teléfono.
  const lum=[255,239,219,203,189,179,169,161,154,148,142,138,135,135,134,130,118,101,84,72,64,60,56,52,48,45,42,39,37,34,32,30]
@@ -13,8 +19,17 @@
   return [r*Math.cos(theta),r*Math.sin(theta),(random()+random()-1)*(.03+.08*(1-r)),random()**5*2+.45,lum[Math.min(31,Math.floor(r*32))]/255,i%6]
  })
  const stars=Array.from({length:680},()=>[random(),random(),random()**4*1.6+.4])
+ let gpu=null,mx=0,my=0,tx=0,ty=0
+ try{gpu=window.crearCielo32?.(canvas,disk,stars)}catch{canvas.hidden=false}
+ overlay.addEventListener('pointermove',e=>{
+   if(paused||!gpu||e.pointerType==='touch')return
+   tx=2*e.clientX/innerWidth-1;ty=2*e.clientY/innerHeight-1
+ },{passive:true})
+ overlay.addEventListener('pointerleave',()=>{tx=ty=0})
  function paint(){
   const w=innerWidth,h=innerHeight,m=w<721,dpr=Math.min(devicePixelRatio||1,1.5,1800/Math.max(w,h))
+  if(w<=0||h<=0)return
+  if(gpu&&gpu(w,h,dpr,angle,mx,my))return
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
   }
@@ -40,7 +55,10 @@
   ctx.restore()
  }
  function frame(now){
-  if(now-last>=65){angle+=Math.min(now-last,100)*.000025;last=now;paint()}
+  if(now-last>=(gpu?40:65)){
+   mx+=(tx-mx)*.16;my+=(ty-my)*.16
+   angle+=Math.min(now-last,100)*.000025;last=now;paint()
+  }
   raf=requestAnimationFrame(frame)
  }
  function sync(){
@@ -48,6 +66,7 @@
   if(document.hidden||overlay.classList.contains('hidden')||document.querySelector('dialog[open]'))return
   paint();if(!paused)raf=requestAnimationFrame(frame)
  }
+ document.addEventListener('cielo32-fallback',()=>{gpu=null;sync()})
  motion.onclick=()=>{paused=!paused;sync()}
  addEventListener('resize',sync);document.addEventListener('visibilitychange',sync)
  new MutationObserver(sync).observe(overlay,{attributes:true,attributeFilter:['class']})
