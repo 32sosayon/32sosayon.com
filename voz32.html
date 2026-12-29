@@ -1,0 +1,126 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><title>ChatGPT32 · Voz local</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111417;color:#edf2f5;font:16px/1.55 system-ui;display:flex;flex-direction:column;height:100dvh}header,footer,main{width:min(94%,800px);margin:auto}header,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{padding:14px 0;border-bottom:1px solid #30363d}header b{margin-right:auto}main{flex:1;overflow:auto;padding:16px 4px;min-height:0}footer{padding:10px 0 max(12px,env(safe-area-inset-bottom))}button,a,select{font:inherit;font-size:14px;background:#272d32;color:#edf2f5;border:none;border-radius:24px;padding:11px 14px;cursor:pointer;text-decoration:none}button:hover,a:hover{background:#354148}button:disabled{opacity:.5}#say{background:#a1f4ce;color:#13201b;font-weight:700;margin-left:auto}#end{background:#703444}article{overflow-wrap:anywhere;white-space:pre-wrap;margin:14px 0;max-width:95%}article.user{background:#293039;border-radius:22px 22px 4px 22px;padding:10px 17px;width:fit-content;margin-left:auto}small,#audio{font-size:13px;color:#adbcc6}article b{display:block;color:#9ae7cb;font-size:13px;margin-bottom:4px}#intro{text-align:center;margin:7vh auto 0;max-width:540px}h1{font-size:clamp(24px,5vw,38px);letter-spacing:-1.3px;line-height:1.12}i{display:block;background:radial-gradient(circle at 33% 22%,white,#92fcd5 17%,#436ace 59%,#203044 80%);border-radius:50%;width:72px;height:72px;margin:auto;box-shadow:0 0 40px #4584f23b}#panel{padding:12px;border:1px solid #3c454c;border-radius:25px;background:#1e2328}textarea{width:100%;resize:none;border:0;background:none;color:inherit;font:inherit;padding:7px}#audio{margin:6px 8px;display:block}select{max-width:100%}#choices{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}#model{max-width:60%}#device{margin:6px auto}#device[hidden]{display:none}summary{cursor:pointer}details{font-size:13px;color:#b6c5cd;margin-top:6px}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #9efcd3}@media(max-width:490px){button,a,select{font-size:13px;padding:10px}header{padding:9px 0}#intro{margin-top:3vh}}
+</style>
+<header><b>ChatGPT32</b><a href="/estudio32.html">Estudio</a><button id="fresh">Nuevo chat</button></header>
+<main id="log" role="log" aria-live="polite"><div id="intro"><i></i><h1>¿En qué trabajamos hoy?</h1><p id="state">Buscando un modelo instalado…</p><div id="choices"><button>15% de 240</button><button>De 0,73 a 0,74</button><button>¿Cómo activo Gemma?</button></div></div></main>
+<footer><div id="audio" role="status">Puedes escribir o pulsar Llamar.</div><div id="panel"><textarea rows="2" id="msg" maxlength="1800" placeholder="Escribe un mensaje…" aria-label="Mensaje"></textarea>
+<nav><button id="call">Llamar</button><button id="end" hidden>Colgar</button><button id="cancel" hidden>Detener</button><button id="say">Enviar ↑</button></nav></div>
+<details id="config"><summary id="label">Ada32 · opciones de modelo y voz</summary>
+<label><input type="checkbox" id="hands"> Manos libres después de responder</label>
+<p>La conversación se conserva en esta pestaña. Conectar Ollama permite consultar sus modelos locales y enviarles tus próximos mensajes con hasta tres turnos de contexto. No descarga modelos.</p>
+<nav><button id="connect">Conectar Ollama</button><button id="local">Usar navegador</button></nav>
+<select id="device" aria-label="Modelo de Ollama" hidden></select><p id="info"></p></details></footer>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),speech=window.speechSynthesis,Rec=window.SpeechRecognition||window.webkitSpeechRecognition
+const options={expectedInputs:[{type:'text',languages:['es']}],expectedOutputs:[{type:'text',languages:['es']}]}
+let model='',history32=[],epoch=0,calling=false,mic=null,job=null,version=0
+const base='http://127.0.0.1:11434/api/'
+function mode(name){
+ model=name;history32=[];$('device').hidden=!name||name==='browser'
+ const title=!name?'Ada32 · cálculo y guía local':name==='browser'?'IA del navegador':name
+ $('label').textContent=title+' · opciones de voz e IA'
+ $('state').textContent=name?'Conversación local con '+title+'.':'Ada32 resuelve cálculos y preguntas sobre Top32. Para conversar libremente, conecta un modelo en las opciones de abajo.'
+}
+async function detect(){
+ const v=++version;let available=false
+ try{available=await window.LanguageModel?.availability(options)==='available'}catch{}
+ if(v===version)mode(available?'browser':'')
+}
+detect()
+$('local').onclick=()=>{if(!job){$('info').textContent='';detect()}}
+$('connect').onclick=async()=>{
+ if(job)return
+ const v=++version;$('info').textContent='Consultando Ollama en este dispositivo…'
+ try{
+ const r=await fetch(base+'tags',{signal:AbortSignal.timeout(4000),redirect:'error',credentials:'omit'})
+ if(!r.ok)throw Error()
+ const list=(await r.json()).models.map(x=>x.name).filter(x=>typeof x==='string'&&!/cloud|remote|embed|rerank/i.test(x)).sort((a,b)=>Number(/gemma/i.test(b))-Number(/gemma/i.test(a)))
+ if(!list.length)throw Error()
+ if(v!==version||job)return
+ $('device').replaceChildren(...list.map(s=>new Option(s,s)));mode(list[0]);$('info').textContent='Modelo seleccionado. Puedes cambiarlo antes de escribir.'
+ }catch{if(v===version)$('info').textContent='Ollama no respondió o el navegador bloqueó el acceso local. Revisa el servicio y los permisos del sitio.'}
+}
+$('device').onchange=()=>mode($('device').value)
+function ada(s){
+ const q=s.toLowerCase().replace(/,/g,'.').trim()
+ if(/kardash|top32|0\.73/.test(q))return 'En Top32, pasar de 0,73 a 0,74 requiere aumentar la potencia simulada un '+((10**.1-1)*100).toFixed(2).replace('.',',')+' %. El plan probado con 4,7 % de inversión consolidó el objetivo en 14 años.'
+ if(/gemma|ollama|activar/.test(q))return 'Abre las opciones bajo el cuadro de mensaje y pulsa Conectar Ollama. Elige Gemma si ya está instalado en ese equipo. En el teléfono solo se consulta el propio teléfono.'
+ const m=q.match(/^\s*(-?\d{1,15}(?:\.\d+)?)\s*(%\s*de|[+*/×÷-])\s*(-?\d{1,15}(?:\.\d+)?)\s*\??$/)
+ if(m){const a=+m[1],b=+m[3],op=m[2][0],v=op==='%'?a*b/100:op==='+'?a+b:op==='-'?a-b:op==='*'||op==='×'?a*b:a/b
+ return Number.isFinite(v)?s+' = '+v.toLocaleString('es-CL',{maximumSignificantDigits:14}):'No hay un resultado finito para esa operación.'}
+ return 'Estoy en modo de cálculo local. Puedo resolver «15% de 240», operaciones básicas o explicar Top32. Para preguntas abiertas, conecta un modelo local en las opciones.'
+}
+function add(who,text){
+ const el=document.createElement('article')
+ if(who==='Tú')el.className='user'
+ else{const b=document.createElement('b');b.textContent=who;el.append(b)}
+ el.append(document.createTextNode(text));$('log').append(el);$('log').scrollTop=$('log').scrollHeight;return el
+}
+function end(){
+ epoch++;calling=false;const m=mic;mic=null;try{m?.abort()}catch{}speech?.cancel();$('call').textContent='Llamar';$('end').hidden=true;$('audio').textContent='Llamada terminada.'
+}
+$('end').onclick=end
+function lock(on){
+ for(const key of ['say','connect','local','device','call'])$(key).disabled=on
+ $('cancel').hidden=!on
+}
+$('cancel').onclick=()=>{job?.abort();end()}
+$('fresh').onclick=()=>{if(job)job.abort();end();history32=[];$('log').replaceChildren($('intro'));$('intro').hidden=false}
+async function respond(){
+ const msg=$('msg').value.trim();if(!msg||job)return
+ const t=++epoch;speech?.cancel();if(mic){const old=mic;mic=null;old.abort()}
+ $('msg').value='';$('intro').hidden=true;add('Tú',msg)
+ const ctl=job=new AbortController(),signal=ctl.signal,timer=setTimeout(()=>ctl.abort(),60000)
+ const target=model,context=history32.slice(-6)
+ lock(true);$('audio').textContent='Preparando respuesta…'
+ let a='',session
+ try{
+ if(!target)a=ada(msg)
+ else if(target==='browser'){
+ session=await window.LanguageModel.create({...options,initialPrompts:context,signal})
+ a=await session.prompt(msg,{signal})
+ }else{
+ const r=await fetch(base+'chat',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',signal,body:JSON.stringify({model:target,stream:false,think:false,options:{num_predict:240,num_ctx:4096},messages:[...context,{role:'user',content:msg}]})})
+ if(!r.ok)throw Error()
+ a=(await r.json()).message.content
+ }
+ if(signal.aborted||typeof a!=='string'||!a.trim())throw Error()
+ add(target==='browser'?'IA del navegador':target||'Ada32',a)
+ if(target)history32=[...context,{role:'user',content:msg},{role:'assistant',content:a.slice(0,1600)}].slice(-6)
+ $('audio').textContent='Respuesta lista.'
+ }catch{$('audio').textContent=signal.aborted?'Turno detenido.':'No hubo respuesta del modelo. Revisa las opciones.';return}
+ finally{clearTimeout(timer);job=null;lock(false);session?.destroy?.()}
+ if(!calling||t!==epoch||document.hidden)return
+ const voice=speech?.getVoices().find(v=>v.localService&&/^es/i.test(v.lang))
+ if(!voice){$('audio').textContent='Respuesta escrita. Falta una voz local en español.';return}
+ const u=new SpeechSynthesisUtterance(a);u.voice=voice;u.lang=voice.lang
+ $('audio').textContent='Hablando…';u.onend=()=>{if(t!==epoch)return;$('audio').textContent='Tu turno. Pulsa Hablar.';if($('hands').checked)setTimeout(()=>{if(t===epoch&&calling&&!document.hidden&&$('hands').checked)$('call').click()},500)}
+ u.onerror=()=>{if(t===epoch)$('audio').textContent='Voz no disponible. Lee la respuesta.'};speech.speak(u)
+}
+for(const b of $('choices').children)b.onclick=()=>{if(!job&&!$('msg').value.trim()){$('msg').value=b.textContent;respond()}}
+$('say').onclick=respond
+$('msg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();respond()}}
+$('call').onclick=async()=>{
+ 
+ if(mic)return
+ calling=true;const seq=++epoch;speech?.cancel();speech?.getVoices();$('end').hidden=false;$('call').textContent='Hablar'
+ const fallback=()=>{$('audio').textContent='Sin dictado local. Usa el teclado y pulsa Enviar.';$('msg').focus()}
+ if($('msg').value.trim()){$('audio').textContent='Tu borrador sigue aquí. Pulsa Enviar.';return}
+ if(!Rec||!('processLocally' in Rec.prototype))return fallback()
+ try{
+ let lang='es-CL'
+ if(Rec.available)for(const l of ['es-CL','es-ES','es-MX','es']){
+ const ok=await Rec.available({langs:[l],processLocally:true});if(seq!==epoch)return
+ if(ok==='available'){lang=l;break}}
+ if(seq!==epoch)return
+ const r=new Rec();r.processLocally=true;if(!r.processLocally)return fallback()
+ r.lang=lang;mic=r;r.onresult=e=>{if(mic!==r||seq!==epoch||$('msg').value.trim())return;mic=null;$('msg').value=e.results[0][0].transcript;respond()}
+ r.onerror=()=>{if(mic===r){mic=null;fallback()}}
+ r.onend=()=>{if(mic===r){mic=null;$('audio').textContent='Pulsa Hablar para repetir.'}}
+ r.start();$('audio').textContent='Escuchando en este dispositivo…'
+ }catch{if(seq===epoch){mic=null;fallback()}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){;if(calling)end()}})
+</script></html>
