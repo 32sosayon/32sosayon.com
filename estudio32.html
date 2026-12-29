@@ -1,0 +1,221 @@
+<!doctype html><html lang="es-CL"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Estudio 32 · Ruta Solar</title>
+<style>
+*{box-sizing:border-box}body{background:#090a11;color:#f6f6fe;margin:0;font:16px/1.5 system-ui,sans-serif}main{width:min(1210px,94%);margin:auto}nav,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{padding:22px 0}nav strong{font-size:18px;letter-spacing:-.5px}nav strong b,.mint{color:#8af8d0}nav a,small,.mono{font:12px/1.6 ui-monospace,monospace;letter-spacing:.07em;color:#bbbdd0}a{color:#d3d7f4;text-decoration:none}a:hover{text-decoration:underline}button,select,textarea,a.btn{font:inherit;background:#20232f;color:inherit;border:1px solid #393f51;border-radius:13px;padding:11px 16px;min-height:45px}button,a.btn{cursor:pointer;font-weight:650}button:hover,a.btn:hover{border-color:#9eeccc}button:disabled{opacity:.55}button.action{background:#91f8d0;color:#081615;border-color:transparent}h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7vw,92px);line-height:1;letter-spacing:-.07em;font-style:italic}h2{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em;line-height:1.15;margin:8px 0 16px}p{color:#c2c6d9}#stage{height:clamp(430px,46vw,590px);position:relative;isolation:isolate;border:1px solid #343544;border-radius:25px;overflow:hidden;background:linear-gradient(#100e37,#c15386 46%,#faa16b 51%,#271338 52%,#100b1c)}canvas{width:100%;height:100%;position:absolute;inset:0;z-index:-1;touch-action:none}#hud{position:absolute;inset:0;padding:clamp(16px,3vw,42px);pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#08091888,transparent 38%,transparent 62%,#040411e8)}#hud button{pointer-events:auto}#hud p{font-size:14px;max-width:430px;color:white;margin-top:8px;text-shadow:0 2px 5px black}#hud small{color:#e3e4fc}.score{font-weight:800;font-size:28px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}article{padding:clamp(18px,2.5vw,34px);background:#13151f;border:1px solid #292e41;border-radius:22px;min-width:0}article p{margin:10px 0}article .row{justify-content:flex-start}.stat{padding:16px 0;border-top:1px solid #34384a}.stat b{color:#91f8d0}label{display:block;margin:13px 0}textarea,select{display:block;width:100%;margin-top:6px}textarea{resize:vertical}#brief,#answer{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}#answer:not(:empty),#brief:not(:empty){padding:16px;background:#0b0e17;border-radius:12px;margin:15px 0}footer{padding:12px 0 38px}.bar{height:7px;background:#323449;border-radius:6px;overflow:hidden;margin:7px 0 13px}.bar i{display:block;height:100%;background:#a28bff}.bar.alt i{background:#8cf9cd}#stage.playing h1{font-size:23px}#stage.playing #guide{display:none}#bench{margin:10px 0;display:block}#steer{gap:7px}#steer button{touch-action:manipulation;background:#101323ce}button:focus-visible,a:focus-visible{outline:3px solid #ffb170}
+@media(max-width:780px){.grid{grid-template-columns:1fr}nav .row{gap:10px}nav{padding:14px 0}#stage{height:480px}#hud .row{gap:7px}button,a.btn{font-size:14px;padding:10px 13px}.score{font-size:21px}#hud p{font-size:13px}#hud .mono{font-size:11px}}
+</style>
+<main><nav><strong>32SOSAYON <b>✳</b> ESTUDIO</strong><div class="row"><a href="#encargos">COTIZAR</a><a href="#voz">VOZ</a><a href="/top32.html">TOP32 ↗</a><a href="/">INICIO</a></div></nav>
+<section id="stage" aria-label="Ruta Solar, juego de vuelo"><canvas id="gl"></canvas><canvas id="game" aria-label="Desliza para cambiar de carril"></canvas><div id="hud">
+<div><div class="row"><small>01 / ARCADE　·　MOTOR32</small><span class="score" id="score">00 / 12</span></div><h1>Ruta Solar</h1><p id="guide">Cruza 12 aros de energía. Desliza sobre la pista o usa las flechas para cambiar de carril.</p></div>
+<div><div id="readout" class="mono"></div><div class="row"><button class="action" id="start">Jugar ahora</button><div class="row" id="steer"><button id="left" aria-label="Izquierda">←</button><button id="right" aria-label="Derecha">→</button></div><a href="/jugar/32sosayon/">Ciudad 32 ↗</a></div><p id="hint" role="status">Una experiencia original de 32sosayon.</p></div>
+</div></section>
+<div class="grid"><article id="encargos"><small class="mint">02 / ENCARGOS</small><h2>Diseña tu web</h2><p>Arma una propuesta para tu marca. Elige el servicio y comparte el resumen para pedir una cotización.</p>
+<label>Proyecto<select id="service"><option>Página para vender servicios</option><option>Catálogo de productos</option><option>Portada de artista y estrenos</option><option>Minijuego de marca</option></select></label>
+<label>Continuidad<select id="support"><option>Entrega única</option><option>Mantenimiento mensual</option><option>Campañas por lanzamiento</option></select></label>
+<label>Marca y objetivo<textarea id="goal" maxlength="480" rows="2" placeholder="Ej. Muebles a medida en Santiago. Quiero recibir pedidos."></textarea></label>
+<button class="action" id="make">Preparar propuesta</button>
+<div id="brief" aria-live="polite"></div><div id="sharing" hidden><div class="row"><button id="copy">Copiar</button><button id="share">Compartir</button></div></div><p id="note">Sin cobros ni envío automático. El precio se acuerda al cotizar.</p></article>
+<article id="voz"><small class="mint">03 / RATTLE32　·　ASISTENTE WEB</small><h2>Conversemos</h2><p id="engine">Guía por reglas locales. Pregunta por la web, el juego, Top32 o el rendimiento.</p>
+<div id="answer" role="log" aria-live="polite">¿Qué quieres crear hoy?</div>
+<label>Tu mensaje<textarea rows="2" maxlength="600" id="msg" placeholder="¿Cómo hago una página para mi negocio?"></textarea></label>
+<div class="row"><button id="say" class="action">Enviar</button><button id="call">Llamar</button><button id="end" hidden>Colgar</button></div>
+<p id="audio" role="status">Voz por turnos en navegadores con español local. También puedes escribir.</p>
+<a href="/chatgpt32.html">Abrir el laboratorio ChatGPT32 ↗</a></article>
+<article><small class="mint">04 / ADA32　·　DATOS DE LA SIMULACIÓN</small><h2>De 0,73 a 0,74</h2><p>En Top32 la meta exige subir de 19,953 a 25,119 TW y sostener el nivel durante tres años simulados.</p>
+<div class="line"><span>Inversión inicial · 1,5 %</span><b>21 años</b></div><div class="bar"><i style="width:100%"></i></div>
+<div class="line"><span>Inversión elegida · 4,7 %</span><b class="mint">14 años</b></div><div class="bar alt"><i style="width:66.667%"></i></div>
+<p>7 años menos con crecimiento del 1 %, conversión del 40 % y consumo auxiliar del 12 %.</p>
+<a href="/top32.html">Cambiar el escenario en Top32 ↗</a></article>
+<article><small class="mint">05 / DOT32　·　RENDIMIENTO</small><h2>Medir esta partida</h2><p id="bench">Juega para medir el ritmo de los cuadros en tu navegador.</p>
+<div class="line stat"><span>Planes evaluados</span><b>3.187.296</b></div><div class="line stat"><span>Meta alcanzada</span><b>2.946.045</b></div><div class="line stat"><span>CPU de prueba</span><b>9 procesos · 100 lotes</b></div>
+<p>El total de éxitos coincidió en dos pruebas separadas, una con CPU y otra con dos Tesla T4. Estos datos son históricos. El juego corre en tu dispositivo.</p></article></div>
+<footer class="row"><small>32SOSAYON　/　ESTUDIO 32</small><a href="/orbita32/">Explorar Órbita 32 ↗</a></footer></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),cv=$('game'),bg=$('gl'),c=cv.getContext('2d')
+let gl=bg.getContext('webgl2',{antialias:false,alpha:false}),program,locT,locR
+const fs=`#version 300 es
+precision highp float;
+uniform float tm;
+uniform vec2 res;
+out vec4 color;
+float h(float n){return fract(sin(n*114.87)*4871.21);}
+void main(){
+ vec2 uv=gl_FragCoord.xy/res;
+ vec2 p=(uv-.5)*vec2(res.x/res.y,1.);
+ float y=p.y;
+ float refl=step(y,0.);
+ p.y=abs(y);
+ vec2 q=p-vec2(0.,.087);
+ float d=length(q);
+ vec3 sky=mix(vec3(1.,.31,.24),vec3(.075,.035,.21),smoothstep(.0,.41,p.y));
+ sky+=vec3(.86,.18,.08)*exp(-d*8.);
+ float sun=(1.-smoothstep(.115,.117,d))*smoothstep(.03,.05,mod(q.y*83.,1.)+.6*q.y);
+ sky=mix(sky,mix(vec3(1.,.37,.19),vec3(1.,.93,.53),smoothstep(-.09,.11,q.y)),sun);
+ for(int i=0;i<3;i++){
+  float k=float(i),s=36.-k*10.;
+  float u=p.x*s+6.*k;
+  float a=floor(u);
+  float roof=(.045+.27*h(a+63.*k))*smoothstep(.05,.63,abs(p.x))+.014;
+  float side=fract(u);
+  if(p.y<roof&&side<.94){
+   vec3 tower=mix(vec3(.215,.075,.28),vec3(.028,.021,.092),k*.48);
+   float lights=step(.65,h(a*5.+floor(p.y*95.)+floor(side*6.)*43.))*step(.52,fract(side*6.))*step(.52,fract(p.y*95.));
+   tower+=lights*mix(vec3(.03,.42,.53),vec3(.95,.35,.11),h(a));
+   sky=tower+vec3(.62,.14,.49)*step(.905,side);
+  }
+ }
+ if(y<0.){
+  float z=1./(.022-y);
+  float u=p.x*z;
+  float road=1.-smoothstep(1.25,1.28,abs(u));
+  float strip=abs(fract(u*1.2+.5)-.5);
+  float bars=abs(fract(z*.94-tm*2.7)-.5);
+  float lines=1.-smoothstep(.003,.018+fwidth(u),strip);
+  float grid=(1.-smoothstep(.0,.022+fwidth(z),bars))*smoothstep(.05,.32,-y);
+  float shine=.35+.15*sin(y*530.+sin(y*320.+tm)*3.+u*5.);
+  sky=sky*shine*mix(.67,.23,road)+vec3(.018,.014,.068);
+  sky+=road*(lines*.35+grid*.12)*vec3(.23,.62,1.);
+  sky+=vec3(1.,.04,.45)*.014/(.012+abs(abs(u)-1.24));
+ }
+ color=vec4(sky,1.);
+}`
+function init(){
+ if(!gl)return
+ try{
+ program=gl.createProgram()
+ for(const [type,code] of [[gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}'],[gl.FRAGMENT_SHADER,fs]]){
+ const sh=gl.createShader(type);gl.shaderSource(sh,code);gl.compileShader(sh)
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+ gl.attachShader(program,sh);gl.deleteShader(sh)
+ }
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error()
+ gl.useProgram(program);locT=gl.getUniformLocation(program,'tm');locR=gl.getUniformLocation(program,'res')
+ }catch{gl=null;bg.hidden=true}
+}
+init()
+let W,H,D,scale=1,clock=0,prev=0,lane=0,x=0,idx=0,hits=0,running=false,started=false,dtlist=[],next=0,drag=0
+const course=[0,-1,0,1,1,0,-1,-1,0,1,0,-1,0,1,0,-1,0,1]
+function resize(){
+ W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,2,Math.sqrt(2600000/Math.max(1,W*H)))
+ cv.width=W*D;cv.height=H*D;c.setTransform(D,0,0,D,0,0)
+ bg.width=Math.max(1,W*D*scale);bg.height=Math.max(1,H*D*scale)
+ if(gl)gl.viewport(0,0,bg.width,bg.height);draw()
+}
+function draw(){
+ if(gl){gl.uniform2f(locR,bg.width,bg.height);gl.uniform1f(locT,clock);gl.drawArrays(gl.TRIANGLES,0,3)}
+ c.clearRect(0,0,W,H)
+ const span=Math.min(W*.3,H*.246),y=H*.785
+ if(!gl){
+ c.fillStyle='#ffe7a0';c.beginPath();c.arc(W/2,H*.41,H*.1,0,7);c.fill()
+ for(let i=-2;i<=2;i++){c.strokeStyle='#82c6ef';c.beginPath();c.moveTo(W/2,H/2);c.lineTo(W/2+i*span*1.6,H);c.stroke()}
+ }
+ for(let i=0;i<120;i++){
+ const a=(i*.61803399)%1,b=(i*.387+clock*.026)%1
+ c.fillStyle='rgba(223,238,255,'+(.2+b*.6)+')';c.fillRect(W*a,H*b*.4,1.4,1.4)
+ }
+ for(let j=Math.min(course.length-1,idx+4);j>=idx;j--){
+ const f=1/(1+Math.max(0,j+1-clock)*2.6),r=Math.min(48,W*.1)*f
+ c.save();c.translate(W/2+course[j]*span*f,H*.5+(y-H*.5)*f)
+ c.lineWidth=1+4*f;c.strokeStyle=j===idx?'#8effdf':'#feafe7';c.shadowColor=c.strokeStyle;c.shadowBlur=14*f
+ c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();c.restore()
+ }
+ c.save();c.translate(W/2+span*x,y);c.rotate((lane-x)*.18)
+ c.shadowColor='#4cffef';c.shadowBlur=12;c.fillStyle='#7affec';c.beginPath();c.moveTo(-6,5);c.lineTo(0,27+Math.sin(clock*53)*4);c.lineTo(6,5);c.fill()
+ for(let side of [-1,1]){c.fillStyle=side<0?'#fff':'#a995fe';c.beginPath();c.moveTo(0,-20);c.lineTo(side*31,13);c.lineTo(0,6);c.fill()}
+ c.restore()
+}
+function stop(){running=false;cancelAnimationFrame(next);$('stage').classList.remove('playing');$('start').textContent='Continuar'}
+function metrics(){
+ const a=dtlist.slice().sort((a,b)=>a-b),p=a[Math.floor(a.length*.95)]||0
+ const fps=a.length?Math.round(1000*a.length/a.reduce((s,v)=>s+v,0)):0
+ $('readout').textContent=(gl?'WebGL 2':'Canvas 2D')+' · '+(fps?fps+' FPS':'Listo')+' · '+(gl?bg.width:cv.width)+' × '+(gl?bg.height:cv.height)
+ $('bench').textContent=a.length?fps+' FPS de media. El 95 % de los intervalos fue de '+p.toFixed(1)+' ms o menos. Muestra de '+a.length+' cuadros. Fondo al '+Math.round(scale*100)+' %.':'Esperando la primera partida.'
+}
+function frame(t){
+ if(!running)return
+ const ms=prev?t-prev:0;prev=t
+ if(ms>0){dtlist.push(ms);if(dtlist.length>180)dtlist.shift()}
+ const dt=Math.min(.08,ms/1000);clock+=dt*(.54+.012*idx);x+=(lane-x)*(1-Math.exp(-dt*15))
+ if(clock>=idx+1){
+ const hit=Math.abs(x-course[idx])<.43
+ if(hit)hits++;idx++;$('score').textContent=String(hits).padStart(2,'0')+' / 12'
+ $('hint').textContent=(hit?'Energía capturada':'Aro perdido')+' · '+(course.length-idx)+' aros restantes'
+ if(hits>=12||idx===course.length){stop();started=false;$('start').textContent='Otra partida';$('hint').textContent=hits>=12?'¡Ruta completada!':'Fin de ruta. Prueba de nuevo.';draw();metrics();return}
+ }
+ if(t>=nextMetric){metrics();nextMetric=t+1100
+ if(gl&&dtlist.length>=60){const avg=dtlist.slice(-60).reduce((s,v)=>s+v,0)/60
+ const old=scale;scale=avg>27?Math.max(.55,scale-.15):avg<18?Math.min(1,scale+.075):scale;if(scale!==old)resize()}}
+ draw();next=requestAnimationFrame(frame)
+}
+let nextMetric=0
+$('start').onclick=()=>{
+ if(running){stop();return}
+ if(!started){idx=hits=clock=x=lane=0;dtlist=[];started=true;$('score').textContent='00 / 12'}
+ running=true;prev=0;$('start').textContent='Pausar';$('stage').classList.add('playing');$('hint').textContent='Mueve la nave hacia el aro verde.';next=requestAnimationFrame(frame)
+}
+function move(n){lane=Math.min(1,Math.max(-1,lane+n));if(!running){x=lane;draw()}}
+$('left').onclick=()=>move(-1);$('right').onclick=()=>move(1)
+window.addEventListener('keydown',e=>{if(running&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)move(e.key==='ArrowLeft'?-1:1)}})
+cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)}
+cv.onpointerup=e=>{const dx=e.clientX-drag;move(Math.abs(dx)>15?Math.sign(dx):e.offsetX<W/2?-1:1)}
+bg.onwebglcontextlost=e=>{e.preventDefault();gl=null;bg.hidden=true;draw()}
+window.addEventListener('resize',resize);resize();metrics()
+const packages=['Portada, servicios y solicitud de contacto','Fichas, categorías y solicitud de pedido','Biografía, música y calendario','Juego original, controles y marcador']
+function proposal(){
+ const i=$('service').selectedIndex
+ $('brief').textContent=['Solicitud de cotización · Estudio 32',$('service').value,packages[i],$('support').value,$('goal').value.trim()||'Objetivo por definir','Solicito precio, plazo y condiciones.'].join('\n')
+ $('sharing').hidden=false
+}
+$('make').onclick=proposal
+for(const key of ['service','support','goal'])$(key).oninput=()=>{$('brief').textContent='';$('sharing').hidden=true}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('brief').textContent);$('note').textContent='Copiado. Pégalo en tu canal de contacto.'}catch{getSelection().selectAllChildren($('brief'));$('note').textContent='Selecciona Copiar.'}}
+$('share').onclick=async()=>{if(!navigator.share)return $('copy').click();try{await navigator.share({text:$('brief').textContent,url:location.href.split('#')[0]})}catch{}}
+const speech=window.speechSynthesis,Rec=window.SpeechRecognition||window.webkitSpeechRecognition
+let mic=null,epoch=0,calling=false
+function end(){
+ epoch++;calling=false;const m=mic;mic=null;try{m?.abort()}catch{}speech?.cancel();$('call').textContent='Llamar';$('end').hidden=true;$('audio').textContent='Llamada terminada.'
+}
+$('end').onclick=end
+function respond(){
+ const msg=$('msg').value.trim();if(!msg)return
+ if(mic){const m=mic;mic=null;m.abort()}
+ const s=msg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ let a='Soy la guía local de Estudio 32. Puedo preparar una propuesta, explicar el juego o mostrarte las mediciones.'
+ if(/cotiza|precio|negocio|tienda|pagina|web|catalogo|venta|marca|artista/.test(s)){
+ $('service').selectedIndex=/tienda|catalogo|producto/.test(s)?1:/artista|musica/.test(s)?2:/juego/.test(s)?3:0
+ if(!$('goal').value.trim())$('goal').value=msg.slice(0,480)
+ proposal();a='Preparé una propuesta en Encargos. Puedes ajustar el servicio y compartirla. El precio queda por acordar.'
+ }else if(/fps|rendimiento|pixel|gpu|cuadro/.test(s))a=$('bench').textContent
+ else if(/top32|energ|kardash|0[.,]7/.test(s))a='Con 4,7 % de inversión, el escenario de Top32 alcanzó el objetivo en 14 años simulados. Puedes probar otros ajustes en Top32.'
+ else if(/jugar|juego|aro|ruta/.test(s))a='Pulsa Jugar ahora y cruza 12 aros verdes. Cambia de carril con las flechas o deslizando sobre la pista.'
+ $('answer').textContent='Tú · '+msg+'\n\nRattle32 · '+a;$('msg').value=''
+ if(!calling)return
+ const voice=speech?.getVoices().find(v=>v.localService&&/^es/i.test(v.lang))
+ if(!voice){$('audio').textContent='Respuesta escrita. Falta una voz local en español.';return}
+ speech.cancel();const u=new SpeechSynthesisUtterance(a);u.voice=voice;u.lang=voice.lang;const seq=++epoch
+ $('audio').textContent='Hablando…';u.onend=()=>{if(seq===epoch)$('audio').textContent='Tu turno. Pulsa Hablar.'};u.onerror=()=>{if(seq===epoch)$('audio').textContent='Voz no disponible. Lee la respuesta.'};speech.speak(u)
+}
+$('say').onclick=respond
+$('msg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();respond()}}
+$('call').onclick=async()=>{
+ if(running)stop()
+ if(mic)return
+ calling=true;const seq=++epoch;speech?.cancel();speech?.getVoices();$('end').hidden=false;$('call').textContent='Hablar'
+ const fallback=()=>{$('audio').textContent='Sin dictado local. Usa el teclado y pulsa Enviar.';$('msg').focus()}
+ if($('msg').value.trim()){$('audio').textContent='Tu borrador sigue aquí. Pulsa Enviar.';return}
+ if(!Rec||!('processLocally' in Rec.prototype))return fallback()
+ try{
+ let lang='es-CL'
+ if(Rec.available)for(const l of ['es-CL','es-ES','es-MX','es']){
+ const ok=await Rec.available({langs:[l],processLocally:true});if(seq!==epoch)return
+ if(ok==='available'){lang=l;break}}
+ if(seq!==epoch)return
+ const r=new Rec();r.processLocally=true;if(!r.processLocally)return fallback()
+ r.lang=lang;mic=r;r.onresult=e=>{if(mic!==r||seq!==epoch||$('msg').value.trim())return;mic=null;$('msg').value=e.results[0][0].transcript;respond()}
+ r.onerror=()=>{if(mic===r){mic=null;fallback()}}
+ r.onend=()=>{if(mic===r){mic=null;$('audio').textContent='Pulsa Hablar para repetir.'}}
+ r.start();$('audio').textContent='Escuchando en este dispositivo…'
+ }catch{if(seq===epoch){mic=null;fallback()}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(running)stop();if(calling)end()}})
+</script></html>
