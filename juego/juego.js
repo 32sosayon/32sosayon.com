@@ -1,3 +1,4 @@
+import {montarLuces32} from './ruta-luces32.mjs'
 import {crearReflejo32} from './reflejo32.mjs'
 import {misiones32,medir32,prepararPanel32,variante32} from './expedicion32.mjs'
 import {crearFluidez32,mostrarFluidez32} from './fluidez32.mjs'
@@ -297,17 +298,38 @@ function pisada(v) { if (!AJ.sonido || SUP && mundos.sinAire()) return; if (!acP
 const op = { type: T.HalfFloatType, depthBuffer: true, stencilBuffer: true, samples: CFG.real ? 4 : 2 }, rt = new T.WebGLRenderTarget(4, 4, CFG.real ? { ...op, depthTexture: new T.DepthTexture(4, 4, T.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, T.DepthStencilFormat) } : op), rAO = new T.WebGLRenderTarget(4, 4, { depthBuffer: false }), br = [0, 1, 2, 3, 4].map(() => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }))
 const pant = new T.Mesh(new T.PlaneGeometry(2, 2)), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), ps = new T.Scene(); pant.frustumCulled = false; ps.add(pant)
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', sm = (f, u) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 v;' + f, uniforms: u, depthTest: false, depthWrite: false })
-const mB = sm('uniform sampler2D t;uniform vec2 p;uniform float u;void main(){vec3 c=texture2D(t,v).rgb*.25;for(int i=0;i<4;i++){vec2 d=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);c+=texture2D(t,v+d*p).rgb*.125+texture2D(t,v+d*p*2.2).rgb*.0625;}float l=max(c.r,max(c.g,c.b));if(u>0.)c*=smoothstep(u,u*3.,l);gl_FragColor=vec4(min(c,vec3(24.)),1.);}', { t: { value: null }, p: { value: new T.Vector2() }, u: { value: 0 } })
+// En calidad adaptativa baja, un anillo bilineal en lugar de dos.
+// El radio conserva el segundo momento del filtro completo y la suma de pesos es 1.
+const mB = sm(`uniform sampler2D t;uniform vec2 p;uniform float u;uniform bool ligero32;
+void main(){
+  vec3 c=texture2D(t,v).rgb*.25;
+  for(int i=0;i<4;i++){
+    vec2 d=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);
+    if(ligero32){
+      c+=texture2D(t,v+d*p*1.5099669).rgb*.1875;
+    }else{
+      c+=texture2D(t,v+d*p).rgb*.125+texture2D(t,v+d*p*2.2).rgb*.0625;
+    }
+  }
+  float l=max(c.r,max(c.g,c.b));
+  if(u>0.)c*=smoothstep(u,u*3.,l);
+  gl_FragColor=vec4(min(c,vec3(24.)),1.);
+}`, { t: { value: null }, p: { value: new T.Vector2() }, u: { value: 0 }, ligero32:{value:false} })
 const mF = sm(`uniform sampler2D t,b0,b1,b2,b3,b4;uniform float ti,ex,as,nu,fl,ll,vj;uniform vec3 tin;uniform float tl,gra,aoK,ne,dls32;uniform sampler2D tAO;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec2 len(vec2 p,float ti,float am){vec2 o=vec2(0.);float t=tl;
 for(int i=0;i<2;i++){float s=15.+17.*float(i);vec2 g=p*s,id=floor(g)+float(i)*31.;if(h(id)<am*.20){float a=fract(t*.05+h(id+5.)),R=(.10+.26*h(id+4.)*h(id+8.))*smoothstep(0.,.08,a)*(1.-smoothstep(.75,1.,a));vec2 d=fract(g)-.5-(vec2(h(id+1.),h(id+2.))-.5)*.45;d.y*=.88+.2*h(id+6.);float l=length(d);o-=d/s*(1.-smoothstep(R*.2,max(R,.00001),l))*1.25;}}
 for(int i=0;i<2;i++){float s=5.5+4.*float(i),cx=floor(p.x*s),r=h(vec2(cx,float(i)*7.+2.));float ve=.10+.16*r,y=p.y*1.15+r*5.+t*ve;vec2 id=vec2(cx,floor(y)+float(i)*50.);float n=h(id+3.);if(n<am*.34){float f=fract(y),k=fract(t*(.22+.1*n)+n*7.),pa=.16+.5*(1.-smoothstep(.55,1.,k)*.9);float wx=(n-.5)*.5+sin(p.y*23.+n*30.)*.07;vec2 d=vec2(fract(p.x*s)-.5-wx,(f-pa)*s/1.15);float R=.13+.07*n,l=length(d*vec2(1.,.82));o-=d/s*(1.-smoothstep(R*.2,max(R,.00001),l))*1.2;float es=(1.-smoothstep(.02,.07,abs(d.x)))*step(0.,d.y)*(1.-smoothstep(.0,1.6,d.y));vec2 gt=vec2(d.x,fract(d.y*6.)-.5);o-=gt*vec2(1./s,.02)*(1.-smoothstep(.02,.10,length(gt*vec2(1.,.22))))*es*.6;}}
 return o;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec2 c=v-.5;c.x*=as;float r2=dot(c,c);vec2 q=c;if(vj>0.){float R=length(q),A=R>0.?atan(q.y,q.x):0.,s6=1.0472;float ka=abs(mod(A+ti*.15*6.2832/10.,s6*2.)-s6);vec2 kq=R*vec2(cos(ka),sin(ka));q=mix(q,kq,smoothstep(.55,1.,vj)*.65);q+=vj*.028*vec2(sin(q.y*11.+ti*1.2566*2.),cos(q.x*10.+ti*1.2566*3.));q*=1.+vj*.06*sin(R*18.-ti*1.2566*4.);}q.x/=as;float ca=min(.00035,(.0004+r2*.0006)*gra)+vj*.012;if(ll>0.&&fl>.5)q+=len(v*vec2(as,1.),ti,ll);vec3 col=vec3(texture2D(t,q*(1.+ca)+.5).r,texture2D(t,q+.5).g,texture2D(t,q*(1.-ca)+.5).b);
+void main(){vec2 c=v-.5;c.x*=as;float r2=dot(c,c);vec2 q=c;if(vj>0.){float R=length(q),A=R>0.?atan(q.y,q.x):0.,s6=1.0472;float ka=abs(mod(A+ti*.15*6.2832/10.,s6*2.)-s6);vec2 kq=R*vec2(cos(ka),sin(ka));q=mix(q,kq,smoothstep(.55,1.,vj)*.65);q+=vj*.028*vec2(sin(q.y*11.+ti*1.2566*2.),cos(q.x*10.+ti*1.2566*3.));q*=1.+vj*.06*sin(R*18.-ti*1.2566*4.);}q.x/=as;float ca=min(.00035,(.0004+r2*.0006)*gra)+vj*.012;if(ll>0.&&fl>.5)q+=len(v*vec2(as,1.),ti,ll);vec3 ce=texture2D(t,q+.5).rgb;
+vec3 col=ce;
+if(ca>0.){
+  col.r=texture2D(t,q*(1.+ca)+.5).r;
+  col.b=texture2D(t,q*(1.-ca)+.5).b;
+}
 if(gra<1.){
  vec2 uv32=q+.5;
- vec3 ce=texture2D(t,uv32).rgb;
+
  vec3 iz=texture2D(t,uv32-vec2(px.x,0.)).rgb, de=texture2D(t,uv32+vec2(px.x,0.)).rgb;
  vec3 ar=texture2D(t,uv32-vec2(0.,px.y)).rgb, ab=texture2D(t,uv32+vec2(0.,px.y)).rgb;
  // DLLS532 · reconstrucción espacial direccional en luz lineal.
@@ -426,7 +448,8 @@ function dibuja() { if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { ca
     const segundos32=performance.now()/1000
     actualizarLluvia32(segundos32, cam)
     U.oleaje32.value.set((segundos32*1.5)%1,mF.uniforms.ll.value)
-  } else U.oleaje32.value.y=0; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = e ? 0 : SUP ? .04 : CFG.real ? .12 : .18; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .48 } let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; pase(mF, null); capturarFotogramaEstudio32(R.domElement) }
+  } else U.oleaje32.value.y=0; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = e ? 0 : SUP ? .04 : CFG.real ? .12 : .18; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .48 } mB.uniforms.ligero32.value=AJ.calidad!==2 && q<=.7 && location.hash!=='#foto'
+  let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; pase(mF, null); capturarFotogramaEstudio32(R.domElement) }
 
 // lluvia: cada gota cae en el mundo alrededor de la camara; bajo techo no llueve
 // 2080 s es un múltiplo de los períodos de traslación de X e Y.
@@ -1332,15 +1355,22 @@ function introducir(){
 }
 function inicioDirecto32(foto=false){
   const valido=l=>l&&!l.auto&&Array.isArray(l.j)&&l.j.length>=3&&l.j.slice(0,3).every(Number.isFinite);
-  const l=foto?LUG[Object.keys(LUG)[0]]:(valido(LUG[CFG.parte])?LUG[CFG.parte]:Object.values(LUG).find(valido));
+  const destino=new URLSearchParams(location.search).get('inicio32')
+  const pedido=NUM==='32' && ['muelle','escenario','pariseo','juego'].includes(destino) && valido(LUG[destino]) ? LUG[destino] : null
+  const l=foto?LUG[Object.keys(LUG)[0]]:(pedido||(valido(LUG[CFG.parte])?LUG[CFG.parte]:Object.values(LUG).find(valido)));
   if(!l||!Array.isArray(l.j)||l.j.length<3||!l.j.slice(0,3).every(Number.isFinite))throw Error('Punto inicial no disponible');
   return l
 }
+let rutaLuces32=null
 function partir(l) {
   // Entrada directa por carga, nunca por clic simulado. Descarta gestos comenzados antes de estar listo.
   for(const k in K)K[k]=0;limpiaTouch32();arr=null;ini_=null;
   cv.addEventListener('click',e=>{if(!ini_){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,once:true});
   J.enAuto=false;J.vel.set(0,0,0);mira.y=Number.isFinite(l.y)?l.y:0;
+  if(NUM==='32' && new URLSearchParams(location.search).get('ruta32')==='luces'){
+    rutaLuces32=montarLuces32(T,S,movRed32)
+    mira.y=rutaLuces32.orientar(J.pos)
+  }
   libre();$('ini').hidden=true;
   if(!limpio32)aviso(tactil() ? 'Tres dedos: teléfono · Desliza hacia arriba: saltar · Doble toque derecho: pelea · Tres saltos en el sitio: concierto' : 'E usa · T teléfono · F pelea · H interfaz · Y concierto',6)
 }
@@ -1807,6 +1837,7 @@ function salirReal() { REAL = false; real.mostrar(false); cielo.mostrar(false); 
 let ant=null,fluidez32=crearFluidez32()
 function reiniciarReloj32(){
   ant=null;fluidez32.reiniciar();reflejo32.invalidar()
+  rutaLuces32?.paso(0,J.pos,mira.y,false)
 }
 document.addEventListener('visibilitychange',reiniciarReloj32)
 addEventListener('pageshow',reiniciarReloj32)
@@ -1829,6 +1860,7 @@ function pasoEsp(dt) { esp.paso(dt); pasoBum(dt); minimapa(dt); if (nave) { nave
 function bucle(t){
  requestAnimationFrame(bucle)
  if(document.hidden){reiniciarReloj32();return}
+ if(rutaLuces32)rutaLuces32.paso(t,J.pos,mira.y,cargado&&modo==='juego'&&!cargaMapa32&&!REAL&&!SUP&&!cine&&!instancia32&&!mar32.activa&&!enEsp&&!sube&&!bajando&&!sis?.abierto&&!J.enAuto&&!J.silla&&!J.sec&&!TR.vuela&&Math.abs(J.pos.y)<2)
  const r=ant===null?0:t-ant
  ant=t
  if(pendienteTam32)talla()
