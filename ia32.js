@@ -1,4 +1,18 @@
 (()=>{
+const baseComercial32=new URL('./servicios32.html',document.currentScript.src)
+function rutaComercial32(id){
+ const url=new URL(baseComercial32)
+ url.searchParams.set('servicio',id)
+ url.searchParams.set('desde',ventana32?'chat':'inicio')
+ return url.href
+}
+function enlaceComercial32(id){
+ const a=document.createElement('a')
+ a.href=rutaComercial32(id);a.target='_blank';a.rel='noopener noreferrer'
+ a.style.cssText='color:var(--c);display:inline-flex;align-items:center;min-height:44px'
+ a.textContent='Ver servicios y cotizar ↗'
+ return a
+}
 const ventana32=document.currentScript.dataset.modo==='chat'
 const artist=document.currentScript.dataset.artist, own=artist==='32sosayon'
 const [tag,color,name]=own?['32','#65f4ff','Órbita']:artist==='27gunssosa'?['27','#ffc468','Chispa']:['509','#dd99ff','Eco']
@@ -196,8 +210,12 @@ $('alerts').onclick=async()=>{
  status.textContent=permission==='granted'&&await sw?'Permiso concedido. Falta conectar el servicio de envíos.':'Avisos desactivados.'
 }
 const oferta=document.createElement('details')
-oferta.innerHTML='<summary style="cursor:pointer;padding:10px 0">Cotizar con 32sosayon</summary><label>Servicio <select id="serv32" style="max-width:100%"><option>Desarrollo de apps</option><option>Bases de datos</option><option>Integración de IA local</option><option>Páginas web y juegos 3D</option><option>Patrocinar un concierto</option></select></label><textarea id="brief32" rows="3" maxlength="600" style="width:100%;box-sizing:border-box" aria-label="Proyecto y plazo" placeholder="¿Qué necesitas y para cuándo? Sin claves ni datos privados."></textarea><button type="button" id="share32">Compartir solicitud</button><button type="button" id="copy32">Copiar</button><small role="status" id="result32">Elige el destinatario al compartir. No se envía automáticamente.</small>'
+oferta.innerHTML='<summary style="cursor:pointer;padding:10px 0">Cotizar con 32sosayon</summary><label>Servicio <select id="serv32" style="max-width:100%"><option>Desarrollo de apps</option><option>Bases de datos</option><option>Integración de IA local</option><option>Páginas web</option><option>Juegos y escenas 3D</option><option>Música y video</option><option>Patrocinar un concierto</option></select></label><textarea id="brief32" rows="3" maxlength="600" style="width:100%;box-sizing:border-box" aria-label="Proyecto y plazo" placeholder="¿Qué necesitas y para cuándo? Sin claves ni datos privados."></textarea><button type="button" id="share32">Compartir solicitud</button><button type="button" id="copy32">Copiar</button><small role="status" id="result32">Elige el destinatario al compartir. No se envía automáticamente.</small>'
 panel.append(oferta)
+const tiposComerciales32=['apps','apps','ia','web','motor','artista','marca']
+const acceso32=enlaceComercial32(tiposComerciales32[0])
+oferta.append(acceso32)
+$('serv32').onchange=()=>{acceso32.href=rutaComercial32(tiposComerciales32[$('serv32').selectedIndex])}
 function pedido32(){
  const idea=$('brief32').value.trim()
  if(!idea){$('brief32').focus();$('result32').textContent='Describe tu proyecto primero.';return ''}
@@ -267,7 +285,8 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   if(estaOculta())return pausar(true)
   if(!data||data.error)return error()
   if(typeof data.status==='string'){
-   vigilar();publicar(tarea.t?'generando':'preparando',(cola?'Pregunta en espera · ':'')+data.status.slice(0,180));return
+   // El progreso no debe renovar indefinidamente los 180 s del turno.
+   publicar(tarea.t?'generando':'preparando',(cola?'Pregunta en espera · ':'')+data.status.slice(0,180));return
   }
   if(typeof data.answer!=='string')return error()
   const hecha=tarea;desarmar();tarea=null
@@ -332,6 +351,14 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   const x=pausa;pausa=null;cola=x.cola
   return ejecutar(x.t)
  }
+ function rescatar(){
+  if(!tarea&&!pausa)return false
+  const pendiente=cola||tarea?.t||pausa?.cola||pausa?.t||''
+  cerrarWorker();tarea=null;cola='';pausa=null
+  if(pendiente)recuperar(pendiente)
+  publicar('detenido',pendiente?'SkyDev recuperó la pregunta. Revisa el borrador antes de enviar.':'SkyDev liberó la carga. Ya puedes escribir.')
+  return true
+ }
  function detener(borrar=false){
   const borrarHistorial=borrar&&historial.length>0
   if(borrarHistorial)historial=[]
@@ -340,11 +367,11 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   return true
  }
  actualizar(estadoActual())
- return {enviar,preparar,pausar,reanudar,detener,estado:estadoActual}
+ return {enviar,preparar,pausar,reanudar,detener,rescatar,estado:estadoActual}
 }
 
 function esComandoDot32(t){
- return ventana32&&(esDiagnosticoDot32(t)||/^\/32(?:\s|$)/.test(t)||(t.startsWith("/")&&perfilesLocal32.has(t.split(/\s+/,1)[0].slice(1).toLowerCase()))||/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t))
+ return ventana32&&(!!ofertaDot32(t)||esDiagnosticoDot32(t)||/^\/32(?:\s|$)/.test(t)||(t.startsWith("/")&&perfilesLocal32.has(t.split(/\s+/,1)[0].slice(1).toLowerCase()))||/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t))
 }
 function actualizarEnvio32(e){
  // La pausa bloquea la inferencia. Dot resuelve estos comandos en esta pestaña.
@@ -421,7 +448,18 @@ function chat(t){
  if(document.hidden||typeof t!=='string')return false
  t=t.trim().slice(0,350);if(!t)return false
  open(true)
- if(!ventana32&&/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return true}
+ const categoria=ofertaDot32(t)
+ if(categoria){
+  if(!ventana32){
+   $('serv32').selectedIndex=tiposComerciales32.indexOf(categoria)
+   $('serv32').onchange();oferta.open=true;oferta.scrollIntoView({block:'nearest'})
+  }else{
+   burbuja32(t,true)
+   cotizacionDot32(categoria,burbuja32,$('hilo32'),$('hilo32'))
+   $('msg').textContent=''
+  }
+  return true
+ }
  if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,''))){const saludo='¡Buenas! Soy '+name+'. ¿Qué quieres hacer hoy?';burbuja32(t,true);burbuja32(saludo);say(saludo);$('msg').textContent='';return true}
  if(!ventana32&&/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
  // Comandos visuales del sitio, sin terminal ni acceso al control privado.
@@ -488,6 +526,21 @@ function cuenta(q) {
 const VACIAS = new Set('que cual como cuando donde quien por para con una uno unos unas del las los les esta este esto eso esa ese son ser hay muy mas pero porque sobre entre tiene tengo eres soy cuentame dime sabes puedo puede hacer hola'.split(' '))
 function busca(texto, base) { const p = llano(texto).split(' ').filter(w => w.length > 2 && !VACIAS.has(w)); if (!p.length) return null; let m = null, mp = 0; for (const [n, x] of base) { const a = ' ' + llano(n) + ' ', b = ' ' + llano(x) + ' '; let s = 0; for (const w of p) { const r = w.length > 5 ? w.slice(0, -2) : w; if (a.includes(' ' + r)) s += 3; else if (b.includes(' ' + r)) s += 1 } s /= Math.sqrt(p.length); if (s > mp) { mp = s; m = [n, x] } } return mp >= 1.7 ? m : null }
 // El teclado móvil puede enviar la tilde combinada o separada.
+function ofertaDot32(texto){
+ const t=llano(texto)
+ if(!/^\/?(?:cotizar|servicios|presupuesto|patrocinio)(?:\s|$)/.test(t))return null
+ if(/\b(patrocinio|patrocinar|marca|sponsor)\b/.test(t))return 'marca'
+ if(/\b(juegos?|videojuegos?|motor32|ada32|3d|terreno)\b/.test(t))return 'motor'
+ if(/\b(musica|video|videoclip|grabacion|concierto|cancion)\b/.test(t))return 'artista'
+ if(/\b(apps?|aplicacion|datos|panel)\b/.test(t))return 'apps'
+ if(/\b(web|pagina|sitio|automatizacion|tienda)\b/.test(t))return 'web'
+ return 'ia'
+}
+function cotizacionDot32(id,responder,hilo,visor){
+ responder('Dot32 · Elige el servicio y describe tu proyecto en el formulario. Tu conversación queda aquí.')
+ hilo.lastElementChild.append(document.createElement('br'),enlaceComercial32(id))
+ visor.scrollTop=visor.scrollHeight
+}
 function esDiagnosticoDot32(texto){
  return /^\/diagn[oó]stico(?:\s|$)/i.test(texto.normalize('NFC'))
 }
@@ -523,6 +576,8 @@ function diagnosticoDot32(){
  const muestra={children:[fila('1',true),fila('2',false)]}
  const controles=[
   ['relieve de Ada',()=>geometria({alturas:[[0,null],[0,0]]}).caras.length===1],
+  ['cotizar juegos',()=>ofertaDot32('/cotizar un juego 3D')==='motor'],
+  ['solo comandos explícitos',()=>ofertaDot32('Cómo cotizar un sitio web')===null],
   ['cálculo',()=>cuenta('2+3*4')===14],
   ['separación de cifras',()=>cuenta('2 3+4')===null],
   ['división por cero',()=>cuenta('1/0')===null],
@@ -729,6 +784,9 @@ function montarHerramientas32(){
  <style>
  #panel>nav#barra32:not(#controlIA32){display:flex;gap:5px;margin:0;flex-wrap:nowrap}
  #barra32 button{flex:1;padding:6px 3px;font-size:13px;min-height:44px;background:#161e30;border:1px solid #303a4d}
+ #cotizaDot32{display:flex;min-height:44px;align-items:center;padding:0 4px;color:var(--c);font-size:13px;text-decoration:underline}
+ @media(max-width:380px){#panel>nav#barra32:not(#controlIA32){gap:2px;flex-wrap:wrap}#cotizaDot32{font-size:12px}}
+ @media(min-width:980px){#cotizaDot32{padding-left:12px;font-size:14px}}
  #barra32 button:first-child{flex:1.5;color:var(--c)}
  #barra32 button[aria-expanded=true]{border-color:var(--c)}
  #panel #hilo32{min-height:64px}
@@ -887,7 +945,7 @@ function montarHerramientas32(){
  @media(max-height:390px){#hilo32:empty+#inicio32{display:none}}
  </style>
  <nav id="barra32" aria-label="Herramientas del chat">
- <button id="crear32" aria-haspopup="dialog" aria-controls="nuevo32">Chat nuevo</button><button id="dot32">Tu Dot</button><button id="sky32">SkyDev</button><button id="ada32">Ada</button>
+ <button id="crear32" aria-haspopup="dialog" aria-controls="nuevo32">Chat nuevo</button><button id="dot32">Tu Dot</button><button id="sky32">SkyDev</button><button id="ada32">Ada</button><a id="cotizaDot32" href="${rutaComercial32('ia')}" target="_blank" rel="noopener noreferrer">Cotizar</a>
  </nav>
  <dialog id="nuevo32" aria-labelledby="nuevoTitulo32">
  <h2 id="nuevoTitulo32">¿Iniciar un chat nuevo?</h2>
@@ -1003,7 +1061,7 @@ function montarHerramientas32(){
   while(hilo.childElementCount>12)hilo.firstElementChild.remove()
   $('dialogo32').scrollTop=$('dialogo32').scrollHeight
  }
- decir('Escribe una tarea, busca con /buscar o calcula con /calcular. Usa /32 para 100 cálculos locales, /diagnostico o /ayuda.')
+ decir('Escribe una tarea, busca con /buscar o calcula con /calcular. Usa /cotizar para pedir un presupuesto, /32 para 100 cálculos locales, /diagnostico o /ayuda.')
  // La numeración de los comandos se conserva al borrar o filtrar filas.
  let siguiente=1,soloPendientes=false
  const filtro=$('filtro32')
@@ -1029,6 +1087,8 @@ function montarHerramientas32(){
   if(!texto)return
   campo.value=''
   decir(texto,true)
+  const categoria=ofertaDot32(texto)
+  if(categoria){cotizacionDot32(categoria,decir,$('intercambio32'),$('dialogo32'));campo.focus();return}
   if(texto.startsWith('/')){
    const orden=texto.toLowerCase(),m=/^\/(hecha|reabrir) +([1-9][0-9]*)$/.exec(orden)
    const respuesta=consultaDot32(texto,lista)
@@ -1062,6 +1122,14 @@ function montarHerramientas32(){
  const entradaSky=$('accion32'),aplicar=$('aplicar32'),previa=$('preview32')
  let propuesta=null
  const acciones=[
+  ['Recuperar chat','Cancela el turno pausado y devuelve la pregunta al editor. Conserva el historial y no reenvía nada.',()=>{
+   if($('q').value.trim()){previa.textContent='Guarda tu borrador antes de recuperar otra pregunta.';return}
+   const ok=control32.rescatar()
+   decir('SkyDev · '+(ok?'Turno liberado.':'Sin turno pendiente.')+' '+diagnosticoDot32())
+   cambiar(null)
+   if(!ok)$('msg').textContent='SkyDev no encontró un turno pendiente.'
+   $('q').focus()
+  }],
   ['Abrir Ada','Mostrar el editor de geometría sin cambiar tu JSON.',()=>cambiar('ada32')],
   ['Ver relieve','Mostrar el ejemplo 3D de Ada sin modificar tu borrador.',()=>{cambiar('ada32');ejemplo()}],
   ['Abrir Dot','Abrir las tareas locales de esta pestaña.',()=>cambiar('dot32')],
