@@ -1,0 +1,89 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>32SOSAYON · Costa nocturna</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080c20;color:white;font:600 15px system-ui;overflow:hidden;touch-action:none;user-select:none}canvas{position:absolute;width:100%;height:100%}header,footer,main{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:20px clamp(14px,4vw,55px)}header{top:env(safe-area-inset-top);gap:8px}b{letter-spacing:.12em;font-size:14px}small{display:block;color:#80ffef;font-size:10px;letter-spacing:.16em;margin-top:4px}footer{bottom:env(safe-area-inset-bottom);gap:10px}button,a{font:inherit;color:white;background:#0a102dcc;border:1px solid #ceeaff60;border-radius:24px;padding:12px 18px;cursor:pointer;text-decoration:none;touch-action:none}button:active,button.on{background:#70f8dd;color:#061629}footer button{width:29%;height:64px;font-size:23px}main{top:14%;flex-direction:column;text-shadow:0 2px 9px #130723;text-align:center;gap:10px;pointer-events:none}h1{font-size:clamp(25px,5vw,54px);margin:0;letter-spacing:-.045em}p{margin:0;font-size:14px}main button{pointer-events:auto;background:#87ffed;color:#091933;border:0}#score{font-variant-numeric:tabular-nums}#menu{display:flex;align-items:center;gap:8px}a{font-size:12px;padding:10px} @media(max-height:500px){main{top:9%}header,footer{padding:7px 12px}footer button{height:48px}h1{font-size:22px}}
+</style>
+<canvas aria-hidden="true"></canvas><header><b>32SOSAYON<small>COSTA · MODO LIGERO</small></b><span id="score" aria-live="polite">0 / 3</span><div id="menu"><a href="./?modo=3d">Probar 3D</a><button id="pause" aria-label="Pausa">Ⅱ</button></div></header>
+<main><h1 id="title">Costa nocturna</h1><p id="hint">Cruza los tres aros. Usa las flechas o A y D.</p><button id="start">Jugar</button></main>
+<footer><button id="left" aria-label="Izquierda">←</button><button id="boost" aria-label="Acelerar">↑</button><button id="right" aria-label="Derecha">→</button></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false});
+const held=new Set(),gates=[-1,1,0],key='32sosayon.costa32.best.v1';
+let w,h,horizon,sky,x=0,z=0,n=0,elapsed=0,mode='ready',frame=0,last=0,best=0;
+try{best=Number(localStorage.getItem(key))||0}catch{}
+function rect(c,a,b,d,e){g.fillStyle=c;g.fillRect(a,b,d,e)}
+function disk(c,a,b,r){g.fillStyle=c;g.beginPath();g.arc(a,b,r,0,7);g.fill()}
+function poly(c,...p){g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()}
+function resize(){
+ const scale=Math.min(1.5,devicePixelRatio||1,Math.sqrt(980000/(innerWidth*innerHeight)));
+ cv.width=Math.round(innerWidth*scale);cv.height=Math.round(innerHeight*scale);w=innerWidth;h=innerHeight;g.setTransform(cv.width/w,0,0,cv.height/h,0,0);horizon=h*.46;
+ sky=g.createLinearGradient(0,0,0,h);['#050a21','#312055','#f97084','#35274c','#0a1027','#040817'].forEach((c,i)=>sky.addColorStop([0,.29,.46,.49,.7,1][i],c));draw()
+}
+function draw(){
+ const Y=horizon,S=Math.min(w*.48,h*.63),cx=w/2-x*S*.1;
+ rect(sky,0,0,w,h);
+ for(let i=1;i<=85;i++)rect('#e7deff99',(i*137.3)%w,(i*i*3.731)%(Y*.82),1.3,1.3);
+ const radius=Math.min(w,h)*.081;
+ for(let i=4;i>0;i--)disk('#ff999015',w*.72,Y*.72,radius*(1+i*.34));
+ disk('#ffddae',w*.72,Y*.72,radius);
+ for(let i=0;i<7;i++)rect('#de667f',w*.72-radius,Y*.72+radius*i*.13,2*radius,1+i*.4);
+ for(let i=0;i<45;i++){
+  let a=w*i/44,b=Y*(.06+.25*Math.abs(Math.sin(i*52.2)))*(i>24?.38:1);
+  rect('#201633',a,Y-b,w/43,b+1);
+  for(let j=1;j<b/6;j++)if((i+j)%3)rect(i%2?'#ffb383':'#83e9fc',a+2,Y-j*6,2,1);
+  rect('#ffa79d33',a,Y+3,w/75,b*.7)
+ }
+ for(let i=1;i<70;i++)rect('#ffba953d',w*.72+Math.sin(i*8+z*.12)*radius*.63,Y+i*h*.003,radius*(.15+i*.009),1.5);
+ const y=t=>Y+t*h*.54,pt=(v,t)=>cx+S*v*t;
+ poly('#16172e',cx,Y,pt(1.68,1),h,pt(-1.68,1),h);
+ for(const side of [-1,1]){
+  poly('#4bf6e2',cx,Y,pt(1.55*side,1),h,pt(1.59*side,1),h);
+  for(let i=0;i<19;i++){
+   let t=9/(10+i*5-z%5),u=t*.85,a=pt(side*1.67,t);
+   poly('#c8bfee80',pt(side*.48,t),y(t),pt(side*.51,t),y(t),pt(side*.51,u),y(u),pt(side*.48,u),y(u));
+   rect('#151025',a,y(t)-t*h*.53,4*t,t*h*.53);disk('#5feaff35',a,y(t)-t*h*.53,19*t);disk('#afffff',a,y(t)-t*h*.53,5*t)
+  }
+ }
+ if(n<3){
+  let t=9/(9+Math.max(0,32-z)),a=pt(gates[n]*.87,t),b=y(t)-S*.26*t;
+  for(const [width,c] of [[15,'#69ffe833'],[5,'#6dffe2'],[1.5,'white']]){
+   g.beginPath();g.arc(a,b,S*.26*t,0,7);g.strokeStyle=c;g.lineWidth=Math.max(1,width*t);g.stroke()
+  }
+ }
+ const a=pt(x*.87,.84),b=y(.84),r=Math.min(S*.154,65);
+ disk('#080819',a,b,r*1.12);poly('#d1baff',a-r,b,a-r*.65,b-r*.86,a+r*.65,b-r*.86,a+r,b);
+ rect('#13102a',a-r*.65,b-r*.7,r*1.3,r*.33);rect('#ad385d',a-r,b-r*.36,r*2,r*.61);
+ rect('#ffb3a5',a-r*.88,b-r*.28,r*1.76,r*.11);rect('#56ffe7',a-r*.43,b+r*.2,r*.86,3)
+}
+function tick(now){
+ if(mode!=='run')return;
+ const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;elapsed+=dt;
+ x=Math.max(-1.21,Math.min(1.21,x+dt*2.25*(Number(held.has('right'))-Number(held.has('left')))));
+ z+=dt*(held.has('boost')?15:8);
+ if(z>=30.3){
+  if(Math.abs(x-gates[n])<.36){n++;$('score').textContent=n+' / 3';$('hint').textContent=''}else $('hint').textContent='Vuelve a intentarlo. Sigue el aro turquesa.';
+  z=0;
+  if(n===3){
+   if(!best||elapsed<best){best=elapsed;try{localStorage.setItem(key,String(best))}catch{}}
+   stop('won','Costa completada',elapsed.toFixed(1)+' s · Mejor tiempo '+best.toFixed(1)+' s');draw();return
+  }
+ }
+ draw();frame=requestAnimationFrame(tick)
+}
+function release(){held.clear();for(const e of document.querySelectorAll('footer button'))e.classList.remove('on')}
+function stop(next,title,hint){cancelAnimationFrame(frame);release();mode=next;$('title').textContent=title;$('hint').textContent=hint;$('start').textContent=next==='won'?'Otra vuelta':'Continuar';$('start').hidden=false;$('pause').textContent='▶'}
+function play(){
+ if(mode==='run')return;
+ if(mode==='won'){n=x=z=elapsed=0;$('score').textContent='0 / 3'}
+ mode='run';$('title').textContent='';$('hint').textContent='';$('start').hidden=true;$('pause').textContent='Ⅱ';last=performance.now();frame=requestAnimationFrame(tick)
+}
+function pause(){if(mode==='run')stop('paused','En pausa','Tu recorrido se conserva.')}
+$('start').onclick=play;$('pause').onclick=()=>mode==='run'?pause():play();
+for(const id of ['left','right','boost']){
+ const el=$(id);el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);play();held.add(id);el.classList.add('on')};
+ el.onlostpointercapture=el.onpointerup=el.onpointercancel=()=>{held.delete(id);el.classList.remove('on')}
+}
+const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'boost',KeyW:'boost'};
+onkeydown=e=>{if(e.code==='Escape'&&!e.repeat){mode==='run'?pause():play()}if(keys[e.code]){e.preventDefault();play();held.add(keys[e.code])}};
+onkeyup=e=>held.delete(keys[e.code]);onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};onresize=resize;resize()
+</script></html>
