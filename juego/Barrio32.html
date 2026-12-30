@@ -1,0 +1,162 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#071322"><link rel="icon" href="data:,"><title>32SOSAYON · Barrio del Puerto</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1423;color:#fff;font:15px system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}header,footer{position:fixed;left:0;right:0;padding:clamp(12px,3vw,30px);display:flex;align-items:center;justify-content:space-between;pointer-events:none}header{top:env(safe-area-inset-top);align-items:flex-start;background:linear-gradient(#060c21bf,transparent);text-shadow:0 2px 8px #000}footer{bottom:env(safe-area-inset-bottom);background:linear-gradient(transparent,#0409129c)}strong{font-size:clamp(18px,3vw,28px);letter-spacing:-.04em}small{display:block;font-size:11px;color:#a4fff1;letter-spacing:.14em;font-weight:700;margin-bottom:3px}button,input,a{pointer-events:auto;font:600 14px system-ui;color:inherit;background:#0b172de0;border:1px solid #cde9ff52;border-radius:18px;min-height:44px;padding:10px 14px;text-decoration:none}button,a{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}button:active,button.active,.accent{background:#91ffde;color:#092336}footer button{font-size:25px;width:clamp(54px,14vw,75px);height:60px}nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap}dialog{color:inherit;background:#0c1829f7;width:min(94vw,445px);max-height:92dvh;border:1px solid #52657e;border-radius:25px;padding:18px;box-shadow:0 22px 90px #010512ab}dialog::backdrop{background:#050a1650}dialog header{position:static;padding:0;background:none}#log{max-height:34dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;line-height:1.45}#log div{padding:11px 13px;background:#162a40;border-radius:16px;margin:6px 0;max-width:95%}#log .user{margin-left:auto;background:#28535b;width:fit-content}form{display:flex;gap:6px;margin:12px 0}input{width:0;flex:1;font-size:16px}dialog nav button,dialog nav a{font-size:13px;min-height:38px;padding:8px 12px}#tip{position:fixed;bottom:calc(105px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:90%;padding:8px 15px;background:#050d1baa;border-radius:18px;pointer-events:none}#tip:empty{display:none}#dot{position:fixed;top:50%;left:50%;border:2px solid white;border-radius:50%;width:6px;height:6px} @media(max-height:480px){footer,header{padding:8px}footer button{height:45px}#tip{bottom:57px}#log{max-height:24dvh}}
+</style></head><body>
+<canvas aria-label="Barrio del Puerto, vista en primera persona"></canvas><header><div><small>32SOSAYON · 01</small><strong>Barrio del Puerto</strong></div><button id="chat" class="accent">ChatGPT32</button></header>
+<div id="route" style="position:fixed;left:50%;transform:translateX(-50%);top:12%;padding:7px 12px;border-radius:20px;background:#071324b8;white-space:nowrap;font-weight:600;font-size:13px"></div><div id="dot"></div><div id="tip">WASD o flechas · Arrastra para mirar</div>
+<footer><nav><button id="L" aria-label="Girar a la izquierda">↶</button><button id="R" aria-label="Girar a la derecha">↷</button></nav><nav><button id="B" aria-label="Retroceder">↓</button><button id="F" aria-label="Avanzar">↑</button></nav></footer>
+<dialog id="panel"><header><div><small id="type">FUNCIONES LOCALES</small><strong>ChatGPT32</strong></div><button id="close" aria-label="Cerrar">✕</button></header><section id="log" aria-live="polite"></section>
+<nav id="actions"><button>Estado</button><button>Lluvia</button><button>Despejar</button><button>Guardar</button><button>Cargar</button><button>Ayuda</button></nav>
+<form><input id="query" maxlength="600" placeholder="Escribe una pregunta o acción" autocomplete="off" required><button class="accent">Enviar</button></form>
+<nav><button id="savefile">Descargar sin conexión</button><a href="./costa32.html" id="coast">Costa</a><button id="play">Volver al barrio</button></nav></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d',{alpha:false}),panel=$('panel'),TAU=2*Math.PI;
+let original;
+let seed=32517;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+const tex=(w,h,fn)=>{const b=document.createElement('canvas');b.width=w;b.height=h;fn(b.getContext('2d'));return b};
+function box(g,color,x,y,w,h){g.fillStyle=color;g.fillRect(x,y,w,h)}
+function grad(g,y,h,a,b){let v=g.createLinearGradient(0,y,0,y+h);v.addColorStop(0,a);v.addColorStop(1,b);return v}
+const colors=['#89ffee','#ffa478','#fa7ebd','#ffdf91','#6aaffc'];
+const walls=Array.from({length:10},(_,i)=>tex(256,512,g=>{
+ const neon=colors[i%5],base=['#354253','#523d48','#283846','#273047','#42414a'][i%5];
+ box(g,base,0,0,256,512);
+ for(let j=0;j<4800;j++)box(g,rand()>.5?'#fff1':'#0002',rand()*256,rand()*512,rand()*3,1);
+ for(let y=10;y<399;y+=64){
+  box(g,'#101828',0,y-4,256,5);box(g,'#ffffff24',0,y,256,1);
+  for(let x=10;x<245;x+=48){
+   let lit=rand()>.58;
+   box(g,'#111522',x-2,y+6,37,44);
+   box(g,grad(g,y,48,lit?(rand()>.45?'#ffe3ac':'#99d5da'):'#3c5068',lit?'#905048':'#0a1527'),x,y+8,32,39);
+   for(let k=0;k<7;k++)box(g,'#04142547',x,y+8+k*5,32,1);
+   box(g,'#152135',x+17,y+8,2,39);box(g,'#8d8894',x-3,y+47,40,2);
+   if(rand()>.5){box(g,'#0e1829',x-3,y+34,40,3);for(let l=0;l<6;l++)box(g,'#152333',x+l*7-2,y+34,2,16)}
+  }
+ }
+ box(g,'#131e2e',0,391,256,121);box(g,'#06121c',6,397,244,31);
+ g.shadowColor=neon;g.shadowBlur=9;g.fillStyle=neon;g.textAlign='center';g.font='bold 20px sans-serif';g.fillText(['PUERTO 32','CAFÉ SUR','RADIO 32','EL FARO','ESTUDIO'][i%5],128,419);g.shadowBlur=0;
+ box(g,neon,0,429,256,3);
+ for(let x=7;x<250;x+=42){box(g,grad(g,434,76,neon,'#14182a'),x,435,37,73);box(g,'#14202b',x,457,37,3);for(let k=0;k<7;k++)box(g,'#08162962',x,476+k*4,37,2)}
+ box(g,'#101420',0,508,256,4)
+}));
+const skyline=tex(2048,480,g=>{
+ box(g,grad(g,0,480,'#080c26','#db7b82'),0,0,2048,480);
+ for(let i=0;i<450;i++)box(g,'#ffeccd94',rand()*2048,rand()*330,1.6,1.6);
+ let glow=g.createRadialGradient(1010,256,22,1010,256,122);glow.addColorStop(0,'#ffe5cb88');glow.addColorStop(1,'#ffd2d200');box(g,glow,880,126,260,260);
+ g.fillStyle='#fff1d2';g.beginPath();g.arc(1010,256,24,0,TAU);g.fill();
+ for(let x=0;x<2048;x++){let rise=120+46*Math.sin(x*.021)+12*Math.sin(x*.075)+rand()*4;box(g,'#51405e',x,480-rise,1,rise)}
+ for(let x=0;x<2048;){let w=9+rand()*26|0,h=28+rand()*116|0;box(g,'#19253d',x,480-h,w,h);for(let u=2;u<w-2;u+=5)for(let v=5;v<h;v+=7)if(rand()>.63)box(g,rand()>.45?'#ffb883':'#81c5d6',x+u,480-v,2,3);x+=w+1}
+});
+const map=['111111111111111','1.............1','1.22.3333.444.1','1.22.3333.444.1','1.............1','1.55.66.7.888.1','1.55.66.7.888.1','1.............1','1.22.33.4.555.1','1.22.33.4.555.1','1.............1','1.66.7777.888.1','1.66.7777.888.1','1.............1','111111111111111'];
+const solid=(x,y)=>map[Math.floor(y)]?.[Math.floor(x)]!=='.';
+let x=3.25,y=7.52,a=-.06,rain=true,walk=0,W,H,t=0,frame=0,last=0,pitch=0,quality=1,slow=0;
+const keys=new Set(),clamp=(z,m,M)=>Math.max(m,Math.min(M,z));
+function size(){const k=Math.min(1,760/innerWidth,710/innerHeight)*quality;W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);c.imageSmoothingEnabled=true}
+const mission=[[4.5,7.5,'Café Sur'],[4.5,4.5,'Radio 32'],[9.5,4.5,'El Faro']],depth=new Float32Array(1024);
+let stage=0;
+function route(){
+ if(stage>=3)return '3/3 · Ruta completada';
+ const [u,v,label]=mission[stage],angle=Math.atan2(v-y,u-x)-a;
+ const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*8/TAU)+24)%8];
+ return stage+'/3  ·  '+label+'  '+arrow+'  '+Math.ceil(8*Math.hypot(u-x,v-y))+' m'
+}
+function draw(){
+ const dx=Math.cos(a),dy=Math.sin(a),f=Math.min(W*.83,H*1.06),mid=Math.round(H*(.48+pitch)+Math.sin(walk)*H*.004);
+ box(c,"#080c26",0,0,W,mid);const sw=Math.round(5*f),offset=Math.round(W/2-sw*(.5+a/TAU));for(let i=-2;i<=2;i++)c.drawImage(skyline,offset+i*sw,mid-f*.87,sw,f*.87);
+ box(c,grad(c,mid,H-mid,'#69536a','#0a1320'),0,mid,W,H-mid);
+ for(let u=0;u<W;u++){
+  const v=(u-W*.5)/f,rx=dx-v*dy,ry=dy+v*dx,sx=rx<0?-1:1,sy=ry<0?-1:1,ax=1/Math.max(1e-8,Math.abs(rx)),ay=1/Math.max(1e-8,Math.abs(ry));
+  let i=Math.floor(x),j=Math.floor(y),mx=(sx<0?x-i:i+1-x)*ax,my=(sy<0?y-j:j+1-y)*ay,side,d;
+  for(let n=0;n<32;n++){side=mx>=my;if(side){j+=sy;d=my;my+=ay}else{i+=sx;d=mx;mx+=ax}if(map[j][i]!=='.')break}
+  d=Math.max(.025,d);depth[u]=d;
+  const k=(i*43+j*23+Number(map[j][i]))%10,z=f/d,h=(1.14+k*.105)*z,base=mid+.195*z,top=base-h,frac=side?x+d*rx:y+d*ry,tx=Math.floor((frac-Math.floor(frac))*256);
+  c.drawImage(walls[k],tx,0,1,512,u,top,1,h+1);
+  c.globalAlpha=Math.min(.85,.07*d+(side?.04:.27));box(c,'#14233b',u,top,1,h+1);c.globalAlpha=1;
+  if(base<H){
+   if(rain){c.globalAlpha=.32/(1+d*.12);const line=clamp(tx+Math.floor(3*Math.sin(u*.45+t)),0,255);c.drawImage(walls[k],line,396,1,110,u,base,1,z*.59);c.globalAlpha=1}
+   box(c,'#4b5260',u,base,1,z*.041);box(c,'#9c989c',u,base+z*.04,1,Math.max(1,z*.006));box(c,'#091321',u,base+z*.046,1,z*.014)
+  }
+ }
+ for(let b=mid+1;b<H;b++){
+  let q=.195*f/(b-mid),px=x+dx*q,py=y+dy*q;
+  if(Math.abs(dx)>.01){let sep=Math.round(y-.5)+.5;let along=(sep-py)/dx;
+   if(Math.abs(along)<q*W/(2*f)&&Math.abs(along)<.47&&Math.sin((px-dy*along)*13)>-.23)box(c,'#efc784a6',W*.5+along*f/q,b,Math.max(1,f*.009/q),1)}
+  if(rain&&b%3===0)box(c,'#0c172336',0,b,W,1)
+ }
+ const path=route();if($('route').textContent!==path)$('route').textContent=path;
+ if(stage<3){
+ const vx=mission[stage][0]-x,vy=mission[stage][1]-y,dist=vx*dx+vy*dy;
+ if(dist>.12){
+ const u=W/2+(vy*dx-vx*dy)*f/dist;
+ if(u>0&&u<W&&depth[u|0]>dist){
+ const r=clamp(f*.041/dist,4,40),b=mid+f*.045/dist+Math.sin(t*3)*3;
+ c.save();c.translate(u,b);c.rotate(Math.PI*.25);c.shadowBlur=15;c.shadowColor='#61ffdc';c.strokeStyle='#aaffed';c.lineWidth=2.5;c.strokeRect(-r,-r,r*2,r*2);box(c,'#aaffed',-r*.36,-r*.36,r*.72,r*.72);c.restore()
+ }}}
+ if(rain){c.strokeStyle='#c3e8ff4d';c.lineWidth=.7;c.beginPath();for(let i=0;i<125;i++){let b=(i*97+t*(210+i%5*32))%H,u=((i*71.7-b*.19)%W+W)%W;c.moveTo(u,b);c.lineTo(u-2,b+9)}c.stroke()}
+ let shade=c.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.hypot(W,H)*.53);shade.addColorStop(.45,'#06142b00');shade.addColorStop(1,'#020819aa');box(c,shade,0,0,W,H)
+}
+function free(u,v){for(const p of [-.075,.075])for(const q of [-.075,.075])if(solid(u+p,v+q))return false;return true}
+function step(dt){
+ const k=s=>Number(keys.has(s)),m=k('F')-k('B'),r=k('D')-k('A'),speed=.55*dt/Math.max(1,Math.hypot(m,r));
+ a=(a+dt*1.9*(k('R')-k('L')))%TAU;
+ let u=x+speed*(m*Math.cos(a)-r*Math.sin(a)),v=y+speed*(m*Math.sin(a)+r*Math.cos(a));
+ if(free(u,y))x=u;if(free(x,v))y=v;if(m||r)walk+=dt*10;
+ if(stage<3&&Math.hypot(mission[stage][0]-x,mission[stage][1]-y)<.31)stage++
+}
+function tick(now){frame=0;if(document.hidden||panel.open)return;
+ const dt=Math.min(.08,(now-last)*.001);if(dt>=.031){last=now;t+=dt;step(dt);draw();slow=dt>.056?slow+1:0;if(slow>25&&quality>.72){quality=.7;size()}}
+ frame=requestAnimationFrame(tick)}
+function resume(){if(!frame&&!panel.open&&!document.hidden){last=performance.now();frame=requestAnimationFrame(tick)}}
+function clear(){keys.clear();document.querySelectorAll('footer button').forEach(b=>b.classList.remove('active'))}
+function sleep(){clear();cancelAnimationFrame(frame);frame=0}
+const bindings={KeyW:'F',KeyS:'B',KeyA:'A',KeyD:'D',ArrowLeft:'L',ArrowRight:'R',ArrowUp:'F',ArrowDown:'B'};
+window.onkeydown=e=>{if(panel.open)return;if(e.code==='KeyT')openChat();else if(bindings[e.code]){keys.add(bindings[e.code]);e.preventDefault()}};
+window.onkeyup=e=>keys.delete(bindings[e.code]);window.onblur=clear;document.onvisibilitychange=()=>document.hidden?sleep():resume();
+for(const id of ['F','B','L','R']){const b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(id);b.classList.add('active')};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys.delete(id);b.classList.remove('active')}}
+let drag=null;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};cv.onpointermove=e=>{if(!drag)return;a=(a+(e.clientX-drag[0])*.006)%TAU;pitch=clamp(pitch+(e.clientY-drag[1])*.001,-.16,.16);drag=[e.clientX,e.clientY]};cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>drag=null;
+const prefix='32sosayon.barrio.v1.';
+function read(k,def){try{return JSON.parse(localStorage.getItem(prefix+k))??def}catch{return def}}
+function store(k,v){try{localStorage.setItem(prefix+k,JSON.stringify(v));return true}catch{return false}}
+function line(msg,user=false){const e=document.createElement('div');e.textContent=msg;if(user)e.className='user';const log=$('log');log.append(e);while(log.children.length>40)log.firstChild.remove();log.scrollTop=log.scrollHeight}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!]/g,'').trim();
+function local(raw){
+ let q=norm(raw),notes=read('notes',[]);if(!Array.isArray(notes))notes=[];
+ const note=raw.match(/^(?:recuerda|anota|nota|guarda (?:una )?nota)\s*[: ]\s*(.+)$/i);
+ if(note)return store('notes',notes.concat(note[1]).slice(-50))?'Anotado en este dispositivo. Escribe «mis notas» para leerlas.':'El navegador bloqueó el almacenamiento.';
+ if(/^(mis notas|notas|que recuerdas|ver notas)$/.test(q))return notes.length?notes.map((s,i)=>(i+1)+'. '+s).join('\n'):'Todavía no hay notas.';
+ if(/^borrar nota [0-9]+$/.test(q)){const i=Number(q.split(' ').pop())-1;if(!notes[i])return 'No existe esa nota.';notes.splice(i,1);return store('notes',notes)?'Nota borrada.':'No se pudo actualizar.'}
+ if(/^(hola|buenas|ayuda|comandos|que puedes hacer|controles)/.test(q))return 'Camina con WASD o ↑ ↓ y gira arrastrando o con ← →. Sigue los rombos turquesa. Escribe «ruta» o «reiniciar ruta». T abre el chat. Puedo cambiar la lluvia, guardar o cargar tu posición, calcular 12 × 3 y guardar «nota: volver al puerto». Usa «mis notas» o «borrar nota 1».';
+ if(/^(ruta|mision|a donde voy|objetivo)/.test(q))return route();
+ if(q==='reiniciar ruta'){stage=0;draw();return route()}
+ if(/^(estado|ubicacion|donde estoy|posicion|como estoy|clima)/.test(q))return 'Barrio del Puerto · '+(rain?'lluvia':'despejado')+' · posición '+x.toFixed(2)+', '+y.toFixed(2)+' · rumbo '+Math.round(((a/TAU+1)%1)*360)+'° · '+W+' × '+H+' px.';
+ if(/^(sin lluvia|quita (la )?lluvia|despeja|apaga (la )?lluvia|que no llueva)/.test(q)){rain=false;draw();return 'Lluvia desactivada.'}
+ if(/^(lluvia|que llueva|haz que llueva|activa (la )?lluvia|pon (la )?lluvia)/.test(q)){rain=true;draw();return 'Llueve en el puerto.'}
+ if(/^guarda(r)?( (la |mi )?(partida|posicion|juego))?$/.test(q))return store('slot',{x,y,a,pitch,rain,stage})?'Posición y clima guardados en este navegador.':'No pude guardar. Comprueba el almacenamiento del navegador.';
+ if(/^(cargar?|recuperar?|continuar)( (la |mi )?(partida|posicion|juego))?$/.test(q)){const v=read('slot',null);if(!v||![v.x,v.y,v.a,v.pitch].every(Number.isFinite)||!free(v.x,v.y)||typeof v.rain!=='boolean')return 'No hay una partida válida aquí.';x=v.x;y=v.y;a=v.a%TAU;pitch=clamp(v.pitch,-.16,.16);rain=v.rain;stage=Number.isInteger(v.stage)?clamp(v.stage,0,3):0;draw();return 'Partida recuperada.'}
+ const m=q.replaceAll(',','.').match(/^(?:(?:calcula|cuanto es) )?(-?\d+(?:\.\d+)?)\s*([+×x*/÷-])\s*(-?\d+(?:\.\d+)?)$/);
+ if(m){const u=+m[1],v=+m[3],op=m[2];if(!v&&'/÷'.includes(op))return 'No se puede dividir por cero.';const value=op==='+'?u+v:op==='-'?u-v:'/÷'.includes(op)?u/v:u*v;return Number.isFinite(value)?String(+value.toPrecision(12)):'Número fuera de rango.'}
+ return null
+}
+const loopback=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==='43218';
+let busy=false;
+async function ask(raw){
+ raw=raw.trim();if(!raw||raw.length>600)return;
+ line(raw,true);const result=local(raw);if(result!==null)return line(result);
+ if(!loopback)return line('Este archivo tiene funciones locales. Para conversación libre, abre la edición con Qwen32 en el equipo. Escribe «ayuda» para ver los comandos.');
+ if(busy)return line('Qwen32 está respondiendo. Los comandos locales siguen disponibles.');
+ busy=true;const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),45000);$('type').textContent='CONSULTANDO MODELO LOCAL';
+ try{const r=await fetch('/chat',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','X-Barrio32':'1'},body:JSON.stringify({text:raw})});if(!r.ok)throw Error();const j=await r.json();line(j.answer);$('type').textContent='QWEN32 · LOCAL'}
+ catch{line('Modelo local sin respuesta. No se reenvió tu mensaje.');$('type').textContent='FUNCIONES LOCALES'}finally{busy=false;clearTimeout(timer)}
+}
+function openChat(){sleep();panel.showModal();$('query').focus()}
+$('chat').onclick=openChat;$('play').onclick=$('close').onclick=()=>panel.close();panel.onclose=resume;
+$('actions').onclick=e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent)};
+document.querySelector('form').onsubmit=e=>{e.preventDefault();const s=$('query').value;$('query').value='';ask(s)};
+$('savefile').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([original],{type:'text/html;charset=utf-8'}));a.download='Barrio32.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+window.onresize=()=>{size();draw()};
+document.addEventListener('DOMContentLoaded',()=>{
+ if(location.protocol==="file:"||loopback)$("coast").hidden=true;original='<!doctype html>'+document.documentElement.outerHTML;
+ line('Estoy en tu dispositivo. Prueba «guardar partida», «despejar» o «ayuda». '+(loopback?'El chat libre usa el servidor local.':'Aquí solo se ejecutan comandos locales.'));
+ size();draw();resume();setTimeout(()=>$('tip').textContent='',5200)
+});
+</script></body></html>
